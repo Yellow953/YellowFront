@@ -10,6 +10,8 @@ namespace YellowFront.AI
     /// Skirmish AI. It plays by the same rules as the player: same costs, same placement validation, same queues.
     /// Loop: build order (Barracks -> Motor Pool -> more), keep production queues busy, send small squads to capture
     /// sectors, defend the HQ, and attack the enemy HQ in waves that grow over time.
+    /// It respects fog of war: it only reacts to enemies seen by its own units/buildings, remembers enemy buildings
+    /// it has found, and until it finds the enemy base it assumes it sits opposite its own HQ.
     /// </summary>
     public class AIPlayer : MonoBehaviour
     {
@@ -29,11 +31,14 @@ namespace YellowFront.AI
         [SerializeField] float defendRadius = 45f;
 
         readonly Dictionary<Sector, List<Unit>> captors = new();
+        readonly List<Building> knownEnemyBuildings = new();
+        readonly List<(Vector3 pos, float range)> eyes = new();
         float nextThink;
         int waveSize;
         BuildingData wanted; // next building we are saving up for (production keeps a reserve for it)
 
         public int WavesSent { get; private set; }
+        public int KnownEnemyBuildings => knownEnemyBuildings.Count;
 
         void Start()
         {
@@ -47,6 +52,7 @@ namespace YellowFront.AI
             nextThink = Time.time + thinkInterval;
             var hq = FindOwn(b => b.Data.isHQ);
             if (hq == null) return; // lost the HQ
+            UpdateKnowledge();
             ManageBuildings(hq);
             ManageProduction();
             ManageUnits(hq);
@@ -150,7 +156,7 @@ namespace YellowFront.AI
             {
                 if (u.Team == team) continue;
                 float d = Vector3.Distance(u.transform.position, hq.transform.position);
-                if (d < best) { best = d; threat = u; }
+                if (d < best && IsSeen(u.transform.position)) { best = d; threat = u; }
             }
             if (threat != null)
             {
@@ -222,14 +228,49 @@ namespace YellowFront.AI
             return best;
         }
 
+        // Known enemy HQ first, then any known enemy building, otherwise guess the spot opposite our own HQ.
         bool TryEnemyBase(out Vector3 pos)
         {
-            foreach (var b in Building.All)
-                if (b.Team != team && b.Data.isHQ) { pos = b.transform.position; return true; }
-            foreach (var b in Building.All)
-                if (b.Team != team) { pos = b.transform.position; return true; }
+            foreach (var b in knownEnemyBuildings)
+                if (b != null && b.Data.isHQ) { pos = b.transform.position; return true; }
+            foreach (var b in knownEnemyBuildings)
+                if (b != null) { pos = b.transform.position; return true; }
+            var hq = FindOwn(x => x.Data.isHQ);
+            if (hq != null)
+            {
+                var p = hq.transform.position;
+                pos = new Vector3(-p.x, 0f, -p.z);
+                return true;
+            }
             pos = default;
             return false;
+        }
+
+        // ---------- knowledge (fog of war) ----------
+
+        /// <summary>True if any of our units or buildings can currently see this point.</summary>
+        public bool IsSeen(Vector3 p)
+        {
+            foreach (var e in eyes)
+            {
+                float dx = e.pos.x - p.x, dz = e.pos.z - p.z;
+                if (dx * dx + dz * dz <= e.range * e.range) return true;
+            }
+            return false;
+        }
+
+        void UpdateKnowledge()
+        {
+            eyes.Clear();
+            foreach (var t in Targetable.All)
+                if (t.Team == team) eyes.Add((t.transform.position, t.VisionRange));
+
+            knownEnemyBuildings.RemoveAll(b => b == null);
+            foreach (var b in Building.All)
+            {
+                if (b.Team == team || knownEnemyBuildings.Contains(b)) continue;
+                if (IsSeen(b.transform.position)) knownEnemyBuildings.Add(b);
+            }
         }
 
         // ---------- helpers ----------

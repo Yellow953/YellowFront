@@ -54,7 +54,12 @@ namespace YellowFront.Core
             if (kb != null && kb.aKey.wasPressedThisFrame && selected.Count > 0) AttackMoveArmed = true;
             if (AttackMoveArmed)
             {
-                if ((kb != null && kb.escapeKey.wasPressedThisFrame) || mouse.rightButton.wasPressedThisFrame) { AttackMoveArmed = false; return; }
+                if ((kb != null && kb.escapeKey.wasPressedThisFrame) || mouse.rightButton.wasPressedThisFrame)
+                {
+                    if (kb != null && kb.escapeKey.wasPressedThisFrame) MatchManager.EscConsumedFrame = Time.frameCount;
+                    AttackMoveArmed = false;
+                    return;
+                }
                 if (mouse.leftButton.wasPressedThisFrame && !OverUI())
                 {
                     AttackMoveArmed = false;

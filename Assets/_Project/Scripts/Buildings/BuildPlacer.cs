@@ -65,6 +65,7 @@ namespace YellowFront.Buildings
             if (mouse.rightButton.wasPressedThisFrame || (kb != null && kb.escapeKey.wasPressedThisFrame))
             {
                 LastActionFrame = Time.frameCount;
+                if (kb != null && kb.escapeKey.wasPressedThisFrame) MatchManager.EscConsumedFrame = Time.frameCount;
                 Cancel();
                 return;
             }

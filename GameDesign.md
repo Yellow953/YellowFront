@@ -25,7 +25,7 @@ General's powers/abilities, veterancy, garrisoning, destructible terrain, air un
 2. [x] Combat: targeting, damage, armour types, a few unit types per side (placeholder art, stats in Assets/_Project/Data/Units)
 3. [x] Economy: sectors, income, building placement, production queues (HUD in code, uGUI + TMP)
 4. [x] Basic AI: builds, produces, attacks in waves (AIPlayer; same rules as the player)
-5. [ ] Win/lose, minimal HUD, one small map
+5. [x] Win/lose, minimal HUD, one small map (HQ destroyed = defeat; pause, restart, main menu)
 
 ## Code layout (Assets/_Project)
 Scripts/{Core,Units,Economy,AI,UI}, Data (ScriptableObjects), Prefabs, Models, Materials, Scenes
@@ -37,5 +37,9 @@ Scripts/{Core,Units,Economy,AI,UI}, Data (ScriptableObjects), Prefabs, Models, M
 - Combat targets `Targetable` (units and buildings). Armour types: Infantry, LightArmor, HeavyArmor, Structure. Units are preferred over buildings when auto-targeting.
 - Player commands: drag/click select, right-click move/attack, A then left-click = attack-move, right-click ground with a building selected = rally point.
 - AI (team 1): builds Barracks then Motor Pool (max 2 each), keeps queues busy with a Manpower reserve for tanks, sends 3-infantry squads to capture sectors (max 2 at once), defends the HQ, and attacks the player HQ in growing waves (10, +3 each, max 30). First wave after ~45 s of setup time.
-- Known gaps: instant construction (no build time), no win/lose yet (M5), no fuel/ammo layer, AI has no difficulty levels, no fog of war.
+- Match: a team loses when its HQ is destroyed. Esc or P pauses. Overlay offers Resume / Restart / Main menu. Scenes: MainMenu (build index 0) and Skirmish.
+- Known gaps: instant construction (no build time), no fuel/ammo layer, AI has no difficulty levels, no fog of war, no sound, placeholder art and a flat 400x400 map.
+
+## Next: after the prototype
+Replace placeholder art with Blender models, fog of war, fuel/ammo supply, veterancy and general's powers, cover, AI difficulty levels, sound, a real map with terrain and obstacles.
 - Re-running YellowFront > Build Skirmish Test Scene regenerates all data, prefabs and the scene.

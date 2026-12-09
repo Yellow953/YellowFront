@@ -19,6 +19,7 @@ namespace YellowFront.EditorTools
     public static class SkirmishSceneBuilder
     {
         const string ScenePath = "Assets/_Project/Scenes/Skirmish.unity";
+        const string MenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
         const string MatDir = "Assets/_Project/Materials";
         const string DataDir = "Assets/_Project/Data/Units";
         const string PrefabDir = "Assets/_Project/Prefabs/Units";
@@ -34,6 +35,7 @@ namespace YellowFront.EditorTools
             System.IO.Directory.CreateDirectory(DataDir);
             System.IO.Directory.CreateDirectory(PrefabDir);
 
+            BuildMenuScene();
             int groundLayer = EnsureLayer("Ground");
             var matTeam0 = GetMat("TeamUSSR", new Color(0.6f, 0.15f, 0.12f));
             var matTeam1 = GetMat("TeamGermany", new Color(0.3f, 0.32f, 0.34f));
@@ -120,6 +122,11 @@ namespace YellowFront.EditorTools
             aso.FindProperty("motorPool").objectReferenceValue = gerMotor;
             aso.ApplyModifiedPropertiesWithoutUndo();
 
+            // Match flow: win/lose, pause, overlays
+            var match = new GameObject("Match");
+            match.AddComponent<MatchManager>();
+            match.AddComponent<MatchUI>();
+
             // HQs
             var hqParent = new GameObject("Buildings").transform;
             SpawnBuilding(sovHQ, 0, matTeam0, new Vector3(0f, 0f, -78f), hqParent);
@@ -138,8 +145,27 @@ namespace YellowFront.EditorTools
             SpawnSquad("Germany", 1, matTeam1, new Vector3(0f, 0f, 62f), -1f, grenadier, 8, panzer, 2);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(MenuScenePath, true),
+                new EditorBuildSettingsScene(ScenePath, true),
+            };
             AssetDatabase.SaveAssets();
             Debug.Log($"Skirmish test scene built: {ScenePath}");
+        }
+
+
+        static void BuildMenuScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.09f, 0.1f, 0.08f);
+            camGo.AddComponent<AudioListener>();
+            new GameObject("MainMenu").AddComponent<MainMenu>();
+            EditorSceneManager.SaveScene(scene, MenuScenePath);
         }
 
         static void SpawnSquad(string name, int team, Material teamMat, Vector3 center, float facing,

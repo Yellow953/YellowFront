@@ -126,9 +126,11 @@ namespace YellowFront.UI
             if (current != null)
             {
                 titleText.text = $"<b>{current.Data.displayName}</b>   <size=70%>HP {current.Health.Current:0}/{current.Health.Max:0}</size>";
-                infoText.text = "Right-click ground to set rally point";
+                infoText.text = current.IsConstructed
+                    ? "Right-click ground to set rally point"
+                    : $"<color=#ffb74d>Under construction  {current.ConstructionProgress * 100f:0}%</color>";
                 foreach (var p in prodButtons)
-                    p.Btn.interactable = current.Queue.Count < Building.MaxQueue && eco.CanAfford(team, p.Unit.cost);
+                    p.Btn.interactable = current.IsConstructed && current.Queue.Count < Building.MaxQueue && eco.CanAfford(team, p.Unit.cost);
                 if (queueLabels.Count != current.Queue.Count) RebuildQueueRow();
                 for (int i = 0; i < queueLabels.Count && i < current.Queue.Count; i++)
                 {
@@ -260,7 +262,7 @@ namespace YellowFront.UI
                 var data = d;
                 var btn = NewButton(bm, d.displayName, out var label, 0f, 54f);
                 label.fontSize = 18;
-                label.text = $"<b>{d.displayName}</b>\n<size=75%>{d.cost}</size>";
+                label.text = $"<b>{d.displayName}</b>\n<size=75%>{d.cost}  {d.buildTime:0}s</size>";
                 btn.onClick.AddListener(() => BuildPlacer.Instance.Begin(data));
                 buildButtons.Add(new BuildButton { Btn = btn, Label = label, Data = d });
             }

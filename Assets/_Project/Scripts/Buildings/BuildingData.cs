@@ -13,6 +13,8 @@ namespace YellowFront.Buildings
         public GameObject prefab;
         public Cost cost;
         public float maxHealth = 1000f;
+        [Tooltip("Seconds to construct after placement (0 = ready immediately, e.g. the starting HQ)")]
+        public float buildTime = 20f;
         public Vector2 footprint = new(10f, 10f);
         public float visionRange = 35f;
         public bool isHQ;

@@ -45,7 +45,8 @@ Blender models go in Assets/_Project/Models/{Units,Buildings}/<PrefabId>.fbx and
 - AI and fog: the AI only reacts to enemies seen by its own units/buildings, remembers enemy buildings it has found, and until it finds the enemy base it assumes it is opposite its own HQ (mirrored position). It does not scout deliberately yet.
 - Supply details: start 150, base +0.5/s, sectors +0.3/s. Full refills cost: rifleman 6, tank 20 ammo + 20 fuel. HQ source 32 m / 10 per s, Depot 30 m / 6 per s (buildable near HQ or near an owned sector), Truck 16 m / 4 per s (built at the Motor Pool). Out-of-ammo units hold position and do not chase. HUD shows Supply plus a warning and per-unit Ammo/Fuel.
 - AI supply: builds a depot after Barracks and Motor Pool, then forward depots at owned sectors (max 3), keeps ~1 truck per 10 combat units (trucks bypass the savings reserve), waits for a truck before the first wave, and pulls out-of-ammo units back to the nearest supply point.
-- Known gaps: instant construction (no build time), AI has no difficulty levels, no no line-of-sight blocking (flat map), remembered enemy buildings are not dimmed, no sound, placeholder art and a flat 400x400 map.
+- Construction: new buildings take time after placement (Barracks 20 s, Motor Pool 30 s, Depot 12 s; the starting HQ is instant). While building: health rises from 20% to full, the model grows from a low base, no production, no supply, and the HUD shows progress. Same rules for the AI.
+- Known gaps: AI has no difficulty levels, no no line-of-sight blocking (flat map), remembered enemy buildings are not dimmed, no sound, placeholder art and a flat 400x400 map.
 
 ## Next: after the prototype
 Replace placeholder art with Blender models, veterancy and general's powers, cover, AI difficulty levels, sound, a real map with terrain and obstacles.

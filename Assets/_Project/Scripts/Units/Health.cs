@@ -19,6 +19,14 @@ namespace YellowFront.Units
             Current = max;
         }
 
+        public void SetCurrent(float value) => Current = Mathf.Clamp(value, 0.01f, Max);
+
+        public void Heal(float amount)
+        {
+            if (IsDead) return;
+            Current = Mathf.Min(Max, Current + amount);
+        }
+
         public void TakeDamage(float amount, Unit attacker)
         {
             if (IsDead) return;

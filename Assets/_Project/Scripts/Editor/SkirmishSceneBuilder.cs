@@ -71,6 +71,11 @@ namespace YellowFront.EditorTools
 
             var sovDepot = MakeBuilding("SovietDepot", "Supply Depot", Faction.USSR, new Vector2(8, 8), 500, new Cost(0, 60), false);
             var gerDepot = MakeBuilding("GermanDepot", "Supply Depot", Faction.Germany, new Vector2(8, 8), 500, new Cost(0, 60), false);
+            sovHQ.buildTime = 0f; gerHQ.buildTime = 0f;
+            sovBarracks.buildTime = 20f; gerBarracks.buildTime = 20f;
+            sovMotor.buildTime = 30f; gerMotor.buildTime = 30f;
+            sovDepot.buildTime = 12f; gerDepot.buildTime = 12f;
+            foreach (var bd in new[] { sovHQ, sovBarracks, sovMotor, sovDepot, gerHQ, gerBarracks, gerMotor, gerDepot }) EditorUtility.SetDirty(bd);
             foreach (var hqData in new[] { sovHQ, gerHQ }) { hqData.supplyRange = 32f; hqData.supplyRate = 10f; EditorUtility.SetDirty(hqData); }
             foreach (var depot in new[] { sovDepot, gerDepot }) { depot.supplyRange = 30f; depot.supplyRate = 6f; depot.allowNearOwnedSector = true; EditorUtility.SetDirty(depot); }
 
@@ -483,10 +488,12 @@ namespace YellowFront.EditorTools
 
             var root = new GameObject(id);
             float height = isHQ ? 4.5f : 3.5f;
+            var buildVisual = new GameObject("Visual").transform;
+            buildVisual.SetParent(root.transform, false);
 
             var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
             body.name = "Body";
-            body.transform.SetParent(root.transform, false);
+            body.transform.SetParent(buildVisual, false);
             body.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
             body.transform.localScale = new Vector3(footprint.x, height, footprint.y);
             body.GetComponent<MeshRenderer>().sharedMaterial = GetMat("BuildingBody", new Color(0.35f, 0.32f, 0.28f));
@@ -494,14 +501,14 @@ namespace YellowFront.EditorTools
             var roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
             roof.name = "Roof";
             Object.DestroyImmediate(roof.GetComponent<Collider>());
-            roof.transform.SetParent(root.transform, false);
+            roof.transform.SetParent(buildVisual, false);
             roof.transform.localPosition = new Vector3(0f, height + 0.3f, 0f);
             roof.transform.localScale = new Vector3(footprint.x * 0.8f, 0.6f, footprint.y * 0.8f);
 
             var banner = GameObject.CreatePrimitive(PrimitiveType.Cube);
             banner.name = "Banner";
             Object.DestroyImmediate(banner.GetComponent<Collider>());
-            banner.transform.SetParent(root.transform, false);
+            banner.transform.SetParent(buildVisual, false);
             banner.transform.localPosition = new Vector3(0f, height + 1.8f, 0f);
             banner.transform.localScale = new Vector3(0.3f, 2.4f, 0.3f);
 
@@ -512,7 +519,7 @@ namespace YellowFront.EditorTools
                 Object.DestroyImmediate(body);
                 Object.DestroyImmediate(roof);
                 Object.DestroyImmediate(banner);
-                height = AttachModel(root, buildingModel, out buildingTeamRenderers);
+                height = AttachModel(buildVisual.gameObject, buildingModel, out buildingTeamRenderers);
             }
             else
             {
@@ -566,6 +573,7 @@ namespace YellowFront.EditorTools
             var bso = new SerializedObject(building);
             bso.FindProperty("data").objectReferenceValue = data;
             bso.FindProperty("spawnPoint").objectReferenceValue = spawn;
+            bso.FindProperty("visual").objectReferenceValue = buildVisual;
             SetObjArray(bso.FindProperty("teamRenderers"), System.Array.ConvertAll(buildingTeamRenderers, r => (Object)r));
             bso.ApplyModifiedPropertiesWithoutUndo();
 

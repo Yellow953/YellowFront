@@ -19,6 +19,7 @@ MonoBehaviour:
     manpower: 0
     materiel: 60
   maxHealth: 500
+  buildTime: 12
   footprint: {x: 8, y: 8}
   visionRange: 35
   isHQ: 0

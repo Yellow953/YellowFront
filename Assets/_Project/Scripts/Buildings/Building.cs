@@ -23,6 +23,7 @@ namespace YellowFront.Buildings
         [SerializeField] BuildingData data;
         [SerializeField] Renderer[] teamRenderers;
         [SerializeField] Transform spawnPoint;
+        [SerializeField] Transform visual; // scaled up while under construction
 
         readonly List<QueueItem> queue = new();
         Selectable selectable;
@@ -33,6 +34,10 @@ namespace YellowFront.Buildings
         public IReadOnlyList<QueueItem> Queue => queue;
         public Vector3 RallyPoint { get; set; }
         public event Action QueueChanged;
+
+        float built;
+        public bool IsConstructed { get; private set; } = true;
+        public float ConstructionProgress => IsConstructed || data.buildTime <= 0f ? 1f : Mathf.Clamp01(built / data.buildTime);
 
         void Awake()
         {
@@ -46,12 +51,14 @@ namespace YellowFront.Buildings
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
 
-        public static Building Spawn(BuildingData d, int team, Vector3 pos)
+        /// <param name="underConstruction">New buildings take BuildingData.buildTime to finish; pass false for instant ones.</param>
+        public static Building Spawn(BuildingData d, int team, Vector3 pos, bool underConstruction = true)
         {
             var go = Instantiate(d.prefab, pos, Quaternion.LookRotation(team == 0 ? Vector3.forward : Vector3.back));
             go.GetComponent<Selectable>().TeamId = team;
             var b = go.GetComponent<Building>();
             if (GameContext.Instance != null) b.ApplyTeamMaterial(GameContext.Instance.TeamMaterial(team));
+            if (underConstruction) b.BeginConstruction();
             return b;
         }
 
@@ -60,8 +67,23 @@ namespace YellowFront.Buildings
             TeamMaterials.Apply(teamRenderers, m);
         }
 
+        void BeginConstruction()
+        {
+            if (data.buildTime <= 0f) return;
+            IsConstructed = false;
+            built = 0f;
+            Health.SetCurrent(data.maxHealth * 0.2f);
+            SetVisualHeight(0f);
+        }
+
+        void SetVisualHeight(float progress)
+        {
+            if (visual != null) visual.localScale = new Vector3(1f, Mathf.Lerp(0.15f, 1f, progress), 1f);
+        }
+
         public bool Enqueue(UnitData unit)
         {
+            if (!IsConstructed) return false;
             if (queue.Count >= MaxQueue || !data.produces.Contains(unit)) return false;
             if (!EconomyManager.Instance.TrySpend(Team, unit.cost)) return false;
             queue.Add(new QueueItem { Unit = unit, Remaining = unit.buildTime });
@@ -82,6 +104,19 @@ namespace YellowFront.Buildings
 
         void Update()
         {
+            if (!IsConstructed)
+            {
+                built += Time.deltaTime;
+                Health.Heal(data.maxHealth * 0.8f * Time.deltaTime / data.buildTime);
+                if (built >= data.buildTime)
+                {
+                    IsConstructed = true;
+                    SetVisualHeight(1f);
+                }
+                else SetVisualHeight(built / data.buildTime);
+                return;
+            }
+
             if (queue.Count == 0) return;
             var item = queue[0];
             item.Remaining -= Time.deltaTime;

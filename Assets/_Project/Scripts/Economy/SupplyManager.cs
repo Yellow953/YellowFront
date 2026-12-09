@@ -38,7 +38,7 @@ namespace YellowFront.Economy
             if (needy.Count == 0) return;
 
             foreach (var b in Building.All)
-                if (b.Data.supplyRange > 0f) Serve(eco, b.Team, b.transform.position, b.Data.supplyRange, b.Data.supplyRate);
+                if (b.Data.supplyRange > 0f && b.IsConstructed) Serve(eco, b.Team, b.transform.position, b.Data.supplyRange, b.Data.supplyRate);
             foreach (var u in Unit.All)
                 if (u.Data.supplyRange > 0f) Serve(eco, u.Team, u.transform.position, u.Data.supplyRange, u.Data.supplyRate);
         }

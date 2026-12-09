@@ -48,10 +48,15 @@ namespace YellowFront.Core
             if (edgePan && Application.isFocused)
             {
                 Vector2 p = mouse.position.ReadValue();
-                if (p.x <= edgeSize) move.x -= 1;
+                bool inside = p.x >= 0 && p.y >= 0 && p.x <= Screen.width && p.y <= Screen.height;
+                if (!inside) { }
+                else if (p.x <= edgeSize) move.x -= 1;
                 else if (p.x >= Screen.width - edgeSize) move.x += 1;
-                if (p.y <= edgeSize) move.y -= 1;
-                else if (p.y >= Screen.height - edgeSize) move.y += 1;
+                if (inside)
+                {
+                    if (p.y <= edgeSize) move.y -= 1;
+                    else if (p.y >= Screen.height - edgeSize) move.y += 1;
+                }
             }
             if (move.sqrMagnitude > 1f) move.Normalize();
             float heightScale = Mathf.Lerp(0.6f, 1.6f, Mathf.InverseLerp(minHeight, maxHeight, targetHeight));

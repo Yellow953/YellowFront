@@ -57,7 +57,7 @@ namespace YellowFront.Buildings
 
         public void ApplyTeamMaterial(Material m)
         {
-            foreach (var r in teamRenderers) r.sharedMaterial = m;
+            TeamMaterials.Apply(teamRenderers, m);
         }
 
         public bool Enqueue(UnitData unit)

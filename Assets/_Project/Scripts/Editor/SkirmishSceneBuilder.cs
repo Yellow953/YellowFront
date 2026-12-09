@@ -25,6 +25,7 @@ namespace YellowFront.EditorTools
         const string PrefabDir = "Assets/_Project/Prefabs/Units";
         const string BuildingDataDir = "Assets/_Project/Data/Buildings";
         const string BuildingPrefabDir = "Assets/_Project/Prefabs/Buildings";
+        const string ModelRoot = "Assets/_Project/Models";
 
         enum Body { Infantry, Tank, Truck }
 
@@ -238,13 +239,63 @@ namespace YellowFront.EditorTools
             return data;
         }
 
+
+        // ---------- Blender / model support ----------
+
+        /// <summary>Finds Models/&lt;folder&gt;/&lt;id&gt;.(fbx|blend|obj...) so artists can replace a placeholder just by dropping a file in.</summary>
+        static GameObject FindModel(string folder, string id)
+        {
+            string dir = $"{ModelRoot}/{folder}";
+            System.IO.Directory.CreateDirectory(dir);
+            foreach (var guid in AssetDatabase.FindAssets($"{id} t:Model", new[] { dir }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (System.IO.Path.GetFileNameWithoutExtension(path) == id)
+                    return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            }
+            return null;
+        }
+
+        /// <summary>Instantiates the model under root, adds a box collider fitted to it, returns its height.</summary>
+        static float AttachModel(GameObject root, GameObject model, out Renderer[] renderers)
+        {
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
+            inst.name = "Model";
+            inst.transform.localPosition = Vector3.zero;
+            inst.transform.localRotation = Quaternion.identity;
+            inst.transform.localScale = Vector3.one;
+
+            renderers = inst.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0)
+            {
+                Debug.LogWarning($"Model '{model.name}' has no renderers.");
+                return 2f;
+            }
+            Bounds b = renderers[0].bounds;
+            foreach (var r in renderers) b.Encapsulate(r.bounds);
+
+            if (b.min.y < -0.1f || b.min.y > 0.3f)
+                Debug.LogWarning($"Model '{model.name}': bottom is at y={b.min.y:0.00}. Put the pivot at the ground, centred under the model.");
+
+            var box = inst.AddComponent<BoxCollider>();
+            box.center = b.center;
+            box.size = b.size;
+            return b.max.y;
+        }
+
         static GameObject BuildPrefab(string id, UnitData data, Body bodyType)
         {
             var root = new GameObject(id);
             var teamRenderers = new System.Collections.Generic.List<Renderer>();
             float height;
 
-            if (bodyType == Body.Infantry)
+            var unitModel = FindModel("Units", id);
+            if (unitModel != null)
+            {
+                height = AttachModel(root, unitModel, out var modelRenderers);
+                teamRenderers.AddRange(modelRenderers);
+            }
+            else if (bodyType == Body.Infantry)
             {
                 var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 body.name = "Body";
@@ -305,6 +356,9 @@ namespace YellowFront.EditorTools
                 teamRenderers.Add(barrel.GetComponent<MeshRenderer>());
                 height = 2.1f;
             }
+
+            if (unitModel == null)
+                foreach (var r in teamRenderers) r.sharedMaterial = GetMat("TeamColor_Placeholder", new Color(0.5f, 0.5f, 0.5f));
 
             // Selection ring
             var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -451,6 +505,20 @@ namespace YellowFront.EditorTools
             banner.transform.localPosition = new Vector3(0f, height + 1.8f, 0f);
             banner.transform.localScale = new Vector3(0.3f, 2.4f, 0.3f);
 
+            Renderer[] buildingTeamRenderers = { roof.GetComponent<Renderer>(), banner.GetComponent<Renderer>() };
+            var buildingModel = FindModel("Buildings", id);
+            if (buildingModel != null)
+            {
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(roof);
+                Object.DestroyImmediate(banner);
+                height = AttachModel(root, buildingModel, out buildingTeamRenderers);
+            }
+            else
+            {
+                foreach (var r in buildingTeamRenderers) r.sharedMaterial = GetMat("TeamColor_Placeholder", new Color(0.5f, 0.5f, 0.5f));
+            }
+
             var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             ring.name = "SelectionRing";
             Object.DestroyImmediate(ring.GetComponent<Collider>());
@@ -498,7 +566,7 @@ namespace YellowFront.EditorTools
             var bso = new SerializedObject(building);
             bso.FindProperty("data").objectReferenceValue = data;
             bso.FindProperty("spawnPoint").objectReferenceValue = spawn;
-            SetObjArray(bso.FindProperty("teamRenderers"), roof.GetComponent<Renderer>(), banner.GetComponent<Renderer>());
+            SetObjArray(bso.FindProperty("teamRenderers"), System.Array.ConvertAll(buildingTeamRenderers, r => (Object)r));
             bso.ApplyModifiedPropertiesWithoutUndo();
 
             data.prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{BuildingPrefabDir}/{id}.prefab");

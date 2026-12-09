@@ -1,0 +1,6 @@
+newmtl TeamColor
+Kd 0.6 0.15 0.12
+newmtl Hull
+Kd 0.30 0.36 0.20
+newmtl Tracks
+Kd 0.08 0.08 0.08

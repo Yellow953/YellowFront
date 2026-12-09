@@ -31,7 +31,7 @@ namespace YellowFront.Units
 
         public void ApplyTeamMaterial(Material material)
         {
-            foreach (var r in teamRenderers) r.sharedMaterial = material;
+            TeamMaterials.Apply(teamRenderers, material);
         }
     }
 }

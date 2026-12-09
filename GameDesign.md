@@ -30,6 +30,9 @@ General's powers/abilities, veterancy, garrisoning, destructible terrain, air un
 ## Code layout (Assets/_Project)
 Scripts/{Core,Units,Economy,AI,UI}, Data (ScriptableObjects), Prefabs, Models, Materials, Scenes
 
+## Art pipeline
+Blender models go in Assets/_Project/Models/{Units,Buildings}/<PrefabId>.fbx and replace the placeholder on the next scene build. One material named `TeamColor` is recoloured per team. Rules and ids: Assets/_Project/Models/README.md.
+
 ## Prototype notes
 - Economy: Manpower + Materiel. Base trickle 0.5/0.25 per s, plus owned sectors. Start 300 MP / 200 MAT.
 - Sectors: captured by being the only team with units inside the radius (8 s). Contested = frozen.

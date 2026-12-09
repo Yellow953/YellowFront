@@ -20,6 +20,7 @@ MonoBehaviour:
     materiel: 0
   maxHealth: 2000
   footprint: {x: 14, y: 14}
+  visionRange: 45
   isHQ: 1
   produces:
   - {fileID: 11400000, guid: 95522f5a706c2420dbd96c5c166174ef, type: 2}

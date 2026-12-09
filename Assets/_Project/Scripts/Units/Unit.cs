@@ -23,7 +23,7 @@ namespace YellowFront.Units
             selectable = GetComponent<Selectable>();
             Health = GetComponent<Health>();
             Health.Init(data.maxHealth);
-            GetComponent<Targetable>().Configure(data.armor, data.radius, false);
+            GetComponent<Targetable>().Configure(data.armor, data.radius, false, data.sightRange);
         }
 
         void OnEnable() => All.Add(this);

@@ -122,6 +122,12 @@ namespace YellowFront.EditorTools
             aso.FindProperty("motorPool").objectReferenceValue = gerMotor;
             aso.ApplyModifiedPropertiesWithoutUndo();
 
+            // Fog of war
+            var fog = new GameObject("FogOfWar").AddComponent<FogOfWar>();
+            var fso = new SerializedObject(fog);
+            fso.FindProperty("fogMaterial").objectReferenceValue = GetMat("Fog", Color.white, unlit: true, transparent: true);
+            fso.ApplyModifiedPropertiesWithoutUndo();
+
             // Match flow: win/lose, pause, overlays
             var match = new GameObject("Match");
             match.AddComponent<MatchManager>();
@@ -375,7 +381,7 @@ namespace YellowFront.EditorTools
                 AssetDatabase.CreateAsset(data, dataPath);
             }
             data.displayName = displayName; data.faction = faction; data.footprint = footprint; data.maxHealth = hp;
-            data.cost = cost; data.isHQ = isHQ; data.produces = new System.Collections.Generic.List<UnitData>(produces);
+            data.cost = cost; data.isHQ = isHQ; data.visionRange = isHQ ? 45f : 35f; data.produces = new System.Collections.Generic.List<UnitData>(produces);
 
             var root = new GameObject(id);
             float height = isHQ ? 4.5f : 3.5f;

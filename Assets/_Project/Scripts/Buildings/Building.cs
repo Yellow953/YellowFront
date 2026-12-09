@@ -39,7 +39,7 @@ namespace YellowFront.Buildings
             selectable = GetComponent<Selectable>();
             Health = GetComponent<Health>();
             Health.Init(data.maxHealth);
-            GetComponent<Targetable>().Configure(ArmorType.Structure, Mathf.Max(data.footprint.x, data.footprint.y) * 0.5f, true);
+            GetComponent<Targetable>().Configure(ArmorType.Structure, Mathf.Max(data.footprint.x, data.footprint.y) * 0.5f, true, data.visionRange);
             RallyPoint = spawnPoint.position + spawnPoint.forward * 8f;
         }
 

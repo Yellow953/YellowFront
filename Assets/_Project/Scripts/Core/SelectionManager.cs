@@ -145,7 +145,7 @@ namespace YellowFront.Core
             if (Physics.Raycast(ray, out var unitHit, 1000f, selectableMask))
             {
                 var enemy = unitHit.collider.GetComponentInParent<Targetable>();
-                if (enemy != null && enemy.Team != playerTeam)
+                if (enemy != null && enemy.Team != playerTeam && !enemy.Hidden)
                 {
                     foreach (var s in selected) s.GetComponent<UnitCombat>()?.OrderAttack(enemy);
                     return;

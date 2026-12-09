@@ -12,19 +12,33 @@ namespace YellowFront.Units
         [SerializeField] ArmorType armor;
         [SerializeField] float radius = 0.5f;
         [SerializeField] bool isBuilding;
+        [SerializeField] float visionRange = 28f;
 
         Selectable selectable;
         Health health;
+        Renderer[] renderers;
 
         public int Team => (selectable != null ? selectable : (selectable = GetComponent<Selectable>())).TeamId;
         public Health Health => health != null ? health : (health = GetComponent<Health>());
         public ArmorType Armor => armor;
         public float Radius => radius;
         public bool IsBuilding => isBuilding;
+        public float VisionRange => visionRange;
 
-        public void Configure(ArmorType armor, float radius, bool isBuilding)
+        /// <summary>True while fog of war hides this object from the player. Hidden objects cannot be targeted by the player.</summary>
+        public bool Hidden { get; private set; }
+
+        public void SetHidden(bool hidden)
         {
-            this.armor = armor; this.radius = radius; this.isBuilding = isBuilding;
+            if (hidden == Hidden) return;
+            Hidden = hidden;
+            if (renderers == null) renderers = GetComponentsInChildren<Renderer>(true);
+            foreach (var r in renderers) if (r != null) r.forceRenderingOff = hidden;
+        }
+
+        public void Configure(ArmorType armor, float radius, bool isBuilding, float visionRange)
+        {
+            this.armor = armor; this.radius = radius; this.isBuilding = isBuilding; this.visionRange = visionRange;
         }
 
         void OnEnable() => All.Add(this);

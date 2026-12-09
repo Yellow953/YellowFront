@@ -208,6 +208,7 @@ MonoBehaviour:
   armor: 0
   radius: 0.5
   isBuilding: 0
+  visionRange: 28
 --- !u!114 &2868667054570506765
 MonoBehaviour:
   m_ObjectHideFlags: 0

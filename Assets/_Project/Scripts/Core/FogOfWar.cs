@@ -1,0 +1,168 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using YellowFront.Economy;
+using YellowFront.Units;
+
+namespace YellowFront.Core
+{
+    /// <summary>
+    /// Grid-based fog of war for the player's team.
+    /// - Every own unit/building (and owned sector) reveals a circle.
+    /// - Unexplored = near black, explored but not visible = dimmed, visible = clear.
+    /// - Enemy units are hidden unless currently visible; enemy buildings stay shown once explored.
+    /// The fog is drawn as a transparent plane just above the ground, textured from the grid (bilinear = soft edges).
+    /// AI does NOT use this (it sees everything). F3 toggles the fog for debugging.
+    /// </summary>
+    public class FogOfWar : MonoBehaviour
+    {
+        public static FogOfWar Instance { get; private set; }
+
+        [SerializeField] Material fogMaterial;
+        [SerializeField] float mapHalfExtent = 200f;
+        [SerializeField] float cellSize = 2f;
+        [SerializeField, Range(0f, 1f)] float unexploredAlpha = 0.97f;
+        [SerializeField, Range(0f, 1f)] float exploredAlpha = 0.5f;
+        [SerializeField] float sectorVisionBonus = 6f;
+        [SerializeField] float updateInterval = 0.1f;
+
+        int n;
+        bool[] visible, explored;
+        float[] alpha;
+        Color32[] pixels;
+        Texture2D tex;
+        GameObject plane;
+        float nextUpdate;
+
+        public bool FogEnabled { get; private set; } = true;
+
+        void Awake()
+        {
+            Instance = this;
+            n = Mathf.CeilToInt(mapHalfExtent * 2f / cellSize);
+            visible = new bool[n * n];
+            explored = new bool[n * n];
+            alpha = new float[n * n];
+            pixels = new Color32[n * n];
+            for (int i = 0; i < alpha.Length; i++) alpha[i] = unexploredAlpha;
+
+            tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var mat = new Material(fogMaterial);
+            mat.SetTexture("_BaseMap", tex);
+            plane = BuildPlane(mat);
+        }
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            if (tex != null) Destroy(tex);
+        }
+
+        GameObject BuildPlane(Material mat)
+        {
+            var go = new GameObject("FogPlane");
+            go.transform.SetParent(transform, false);
+            go.transform.position = new Vector3(0f, 0.15f, 0f);
+            float h = mapHalfExtent;
+            var mesh = new Mesh();
+            mesh.vertices = new[] { new Vector3(-h, 0, -h), new Vector3(-h, 0, h), new Vector3(h, 0, h), new Vector3(h, 0, -h) };
+            mesh.uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            mesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return go;
+        }
+
+        void LateUpdate()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && kb.f3Key.wasPressedThisFrame)
+            {
+                FogEnabled = !FogEnabled;
+                plane.SetActive(FogEnabled);
+            }
+
+            if (Time.time >= nextUpdate)
+            {
+                nextUpdate = Time.time + updateInterval;
+                RecomputeVision();
+                UploadTexture();
+            }
+            ApplyToTargets();
+        }
+
+        // ---------- queries ----------
+
+        int Index(Vector3 p)
+        {
+            int x = Mathf.FloorToInt((p.x + mapHalfExtent) / cellSize);
+            int z = Mathf.FloorToInt((p.z + mapHalfExtent) / cellSize);
+            if (x < 0 || z < 0 || x >= n || z >= n) return -1;
+            return z * n + x;
+        }
+
+        public bool IsVisible(Vector3 p) { int i = Index(p); return i >= 0 && visible[i]; }
+        public bool IsExplored(Vector3 p) { int i = Index(p); return i >= 0 && explored[i]; }
+
+        // ---------- vision ----------
+
+        void RecomputeVision()
+        {
+            System.Array.Clear(visible, 0, visible.Length);
+            int player = GameContext.Instance.PlayerTeam;
+            foreach (var t in Targetable.All)
+                if (t.Team == player) Stamp(t.transform.position, t.VisionRange);
+            foreach (var s in Sector.All)
+                if (s.Owner == player) Stamp(s.transform.position, s.radius + sectorVisionBonus);
+        }
+
+        void Stamp(Vector3 pos, float radius)
+        {
+            float rc = radius / cellSize;
+            int r = Mathf.CeilToInt(rc);
+            float r2 = rc * rc;
+            int cx = Mathf.FloorToInt((pos.x + mapHalfExtent) / cellSize);
+            int cz = Mathf.FloorToInt((pos.z + mapHalfExtent) / cellSize);
+            for (int dz = -r; dz <= r; dz++)
+            {
+                int z = cz + dz;
+                if (z < 0 || z >= n) continue;
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    int x = cx + dx;
+                    if (x < 0 || x >= n || dx * dx + dz * dz > r2) continue;
+                    int i = z * n + x;
+                    visible[i] = true;
+                    explored[i] = true;
+                }
+            }
+        }
+
+        void UploadTexture()
+        {
+            for (int i = 0; i < alpha.Length; i++)
+            {
+                float target = visible[i] ? 0f : (explored[i] ? exploredAlpha : unexploredAlpha);
+                alpha[i] = Mathf.MoveTowards(alpha[i], target, 0.35f);
+                pixels[i] = new Color32(0, 0, 0, (byte)(alpha[i] * 255f));
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false);
+        }
+
+        void ApplyToTargets()
+        {
+            int player = GameContext.Instance.PlayerTeam;
+            foreach (var t in Targetable.All)
+            {
+                if (t.Team == player) { t.SetHidden(false); continue; }
+                if (!FogEnabled) { t.SetHidden(false); continue; }
+                Vector3 p = t.transform.position;
+                t.SetHidden(t.IsBuilding ? !IsExplored(p) : !IsVisible(p));
+            }
+        }
+    }
+}

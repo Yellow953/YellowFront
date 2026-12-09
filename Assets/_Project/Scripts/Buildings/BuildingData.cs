@@ -14,6 +14,7 @@ namespace YellowFront.Buildings
         public Cost cost;
         public float maxHealth = 1000f;
         public Vector2 footprint = new(10f, 10f);
+        public float visionRange = 35f;
         public bool isHQ;
         public List<UnitData> produces = new();
     }

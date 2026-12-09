@@ -38,8 +38,9 @@ Scripts/{Core,Units,Economy,AI,UI}, Data (ScriptableObjects), Prefabs, Models, M
 - Player commands: drag/click select, right-click move/attack, A then left-click = attack-move, right-click ground with a building selected = rally point.
 - AI (team 1): builds Barracks then Motor Pool (max 2 each), keeps queues busy with a Manpower reserve for tanks, sends 3-infantry squads to capture sectors (max 2 at once), defends the HQ, and attacks the player HQ in growing waves (10, +3 each, max 30). First wave after ~45 s of setup time.
 - Match: a team loses when its HQ is destroyed. Esc or P pauses. Overlay offers Resume / Restart / Main menu. Scenes: MainMenu (build index 0) and Skirmish.
-- Known gaps: instant construction (no build time), no fuel/ammo layer, AI has no difficulty levels, no fog of war, no sound, placeholder art and a flat 400x400 map.
+- Fog of war (player only): 2 m grid over the 400x400 map. Own units/buildings and owned sectors reveal a circle (units use their sight range, buildings 35, HQ 45). Unexplored ~black, explored dimmed, visible clear. Enemy units hide when not visible, enemy buildings stay shown once seen, hidden objects cannot be attack-ordered. F3 toggles fog for debugging. The AI is omniscient (does not use fog) and sector flags are always visible.
+- Known gaps: instant construction (no build time), no fuel/ammo layer, AI has no difficulty levels, no no line-of-sight blocking (flat map), remembered enemy buildings are not dimmed, no sound, placeholder art and a flat 400x400 map.
 
 ## Next: after the prototype
-Replace placeholder art with Blender models, fog of war, fuel/ammo supply, veterancy and general's powers, cover, AI difficulty levels, sound, a real map with terrain and obstacles.
+Replace placeholder art with Blender models, fuel/ammo supply, AI that respects fog, veterancy and general's powers, cover, AI difficulty levels, sound, a real map with terrain and obstacles.
 - Re-running YellowFront > Build Skirmish Test Scene regenerates all data, prefabs and the scene.

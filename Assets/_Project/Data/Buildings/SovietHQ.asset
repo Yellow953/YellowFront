@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7693670dc65ac48608c71a2716a90142, type: 3}
+  m_Name: SovietHQ
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Buildings.BuildingData
+  displayName: Headquarters
+  faction: 0
+  prefab: {fileID: 3687129410197194937, guid: 755bc2fb4093d4c3a9dfd1c86af12937, type: 3}
+  cost:
+    manpower: 0
+    materiel: 0
+  maxHealth: 2000
+  footprint: {x: 14, y: 14}
+  isHQ: 1
+  produces:
+  - {fileID: 11400000, guid: 95522f5a706c2420dbd96c5c166174ef, type: 2}

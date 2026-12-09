@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7693670dc65ac48608c71a2716a90142, type: 3}
+  m_Name: GermanHQ
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Buildings.BuildingData
+  displayName: Headquarters
+  faction: 1
+  prefab: {fileID: 3165190808396169095, guid: 67ca406f090da450c9ef7ee1d5935ce5, type: 3}
+  cost:
+    manpower: 0
+    materiel: 0
+  maxHealth: 2000
+  footprint: {x: 14, y: 14}
+  isHQ: 1
+  produces:
+  - {fileID: 11400000, guid: f4abb6c300e084a74bd611becbc46296, type: 2}

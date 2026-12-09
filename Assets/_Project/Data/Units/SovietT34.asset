@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: T-34
   faction: 0
   prefab: {fileID: 8006302969031917469, guid: 3b259e6285b3c44aaa65d6a665ceeecf, type: 3}
+  cost:
+    manpower: 60
+    materiel: 120
+  buildTime: 12
   maxHealth: 400
   armor: 2
   radius: 1.7

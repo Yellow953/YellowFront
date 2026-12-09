@@ -1,4 +1,5 @@
 using UnityEngine;
+using YellowFront.Economy;
 
 namespace YellowFront.Units
 {
@@ -9,6 +10,10 @@ namespace YellowFront.Units
         public string displayName = "Unit";
         public Faction faction;
         public GameObject prefab;
+
+        [Header("Production")]
+        public Cost cost = new(30, 0);
+        public float buildTime = 5f;
 
         [Header("Durability")]
         public float maxHealth = 100f;

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using YellowFront.Buildings;
 using YellowFront.Units;
 
 namespace YellowFront.Core
@@ -17,6 +18,12 @@ namespace YellowFront.Core
         [SerializeField] int playerTeam = 0;
 
         readonly List<Selectable> selected = new();
+
+        /// <summary>Current selection with destroyed objects removed.</summary>
+        public IReadOnlyList<Selectable> Selected
+        {
+            get { selected.RemoveAll(s => s == null); return selected; }
+        }
         Vector2 dragStart;
         bool dragging;
         Texture2D pixel;
@@ -34,6 +41,13 @@ namespace YellowFront.Core
             var mouse = Mouse.current;
             if (mouse == null) return;
             Vector2 pos = mouse.position.ReadValue();
+
+            var placer = BuildPlacer.Instance;
+            if (placer != null && (placer.IsPlacing || placer.LastActionFrame == Time.frameCount))
+            {
+                dragging = false;
+                return;
+            }
 
             if (mouse.leftButton.wasPressedThisFrame && !OverUI())
             {
@@ -69,7 +83,7 @@ namespace YellowFront.Core
             var rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
             foreach (var s in Selectable.All)
             {
-                if (s.TeamId != playerTeam) continue;
+                if (s.TeamId != playerTeam || s.GetComponent<Building>() != null) continue;
                 Vector3 sp = cam.WorldToScreenPoint(s.transform.position);
                 if (sp.z > 0 && rect.Contains(sp)) Select(s);
             }
@@ -104,16 +118,23 @@ namespace YellowFront.Core
                 }
             }
 
-            // Otherwise move to the ground point, spread in a grid
+            // Otherwise: units move to the ground point (grid spread); buildings set their rally point
             if (!Physics.Raycast(ray, out var hit, 1000f, groundMask)) return;
-            int count = selected.Count;
+            var movers = new List<Selectable>();
+            foreach (var s in selected)
+            {
+                var b = s.GetComponent<Building>();
+                if (b != null) b.RallyPoint = hit.point;
+                else movers.Add(s);
+            }
+            int count = movers.Count;
             int cols = Mathf.CeilToInt(Mathf.Sqrt(count));
             for (int i = 0; i < count; i++)
             {
                 Vector3 offset = new((i % cols - (cols - 1) / 2f) * formationSpacing, 0f, (i / cols - (cols - 1) / 2f) * formationSpacing);
-                var combat = selected[i].GetComponent<UnitCombat>();
+                var combat = movers[i].GetComponent<UnitCombat>();
                 if (combat != null) combat.OrderMove(hit.point + offset);
-                else selected[i].GetComponent<UnitMover>()?.MoveTo(hit.point + offset);
+                else movers[i].GetComponent<UnitMover>()?.MoveTo(hit.point + offset);
             }
         }
 

@@ -23,9 +23,16 @@ General's powers/abilities, veterancy, garrisoning, destructible terrain, air un
 ## Prototype milestones
 1. [x] RTS camera, terrain, box-select, move commands
 2. [x] Combat: targeting, damage, armour types, a few unit types per side (placeholder art, stats in Assets/_Project/Data/Units)
-3. [ ] Economy: sectors, income, building placement, production queues
+3. [x] Economy: sectors, income, building placement, production queues (HUD in code, uGUI + TMP)
 4. [ ] Basic AI: builds, produces, attacks in waves
 5. [ ] Win/lose, minimal HUD, one small map
 
 ## Code layout (Assets/_Project)
 Scripts/{Core,Units,Economy,AI,UI}, Data (ScriptableObjects), Prefabs, Models, Materials, Scenes
+
+## Prototype notes
+- Economy: Manpower + Materiel. Base trickle 0.5/0.25 per s, plus owned sectors. Start 300 MP / 200 MAT.
+- Sectors: captured by being the only team with units inside the radius (8 s). Contested = frozen.
+- Buildings: HQ (start only), Barracks, Motor Pool. Placed within 55 m of your HQ, no overlap. Production queues (max 6), click a queued item to cancel + refund. Right-click ground sets the rally point.
+- Known gaps: buildings are not attackable yet, instant construction (no build time), the enemy does not use its economy yet (M4), no fuel/ammo layer yet.
+- Re-running YellowFront > Build Skirmish Test Scene regenerates all data, prefabs and the scene.

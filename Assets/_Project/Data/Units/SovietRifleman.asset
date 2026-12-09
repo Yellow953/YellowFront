@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Rifleman
   faction: 0
   prefab: {fileID: 2669246532570850308, guid: d358e4ad874ef4a049a1bb3e46fea60d, type: 3}
+  cost:
+    manpower: 30
+    materiel: 0
+  buildTime: 4
   maxHealth: 60
   armor: 0
   radius: 0.5

@@ -3,7 +3,10 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
+using YellowFront.Buildings;
 using YellowFront.Core;
+using YellowFront.Economy;
+using YellowFront.UI;
 using YellowFront.Units;
 
 namespace YellowFront.EditorTools
@@ -18,6 +21,8 @@ namespace YellowFront.EditorTools
         const string MatDir = "Assets/_Project/Materials";
         const string DataDir = "Assets/_Project/Data/Units";
         const string PrefabDir = "Assets/_Project/Prefabs/Units";
+        const string BuildingDataDir = "Assets/_Project/Data/Buildings";
+        const string BuildingPrefabDir = "Assets/_Project/Prefabs/Buildings";
 
         enum Body { Infantry, Tank }
 
@@ -31,16 +36,27 @@ namespace YellowFront.EditorTools
             int groundLayer = EnsureLayer("Ground");
             var matTeam0 = GetMat("TeamUSSR", new Color(0.6f, 0.15f, 0.12f));
             var matTeam1 = GetMat("TeamGermany", new Color(0.3f, 0.32f, 0.34f));
+            var unlitTeam0 = GetMat("TeamUSSR_Unlit", new Color(0.85f, 0.2f, 0.15f), unlit: true);
+            var unlitTeam1 = GetMat("TeamGermany_Unlit", new Color(0.55f, 0.6f, 0.68f), unlit: true);
+            var unlitNeutral = GetMat("Neutral_Unlit", new Color(0.8f, 0.8f, 0.8f), unlit: true);
 
             // Unit types (placeholder numbers, tuned in the data assets)
             var rifleman = MakeUnit("SovietRifleman", "Rifleman", Faction.USSR, Body.Infantry,
-                hp: 60, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 6, interval: 1.0f, range: 18, speed: 5, sight: 28);
+                hp: 60, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 6, interval: 1.0f, range: 18, speed: 5, sight: 28, cost: new Cost(30, 0), buildTime: 4f);
             var t34 = MakeUnit("SovietT34", "T-34", Faction.USSR, Body.Tank,
-                hp: 400, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 45, interval: 3.0f, range: 30, speed: 7, sight: 38);
+                hp: 400, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 45, interval: 3.0f, range: 30, speed: 7, sight: 38, cost: new Cost(60, 120), buildTime: 12f);
             var grenadier = MakeUnit("GermanGrenadier", "Grenadier", Faction.Germany, Body.Infantry,
-                hp: 65, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 7, interval: 1.1f, range: 18, speed: 5, sight: 28);
+                hp: 65, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 7, interval: 1.1f, range: 18, speed: 5, sight: 28, cost: new Cost(30, 0), buildTime: 4f);
             var panzer = MakeUnit("GermanPanzerIV", "Panzer IV", Faction.Germany, Body.Tank,
-                hp: 450, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 50, interval: 3.2f, range: 32, speed: 6.5f, sight: 38);
+                hp: 450, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 50, interval: 3.2f, range: 32, speed: 6.5f, sight: 38, cost: new Cost(60, 130), buildTime: 12.5f);
+
+            // Buildings
+            var sovHQ = MakeBuilding("SovietHQ", "Headquarters", Faction.USSR, new Vector2(14, 14), 2000, new Cost(0, 0), true, rifleman);
+            var sovBarracks = MakeBuilding("SovietBarracks", "Barracks", Faction.USSR, new Vector2(10, 10), 800, new Cost(50, 100), false, rifleman);
+            var sovMotor = MakeBuilding("SovietMotorPool", "Motor Pool", Faction.USSR, new Vector2(12, 14), 1000, new Cost(0, 200), false, t34);
+            var gerHQ = MakeBuilding("GermanHQ", "Headquarters", Faction.Germany, new Vector2(14, 14), 2000, new Cost(0, 0), true, grenadier);
+            var gerBarracks = MakeBuilding("GermanBarracks", "Barracks", Faction.Germany, new Vector2(10, 10), 800, new Cost(50, 100), false, grenadier);
+            var gerMotor = MakeBuilding("GermanMotorPool", "Motor Pool", Faction.Germany, new Vector2(12, 14), 1000, new Cost(0, 200), false, panzer);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
@@ -61,7 +77,26 @@ namespace YellowFront.EditorTools
             mainCam.transform.localPosition = new Vector3(0f, 40f, -28f);
             mainCam.transform.localRotation = Quaternion.Euler(55f, 0f, 0f);
             rig.AddComponent<RTSCamera>();
-            rig.transform.position = new Vector3(0f, 0f, -30f);
+            rig.transform.position = new Vector3(0f, 0f, -72f);
+
+            // Match setup: context, economy, placement
+            var ctxGo = new GameObject("GameContext");
+            var ctx = ctxGo.AddComponent<GameContext>();
+            var cso = new SerializedObject(ctx);
+            SetObjArray(cso.FindProperty("teamMaterials"), matTeam0, matTeam1);
+            SetObjArray(cso.FindProperty("teamUnlit"), unlitTeam0, unlitTeam1);
+            cso.FindProperty("neutralUnlit").objectReferenceValue = unlitNeutral;
+            cso.FindProperty("ghostValid").objectReferenceValue = GetMat("GhostValid", new Color(0.3f, 1f, 0.3f, 0.35f), unlit: true, transparent: true);
+            cso.FindProperty("ghostInvalid").objectReferenceValue = GetMat("GhostInvalid", new Color(1f, 0.25f, 0.2f, 0.35f), unlit: true, transparent: true);
+            cso.ApplyModifiedPropertiesWithoutUndo();
+
+            new GameObject("EconomyManager").AddComponent<EconomyManager>();
+
+            var placer = new GameObject("BuildPlacer").AddComponent<BuildPlacer>();
+            var pso = new SerializedObject(placer);
+            pso.FindProperty("cam").objectReferenceValue = mainCam;
+            pso.FindProperty("groundMask").intValue = 1 << groundLayer;
+            pso.ApplyModifiedPropertiesWithoutUndo();
 
             // Selection
             var sel = new GameObject("SelectionManager").AddComponent<SelectionManager>();
@@ -70,9 +105,29 @@ namespace YellowFront.EditorTools
             so.FindProperty("groundMask").intValue = 1 << groundLayer;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // Squads: USSR (player, team 0) south, Germany (team 1) north
-            SpawnSquad("USSR", 0, matTeam0, new Vector3(0f, 0f, -30f), 1f, rifleman, 8, t34, 2);
-            SpawnSquad("Germany", 1, matTeam1, new Vector3(0f, 0f, 45f), -1f, grenadier, 8, panzer, 2);
+            // HUD
+            var hud = new GameObject("Hud").AddComponent<Hud>();
+            var hso = new SerializedObject(hud);
+            SetObjArray(hso.FindProperty("buildMenu"), sovHQ, sovBarracks, sovMotor, gerHQ, gerBarracks, gerMotor);
+            hso.FindProperty("selection").objectReferenceValue = sel;
+            hso.ApplyModifiedPropertiesWithoutUndo();
+
+            // HQs
+            var hqParent = new GameObject("Buildings").transform;
+            SpawnBuilding(sovHQ, 0, matTeam0, new Vector3(0f, 0f, -78f), hqParent);
+            SpawnBuilding(gerHQ, 1, matTeam1, new Vector3(0f, 0f, 88f), hqParent);
+
+            // Sectors
+            var secParent = new GameObject("Sectors").transform;
+            MakeSector("Soviet Rail Yard", new Vector3(-45f, 0f, -72f), 16f, 0.4f, 0.3f, 0, secParent, unlitNeutral);
+            MakeSector("German Rail Yard", new Vector3(45f, 0f, 82f), 16f, 0.4f, 0.3f, 1, secParent, unlitNeutral);
+            MakeSector("West Village", new Vector3(-70f, 0f, -2f), 18f, 0.8f, 0.1f, -1, secParent, unlitNeutral);
+            MakeSector("East Factory", new Vector3(70f, 0f, -2f), 18f, 0.1f, 0.8f, -1, secParent, unlitNeutral);
+            MakeSector("Crossroads", new Vector3(0f, 0f, 5f), 20f, 0.4f, 0.4f, -1, secParent, unlitNeutral);
+
+            // Starting squads
+            SpawnSquad("USSR", 0, matTeam0, new Vector3(0f, 0f, -52f), 1f, rifleman, 8, t34, 2);
+            SpawnSquad("Germany", 1, matTeam1, new Vector3(0f, 0f, 62f), -1f, grenadier, 8, panzer, 2);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
@@ -106,7 +161,7 @@ namespace YellowFront.EditorTools
         // ---------- unit data + prefab generation ----------
 
         static UnitData MakeUnit(string id, string displayName, Faction faction, Body body, float hp, ArmorType armor, float radius,
-                                 DamageType dtype, float dmg, float interval, float range, float speed, float sight)
+                                 DamageType dtype, float dmg, float interval, float range, float speed, float sight, Cost cost, float buildTime)
         {
             string dataPath = $"{DataDir}/{id}.asset";
             var data = AssetDatabase.LoadAssetAtPath<UnitData>(dataPath);
@@ -119,6 +174,7 @@ namespace YellowFront.EditorTools
             data.maxHealth = hp; data.armor = armor; data.radius = radius;
             data.damageType = dtype; data.damage = dmg; data.attackInterval = interval; data.attackRange = range;
             data.moveSpeed = speed; data.sightRange = sight;
+            data.cost = cost; data.buildTime = buildTime;
 
             data.prefab = BuildPrefab(id, data, body);
             EditorUtility.SetDirty(data);
@@ -227,6 +283,144 @@ namespace YellowFront.EditorTools
             return prefab;
         }
 
+
+        static void SetObjArray(SerializedProperty arr, params Object[] objs)
+        {
+            arr.arraySize = objs.Length;
+            for (int i = 0; i < objs.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = objs[i];
+        }
+
+        static void SpawnBuilding(BuildingData d, int team, Material teamMat, Vector3 pos, Transform parent)
+        {
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(d.prefab, parent);
+            go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(team == 0 ? Vector3.forward : Vector3.back));
+            go.GetComponent<Selectable>().TeamId = team;
+            go.GetComponent<Building>().ApplyTeamMaterial(teamMat);
+        }
+
+        static void MakeSector(string name, Vector3 pos, float radius, float mp, float mat, int owner, Transform parent, Material neutral)
+        {
+            var root = new GameObject("Sector_" + name.Replace(" ", ""));
+            root.transform.SetParent(parent);
+            root.transform.position = pos;
+
+            var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pole.name = "Pole";
+            Object.DestroyImmediate(pole.GetComponent<Collider>());
+            pole.transform.SetParent(root.transform, false);
+            pole.transform.localPosition = new Vector3(0f, 3.5f, 0f);
+            pole.transform.localScale = new Vector3(0.25f, 3.5f, 0.25f);
+            pole.GetComponent<MeshRenderer>().sharedMaterial = GetMat("Pole", new Color(0.2f, 0.2f, 0.2f));
+
+            var flag = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            flag.name = "Flag";
+            Object.DestroyImmediate(flag.GetComponent<Collider>());
+            flag.transform.SetParent(root.transform, false);
+            flag.transform.localPosition = new Vector3(1.2f, 6f, 0f);
+            flag.transform.localScale = new Vector3(2.2f, 1.3f, 0.1f);
+            flag.GetComponent<MeshRenderer>().sharedMaterial = neutral;
+
+            var s = root.AddComponent<Sector>();
+            s.displayName = name; s.radius = radius; s.manpowerPerSecond = mp; s.materielPerSecond = mat; s.startOwner = owner;
+            var sso = new SerializedObject(s);
+            sso.FindProperty("flag").objectReferenceValue = flag.GetComponent<Renderer>();
+            sso.FindProperty("flagTransform").objectReferenceValue = flag.transform;
+            sso.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static BuildingData MakeBuilding(string id, string displayName, Faction faction, Vector2 footprint, float hp, Cost cost, bool isHQ, params UnitData[] produces)
+        {
+            string dataPath = $"{BuildingDataDir}/{id}.asset";
+            System.IO.Directory.CreateDirectory(BuildingDataDir);
+            System.IO.Directory.CreateDirectory(BuildingPrefabDir);
+            var data = AssetDatabase.LoadAssetAtPath<BuildingData>(dataPath);
+            if (data == null)
+            {
+                data = ScriptableObject.CreateInstance<BuildingData>();
+                AssetDatabase.CreateAsset(data, dataPath);
+            }
+            data.displayName = displayName; data.faction = faction; data.footprint = footprint; data.maxHealth = hp;
+            data.cost = cost; data.isHQ = isHQ; data.produces = new System.Collections.Generic.List<UnitData>(produces);
+
+            var root = new GameObject(id);
+            float height = isHQ ? 4.5f : 3.5f;
+
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.name = "Body";
+            body.transform.SetParent(root.transform, false);
+            body.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            body.transform.localScale = new Vector3(footprint.x, height, footprint.y);
+            body.GetComponent<MeshRenderer>().sharedMaterial = GetMat("BuildingBody", new Color(0.35f, 0.32f, 0.28f));
+
+            var roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            roof.name = "Roof";
+            Object.DestroyImmediate(roof.GetComponent<Collider>());
+            roof.transform.SetParent(root.transform, false);
+            roof.transform.localPosition = new Vector3(0f, height + 0.3f, 0f);
+            roof.transform.localScale = new Vector3(footprint.x * 0.8f, 0.6f, footprint.y * 0.8f);
+
+            var banner = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            banner.name = "Banner";
+            Object.DestroyImmediate(banner.GetComponent<Collider>());
+            banner.transform.SetParent(root.transform, false);
+            banner.transform.localPosition = new Vector3(0f, height + 1.8f, 0f);
+            banner.transform.localScale = new Vector3(0.3f, 2.4f, 0.3f);
+
+            var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "SelectionRing";
+            Object.DestroyImmediate(ring.GetComponent<Collider>());
+            ring.transform.SetParent(root.transform, false);
+            ring.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+            float d = Mathf.Max(footprint.x, footprint.y) * 1.35f;
+            ring.transform.localScale = new Vector3(d, 0.01f, d);
+            ring.GetComponent<MeshRenderer>().sharedMaterial = GetMat("SelectionRing", new Color(0.3f, 1f, 0.3f), unlit: true);
+
+            var spawn = new GameObject("SpawnPoint").transform;
+            spawn.SetParent(root.transform, false);
+            spawn.localPosition = new Vector3(0f, 0f, footprint.y * 0.5f + 3f);
+
+            var bar = new GameObject("HealthBar");
+            bar.transform.SetParent(root.transform, false);
+            bar.transform.localPosition = new Vector3(0f, height + 4.5f, 0f);
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(bar.transform, false);
+            var back = MakeQuad("Back", visual.transform, GetMat("HealthBarBack", new Color(0.08f, 0.08f, 0.08f), unlit: true));
+            back.transform.localScale = new Vector3(6.2f, 0.7f, 1f);
+            var fill = MakeQuad("Fill", visual.transform, GetMat("HealthBarFill", new Color(0.2f, 0.85f, 0.2f), unlit: true));
+            fill.transform.localScale = new Vector3(6f, 0.5f, 1f);
+            var hb = bar.AddComponent<HealthBar>();
+            var hso = new SerializedObject(hb);
+            hso.FindProperty("visual").objectReferenceValue = visual;
+            hso.FindProperty("fill").objectReferenceValue = fill.transform;
+            hso.FindProperty("width").floatValue = 6f;
+            hso.ApplyModifiedPropertiesWithoutUndo();
+
+            var obstacle = root.AddComponent<NavMeshObstacle>();
+            obstacle.shape = NavMeshObstacleShape.Box;
+            obstacle.center = new Vector3(0f, height * 0.5f, 0f);
+            obstacle.size = new Vector3(footprint.x, height, footprint.y);
+            obstacle.carving = true;
+
+            root.AddComponent<Selectable>();
+            root.AddComponent<Health>();
+            var building = root.AddComponent<Building>();
+
+            var rso = new SerializedObject(root.GetComponent<Selectable>());
+            rso.FindProperty("selectionIndicator").objectReferenceValue = ring;
+            rso.ApplyModifiedPropertiesWithoutUndo();
+
+            var bso = new SerializedObject(building);
+            bso.FindProperty("data").objectReferenceValue = data;
+            bso.FindProperty("spawnPoint").objectReferenceValue = spawn;
+            SetObjArray(bso.FindProperty("teamRenderers"), roof.GetComponent<Renderer>(), banner.GetComponent<Renderer>());
+            bso.ApplyModifiedPropertiesWithoutUndo();
+
+            data.prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{BuildingPrefabDir}/{id}.prefab");
+            Object.DestroyImmediate(root);
+            EditorUtility.SetDirty(data);
+            return data;
+        }
+
         static GameObject MakeQuad(string name, Transform parent, Material mat)
         {
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -237,13 +431,24 @@ namespace YellowFront.EditorTools
             return q;
         }
 
-        static Material GetMat(string name, Color color, bool unlit = false)
+        static Material GetMat(string name, Color color, bool unlit = false, bool transparent = false)
         {
             string path = $"{MatDir}/{name}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat != null) return mat;
             mat = new Material(Shader.Find(unlit ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit")) { color = color };
             mat.SetColor("_BaseColor", color);
+            if (transparent)
+            {
+                mat.SetFloat("_Surface", 1f);
+                mat.SetFloat("_Blend", 0f);
+                mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                mat.SetFloat("_ZWrite", 0f);
+                mat.SetOverrideTag("RenderType", "Transparent");
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            }
             AssetDatabase.CreateAsset(mat, path);
             return mat;
         }

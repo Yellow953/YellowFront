@@ -39,6 +39,9 @@ Hand-placed symmetric terrain: two rock ridges per side, ruined buildings around
 ## Sound
 Placeholder effects are synthesised at runtime by Core/Sfx.cs (rifle, cannon, small/big explosions, UI click, build done, win/lose). Real clips override them: put Resources/Sfx/<SfxKind>.wav|ogg (e.g. Resources/Sfx/Rifle.wav). World sounds are 3D, pooled (24 voices) and rate-limited. No music, no ambience, no unit voice lines yet.
 
+## AI difficulty
+Main menu button cycles Easy / Normal / Hard (saved in PlayerPrefs, read by AIPlayer.ApplyDifficulty). Easy: starts at 2:00, one of each building, -30% income, waves of 18 growing slowly. Normal: the original tuning, same economy as the player. Hard: starts at 0:25, thinks every 1 s, up to 3 Barracks, +20% income, waves of 8 growing by 4. Against a passive player the AI kills the HQ at roughly 6:45 / 5:35 / 4:20 game time (Easy / Normal / Hard). Untested against a human.
+
 ## Prototype notes
 - Economy: Manpower + Materiel. Base trickle 0.5/0.25 per s, plus owned sectors. Start 300 MP / 200 MAT.
 - Sectors: captured by being the only team with units inside the radius (8 s). Contested = frozen.

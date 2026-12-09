@@ -43,14 +43,37 @@ namespace YellowFront.AI
         public int WavesSent { get; private set; }
         public int KnownEnemyBuildings => knownEnemyBuildings.Count;
 
+        float incomeBonus; // Hard gets +20% income, Easy -30%; Normal plays the exact same economy as the player
+
+        void ApplyDifficulty()
+        {
+            switch (Difficulty.Current)
+            {
+                case AIDifficulty.Easy:
+                    startDelay = 120f; thinkInterval = 3f; maxBarracks = 1; maxMotorPools = 1; maxDepots = 1;
+                    maxCaptureSquads = 1; firstWaveSize = 18; waveGrowth = 1; maxWaveSize = 24; incomeBonus = -0.3f;
+                    break;
+                case AIDifficulty.Hard:
+                    startDelay = 25f; thinkInterval = 1f; maxBarracks = 3; maxMotorPools = 2; maxDepots = 4;
+                    maxCaptureSquads = 3; firstWaveSize = 8; waveGrowth = 4; maxWaveSize = 40; incomeBonus = 0.2f;
+                    break;
+            }
+        }
+
         void Start()
         {
+            ApplyDifficulty();
             waveSize = firstWaveSize;
             nextThink = Time.time + startDelay;
         }
 
         void Update()
         {
+            if (incomeBonus != 0f)
+            {
+                var inc = EconomyManager.Instance.IncomePerSecond(team) * (incomeBonus * Time.deltaTime);
+                EconomyManager.Instance.AddIncome(team, inc.x, inc.y, inc.z);
+            }
             if (Time.time < nextThink) return;
             nextThink = Time.time + thinkInterval;
             var hq = FindOwn(b => b.Data.isHQ);

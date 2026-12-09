@@ -33,6 +33,16 @@ namespace YellowFront.UI
             AddLayout(sub.rectTransform, 50f);
             var gap = NewRect("Gap", col); AddLayout(gap, 30f);
 
+            var diff = NewButton(col, "Difficulty", out var dl, 0f, 60f);
+            dl.fontSize = 28;
+            void RefreshDifficulty() => dl.text = $"Enemy AI: <b>{YellowFront.AI.Difficulty.Current}</b>  (click to change)";
+            RefreshDifficulty();
+            diff.onClick.AddListener(() =>
+            {
+                YellowFront.AI.Difficulty.Current = (YellowFront.AI.AIDifficulty)(((int)YellowFront.AI.Difficulty.Current + 1) % 3);
+                RefreshDifficulty();
+            });
+
             var play = NewButton(col, "Play", out var pl, 0f, 76f);
             pl.fontSize = 34; pl.text = "Skirmish vs AI";
             play.onClick.AddListener(() => SceneManager.LoadScene(skirmishScene));

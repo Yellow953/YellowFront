@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using YellowFront.Buildings;
+using YellowFront.Core;
 using YellowFront.Economy;
 using YellowFront.Units;
 
@@ -378,7 +379,8 @@ namespace YellowFront.AI
             foreach (var e in eyes)
             {
                 float dx = e.pos.x - p.x, dz = e.pos.z - p.z;
-                if (dx * dx + dz * dz <= e.range * e.range) return true;
+                if (dx * dx + dz * dz > e.range * e.range) continue;
+                if (MapGrid.Instance == null || MapGrid.Instance.HasLineOfSight(e.pos, p)) return true;
             }
             return false;
         }

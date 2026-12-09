@@ -87,9 +87,12 @@ namespace YellowFront.EditorTools
             ground.layer = groundLayer;
             ground.transform.localScale = new Vector3(40f, 1f, 40f); // 400 x 400
             ground.GetComponent<MeshRenderer>().sharedMaterial = GetMat("Ground", new Color(0.33f, 0.4f, 0.24f));
+            MakeTerrain();
             var surface = ground.AddComponent<NavMeshSurface>();
-            surface.collectObjects = CollectObjects.Children;
+            surface.collectObjects = CollectObjects.All;
+            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             surface.BuildNavMesh();
+            new GameObject("MapGrid").AddComponent<MapGrid>();
 
             // Camera rig
             var mainCam = Camera.main;
@@ -192,6 +195,114 @@ namespace YellowFront.EditorTools
             camGo.AddComponent<AudioListener>();
             new GameObject("MainMenu").AddComponent<MainMenu>();
             EditorSceneManager.SaveScene(scene, MenuScenePath);
+        }
+
+
+        // ---------- terrain: rock ridges, ruins and forests (hand-placed, symmetric) ----------
+
+        static void MakeTerrain()
+        {
+            var parent = new GameObject("Terrain").transform;
+            var rock = GetMat("Rock", new Color(0.38f, 0.36f, 0.33f));
+            var ruin = GetMat("Ruin", new Color(0.5f, 0.47f, 0.42f));
+            var ruinTop = GetMat("RuinBroken", new Color(0.32f, 0.3f, 0.28f));
+            var trunk = GetMat("Trunk", new Color(0.3f, 0.2f, 0.1f));
+            var crown = GetMat("Crown", new Color(0.14f, 0.3f, 0.12f));
+
+            // Rock ridges split the map into a centre lane and two flank lanes
+            foreach (var sx in new[] { -1f, 1f })
+            {
+                MakeBlock("Ridge", new Vector3(sx * 40f, 0f, -35f), new Vector3(6f, 4f, 28f), rock, null, parent);
+                MakeBlock("Ridge", new Vector3(sx * 40f, 0f, 45f), new Vector3(6f, 4f, 28f), rock, null, parent);
+            }
+
+            // Ruined town around the Crossroads: cover for whoever fights over it
+            foreach (var sx in new[] { -1f, 1f })
+            {
+                MakeBlock("Ruin", new Vector3(sx * 24f, 0f, -6f), new Vector3(10f, 4.5f, 7f), ruin, ruinTop, parent);
+                MakeBlock("Ruin", new Vector3(sx * 24f, 0f, 16f), new Vector3(10f, 4.5f, 7f), ruin, ruinTop, parent);
+                MakeBlock("Ruin", new Vector3(sx * 12f, 0f, -14f), new Vector3(6f, 4f, 6f), ruin, ruinTop, parent);
+                MakeBlock("Ruin", new Vector3(sx * 12f, 0f, 24f), new Vector3(6f, 4f, 6f), ruin, ruinTop, parent);
+
+                // Flank villages / factory yards
+                MakeBlock("Ruin", new Vector3(sx * 82f, 0f, 6f), new Vector3(8f, 4.5f, 8f), ruin, ruinTop, parent);
+                MakeBlock("Ruin", new Vector3(sx * 60f, 0f, -12f), new Vector3(8f, 4.5f, 8f), ruin, ruinTop, parent);
+                MakeBlock("Ruin", new Vector3(sx * 78f, 0f, -14f), new Vector3(6f, 4f, 6f), ruin, ruinTop, parent);
+                MakeBlock("Ruin", new Vector3(sx * 62f, 0f, 10f), new Vector3(6f, 4f, 6f), ruin, ruinTop, parent);
+
+                // Dense forests: block movement and sight
+                MakeForest(new Vector3(sx * 100f, 0f, -30f), new Vector2(18f, 18f), trunk, crown, parent, 1 + (int)sx);
+                MakeForest(new Vector3(sx * 100f, 0f, 40f), new Vector2(18f, 18f), trunk, crown, parent, 5 + (int)sx);
+                MakeForest(new Vector3(sx * 22f, 0f, -38f), new Vector2(12f, 14f), trunk, crown, parent, 9 + (int)sx);
+                MakeForest(new Vector3(sx * 22f, 0f, 48f), new Vector2(12f, 14f), trunk, crown, parent, 13 + (int)sx);
+            }
+        }
+
+        static void MakeBlock(string name, Vector3 pos, Vector3 size, Material mat, Material topMat, Transform parent)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent);
+            go.transform.position = pos + Vector3.up * size.y * 0.5f;
+            go.transform.localScale = size;
+            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            MakeObstacle(go);
+
+            if (topMat != null) // broken-wall look: a darker chunk poking out of the top
+            {
+                var top = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                top.name = "Broken";
+                Object.DestroyImmediate(top.GetComponent<Collider>());
+                top.transform.SetParent(go.transform, false);
+                top.transform.localPosition = new Vector3(0.18f, 0.62f, 0.12f);
+                top.transform.localScale = new Vector3(0.5f, 0.5f, 0.55f);
+                top.GetComponent<MeshRenderer>().sharedMaterial = topMat;
+            }
+        }
+
+        static void MakeForest(Vector3 pos, Vector2 size, Material trunk, Material crown, Transform parent, int seed)
+        {
+            var root = new GameObject("Forest");
+            root.transform.SetParent(parent);
+            root.transform.position = pos;
+            var box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 3f, 0f);
+            box.size = new Vector3(size.x, 6f, size.y);
+            MakeObstacle(root);
+
+            var rng = new System.Random(seed * 7919 + 13);
+            int count = Mathf.RoundToInt(size.x * size.y / 14f);
+            for (int i = 0; i < count; i++)
+            {
+                float x = ((float)rng.NextDouble() - 0.5f) * (size.x - 2f);
+                float z = ((float)rng.NextDouble() - 0.5f) * (size.y - 2f);
+                float h = 4.5f + (float)rng.NextDouble() * 2.5f;
+
+                var tr = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                tr.name = "Trunk";
+                Object.DestroyImmediate(tr.GetComponent<Collider>());
+                tr.transform.SetParent(root.transform, false);
+                tr.transform.localPosition = new Vector3(x, h * 0.25f, z);
+                tr.transform.localScale = new Vector3(0.5f, h * 0.25f, 0.5f);
+                tr.GetComponent<MeshRenderer>().sharedMaterial = trunk;
+
+                var cr = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                cr.name = "Crown";
+                Object.DestroyImmediate(cr.GetComponent<Collider>());
+                cr.transform.SetParent(root.transform, false);
+                cr.transform.localPosition = new Vector3(x, h * 0.65f, z);
+                cr.transform.localScale = new Vector3(3.2f, h * 0.6f, 3.2f);
+                cr.GetComponent<MeshRenderer>().sharedMaterial = crown;
+            }
+        }
+
+        /// <summary>Makes an object solid terrain: not walkable (NavMesh) and blocks line of sight (MapGrid).</summary>
+        static void MakeObstacle(GameObject go)
+        {
+            var mod = go.AddComponent<NavMeshModifier>();
+            mod.overrideArea = true;
+            mod.area = 1; // Not Walkable
+            go.AddComponent<VisionBlocker>();
         }
 
         static void SpawnSquad(string name, int team, Material teamMat, Vector3 center, float facing,

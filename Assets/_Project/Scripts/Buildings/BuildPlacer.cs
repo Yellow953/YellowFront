@@ -141,7 +141,15 @@ namespace YellowFront.Buildings
                 if (Mathf.Abs(o.x) < halfX && Mathf.Abs(o.z) < halfZ) { reason = "Blocked by another building"; return false; }
             }
 
-            if (!NavMesh.SamplePosition(p, out _, 3f, NavMesh.AllAreas)) { reason = "Can't build here"; return false; }
+            var grid = MapGrid.Instance;
+            if (grid != null)
+            {
+                float hx = d.footprint.x * 0.5f, hz = d.footprint.y * 0.5f;
+                foreach (var corner in new[] { new Vector3(0, 0, 0), new Vector3(hx, 0, hz), new Vector3(-hx, 0, hz), new Vector3(hx, 0, -hz), new Vector3(-hx, 0, -hz) })
+                    if (grid.IsBlocked(p + corner)) { reason = "Blocked by terrain"; return false; }
+            }
+
+            if (!NavMesh.SamplePosition(p, out _, 3f, NavMesh.AllAreas)) { reason = "Can\'t build here"; return false; }
             return true;
         }
     }

@@ -121,6 +121,33 @@ namespace YellowFront.Core
 
         void Stamp(Vector3 pos, float radius)
         {
+            var grid = MapGrid.Instance;
+            if (grid == null || grid.Size != n) { StampCircle(pos, radius); return; }
+
+            // Ray fan: march outward in every direction and stop at the first blocked cell.
+            float rc = radius / cellSize;
+            float cx = (pos.x + mapHalfExtent) / cellSize, cz = (pos.z + mapHalfExtent) / cellSize;
+            int rays = Mathf.Max(16, Mathf.CeilToInt(2f * Mathf.PI * rc * 2f));
+            for (int r = 0; r < rays; r++)
+            {
+                float ang = r / (float)rays * Mathf.PI * 2f;
+                float dx = Mathf.Cos(ang) * 0.5f, dz = Mathf.Sin(ang) * 0.5f;
+                float x = cx, z = cz;
+                for (float s = 0f; s <= rc; s += 0.5f)
+                {
+                    int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z);
+                    if (ix < 0 || iz < 0 || ix >= n || iz >= n) break;
+                    int i = iz * n + ix;
+                    visible[i] = true;
+                    explored[i] = true;
+                    if (s > 0f && grid.IsBlockedCell(ix, iz)) break;
+                    x += dx; z += dz;
+                }
+            }
+        }
+
+        void StampCircle(Vector3 pos, float radius)
+        {
             float rc = radius / cellSize;
             int r = Mathf.CeilToInt(rc);
             float r2 = rc * rc;

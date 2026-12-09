@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using YellowFront.Core;
 
 namespace YellowFront.Units
 {
@@ -123,9 +124,11 @@ namespace YellowFront.Units
             if (supply != null && !supply.HasAmmo) return; // out of ammo: hold position, do not chase
 
             float dist = EdgeDistance(target);
-            if (dist > Data.attackRange)
+            bool clearShot = HasLineOfSight(target);
+            if (dist > Data.attackRange || !clearShot)
             {
-                agent.stoppingDistance = Data.attackRange * 0.85f + target.Radius;
+                // Out of range, or terrain is in the way: move (around it) until we have a shot.
+                agent.stoppingDistance = clearShot ? Data.attackRange * 0.85f + target.Radius : 1f;
                 if (Time.time >= nextRepath)
                 {
                     nextRepath = Time.time + 0.3f;
@@ -145,6 +148,9 @@ namespace YellowFront.Units
             mover.MoveTo(attackMoveDest, AttackMoveSampleRadius);
         }
 
+        bool HasLineOfSight(Targetable t) =>
+            MapGrid.Instance == null || MapGrid.Instance.HasLineOfSight(transform.position, t.transform.position);
+
         static bool TargetValid(Targetable t) => t != null && !t.Health.IsDead;
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
         float EdgeDistance(Targetable t) => Flat(t.transform.position - transform.position).magnitude - t.Radius;
@@ -157,8 +163,8 @@ namespace YellowFront.Units
             {
                 if (t.Team == unit.Team || t.Health.IsDead) continue;
                 float d = EdgeDistance(t);
-                if (t.IsBuilding) { if (d < bb) { bb = d; bestBuilding = t; } }
-                else if (d < bu) { bu = d; bestUnit = t; }
+                if (t.IsBuilding) { if (d < bb && HasLineOfSight(t)) { bb = d; bestBuilding = t; } }
+                else if (d < bu && HasLineOfSight(t)) { bu = d; bestUnit = t; }
             }
             return bestUnit != null ? bestUnit : bestBuilding;
         }

@@ -111,6 +111,7 @@ namespace YellowFront.Buildings
                 if (built >= data.buildTime)
                 {
                     IsConstructed = true;
+                    if (Team == GameContext.Instance.PlayerTeam) Sfx.PlayUI(SfxKind.BuildDone);
                     SetVisualHeight(1f);
                 }
                 else SetVisualHeight(built / data.buildTime);

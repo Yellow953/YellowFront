@@ -72,6 +72,7 @@ namespace YellowFront.Core
         void End(State result)
         {
             Current = result;
+            Sfx.PlayUI(result == State.Won ? SfxKind.Win : SfxKind.Lose);
             Paused = false;
             Time.timeScale = 0f;
         }

@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using YellowFront.Core;
 
 namespace YellowFront.Units
 {
@@ -32,6 +33,7 @@ namespace YellowFront.Units
             if (IsDead) return;
             Current = Mathf.Max(0f, Current - amount);
             if (Current > 0f) return;
+            Sfx.Play(Max >= 300f ? SfxKind.ExplosionBig : SfxKind.ExplosionSmall, transform.position, 0.08f);
             Died?.Invoke(this, attacker);
             Destroy(gameObject);
         }

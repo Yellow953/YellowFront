@@ -187,6 +187,7 @@ namespace YellowFront.Units
             tracer.SetPosition(1, to);
             tracer.enabled = true;
             tracerOffTime = Time.time + tracerDuration;
+            Sfx.Play(Data.damageType == DamageType.AntiTank ? SfxKind.Cannon : SfxKind.Rifle, transform.position, 0.04f);
             target.Health.TakeDamage(dmg, unit);
         }
     }

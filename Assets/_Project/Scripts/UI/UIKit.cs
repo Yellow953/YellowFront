@@ -105,6 +105,7 @@ namespace YellowFront.UI
             img.color = Color.white;
             var btn = rt.gameObject.AddComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = img;
+            btn.onClick.AddListener(() => YellowFront.Core.Sfx.PlayUI(YellowFront.Core.SfxKind.Click));
             var cb = btn.colors;
             cb.normalColor = new Color(0.22f, 0.27f, 0.22f);
             cb.highlightedColor = new Color(0.32f, 0.4f, 0.3f);

@@ -36,6 +36,9 @@ Blender models go in Assets/_Project/Models/{Units,Buildings}/<PrefabId>.fbx and
 ## Map and terrain
 Hand-placed symmetric terrain: two rock ridges per side, ruined buildings around the Crossroads and flank villages, four forests per side. Obstacles are not walkable (NavMesh) and block line of sight (MapGrid, 2 m cells). Fog vision uses ray fans that stop at blockers; units only acquire and fire at targets they have line of sight to (they move to get a shot); AI vision respects terrain; buildings cannot be placed on terrain. Known gaps: no height/elevation, no soft cover, no destructible terrain.
 
+## Sound
+Placeholder effects are synthesised at runtime by Core/Sfx.cs (rifle, cannon, small/big explosions, UI click, build done, win/lose). Real clips override them: put Resources/Sfx/<SfxKind>.wav|ogg (e.g. Resources/Sfx/Rifle.wav). World sounds are 3D, pooled (24 voices) and rate-limited. No music, no ambience, no unit voice lines yet.
+
 ## Prototype notes
 - Economy: Manpower + Materiel. Base trickle 0.5/0.25 per s, plus owned sectors. Start 300 MP / 200 MAT.
 - Sectors: captured by being the only team with units inside the radius (8 s). Contested = frozen.

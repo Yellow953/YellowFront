@@ -4,7 +4,7 @@ using UnityEngine;
 namespace YellowFront.Units
 {
     /// <summary>Core identity of a combat unit: stats, team, health. Team lives on Selectable.TeamId.</summary>
-    [RequireComponent(typeof(Selectable), typeof(Health))]
+    [RequireComponent(typeof(Selectable), typeof(Health), typeof(Targetable))]
     public class Unit : MonoBehaviour
     {
         public static readonly List<Unit> All = new();
@@ -23,6 +23,7 @@ namespace YellowFront.Units
             selectable = GetComponent<Selectable>();
             Health = GetComponent<Health>();
             Health.Init(data.maxHealth);
+            GetComponent<Targetable>().Configure(data.armor, data.radius, false);
         }
 
         void OnEnable() => All.Add(this);

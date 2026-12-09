@@ -8,7 +8,7 @@ using YellowFront.Units;
 namespace YellowFront.Buildings
 {
     /// <summary>A player structure: health, team and a unit production queue.</summary>
-    [RequireComponent(typeof(Selectable), typeof(Health))]
+    [RequireComponent(typeof(Selectable), typeof(Health), typeof(Targetable))]
     public class Building : MonoBehaviour
     {
         public static readonly List<Building> All = new();
@@ -39,6 +39,7 @@ namespace YellowFront.Buildings
             selectable = GetComponent<Selectable>();
             Health = GetComponent<Health>();
             Health.Init(data.maxHealth);
+            GetComponent<Targetable>().Configure(ArmorType.Structure, Mathf.Max(data.footprint.x, data.footprint.y) * 0.5f, true);
             RallyPoint = spawnPoint.position + spawnPoint.forward * 8f;
         }
 

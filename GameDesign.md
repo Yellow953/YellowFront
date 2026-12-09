@@ -24,7 +24,7 @@ General's powers/abilities, veterancy, garrisoning, destructible terrain, air un
 1. [x] RTS camera, terrain, box-select, move commands
 2. [x] Combat: targeting, damage, armour types, a few unit types per side (placeholder art, stats in Assets/_Project/Data/Units)
 3. [x] Economy: sectors, income, building placement, production queues (HUD in code, uGUI + TMP)
-4. [ ] Basic AI: builds, produces, attacks in waves
+4. [x] Basic AI: builds, produces, attacks in waves (AIPlayer; same rules as the player)
 5. [ ] Win/lose, minimal HUD, one small map
 
 ## Code layout (Assets/_Project)
@@ -34,5 +34,8 @@ Scripts/{Core,Units,Economy,AI,UI}, Data (ScriptableObjects), Prefabs, Models, M
 - Economy: Manpower + Materiel. Base trickle 0.5/0.25 per s, plus owned sectors. Start 300 MP / 200 MAT.
 - Sectors: captured by being the only team with units inside the radius (8 s). Contested = frozen.
 - Buildings: HQ (start only), Barracks, Motor Pool. Placed within 55 m of your HQ, no overlap. Production queues (max 6), click a queued item to cancel + refund. Right-click ground sets the rally point.
-- Known gaps: buildings are not attackable yet, instant construction (no build time), the enemy does not use its economy yet (M4), no fuel/ammo layer yet.
+- Combat targets `Targetable` (units and buildings). Armour types: Infantry, LightArmor, HeavyArmor, Structure. Units are preferred over buildings when auto-targeting.
+- Player commands: drag/click select, right-click move/attack, A then left-click = attack-move, right-click ground with a building selected = rally point.
+- AI (team 1): builds Barracks then Motor Pool (max 2 each), keeps queues busy with a Manpower reserve for tanks, sends 3-infantry squads to capture sectors (max 2 at once), defends the HQ, and attacks the player HQ in growing waves (10, +3 each, max 30). First wave after ~45 s of setup time.
+- Known gaps: instant construction (no build time), no win/lose yet (M5), no fuel/ammo layer, AI has no difficulty levels, no fog of war.
 - Re-running YellowFront > Build Skirmish Test Scene regenerates all data, prefabs and the scene.

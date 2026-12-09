@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
+using YellowFront.AI;
 using YellowFront.Buildings;
 using YellowFront.Core;
 using YellowFront.Economy;
@@ -111,6 +112,13 @@ namespace YellowFront.EditorTools
             SetObjArray(hso.FindProperty("buildMenu"), sovHQ, sovBarracks, sovMotor, gerHQ, gerBarracks, gerMotor);
             hso.FindProperty("selection").objectReferenceValue = sel;
             hso.ApplyModifiedPropertiesWithoutUndo();
+
+            // AI opponent (team 1 = Germany)
+            var ai = new GameObject("AIPlayer").AddComponent<AIPlayer>();
+            var aso = new SerializedObject(ai);
+            aso.FindProperty("barracks").objectReferenceValue = gerBarracks;
+            aso.FindProperty("motorPool").objectReferenceValue = gerMotor;
+            aso.ApplyModifiedPropertiesWithoutUndo();
 
             // HQs
             var hqParent = new GameObject("Buildings").transform;
@@ -259,6 +267,7 @@ namespace YellowFront.EditorTools
             root.AddComponent<UnitMover>();
             root.AddComponent<Selectable>();
             root.AddComponent<Health>();
+            root.AddComponent<Targetable>();
             var unit = root.AddComponent<Unit>();
             var combat = root.AddComponent<UnitCombat>();
 
@@ -403,6 +412,7 @@ namespace YellowFront.EditorTools
 
             root.AddComponent<Selectable>();
             root.AddComponent<Health>();
+            root.AddComponent<Targetable>();
             var building = root.AddComponent<Building>();
 
             var rso = new SerializedObject(root.GetComponent<Selectable>());

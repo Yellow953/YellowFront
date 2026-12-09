@@ -14,10 +14,11 @@ namespace YellowFront.Units
 
         public bool HasArrived => !agent.pathPending && (!agent.hasPath || agent.remainingDistance <= agent.stoppingDistance + 0.1f);
 
-        public void MoveTo(Vector3 destination)
+        /// <param name="sampleRadius">How far to search for walkable ground. Use a large value when the point may be inside a building.</param>
+        public void MoveTo(Vector3 destination, float sampleRadius = 5f)
         {
             agent.stoppingDistance = 0.3f;
-            if (NavMesh.SamplePosition(destination, out var hit, 5f, NavMesh.AllAreas))
+            if (NavMesh.SamplePosition(destination, out var hit, sampleRadius, NavMesh.AllAreas))
                 agent.SetDestination(hit.position);
         }
 

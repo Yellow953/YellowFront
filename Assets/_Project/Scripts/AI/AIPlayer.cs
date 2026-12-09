@@ -1,0 +1,250 @@
+using System.Collections.Generic;
+using UnityEngine;
+using YellowFront.Buildings;
+using YellowFront.Economy;
+using YellowFront.Units;
+
+namespace YellowFront.AI
+{
+    /// <summary>
+    /// Skirmish AI. It plays by the same rules as the player: same costs, same placement validation, same queues.
+    /// Loop: build order (Barracks -> Motor Pool -> more), keep production queues busy, send small squads to capture
+    /// sectors, defend the HQ, and attack the enemy HQ in waves that grow over time.
+    /// </summary>
+    public class AIPlayer : MonoBehaviour
+    {
+        [SerializeField] int team = 1;
+        [SerializeField] BuildingData barracks;
+        [SerializeField] BuildingData motorPool;
+        [Header("Tuning")]
+        [SerializeField] float startDelay = 45f;
+        [SerializeField] float thinkInterval = 1.5f;
+        [SerializeField] int maxBarracks = 2;
+        [SerializeField] int maxMotorPools = 2;
+        [SerializeField] int captureSquadSize = 3;
+        [SerializeField] int maxCaptureSquads = 2;
+        [SerializeField] int firstWaveSize = 10;
+        [SerializeField] int waveGrowth = 3;
+        [SerializeField] int maxWaveSize = 30;
+        [SerializeField] float defendRadius = 45f;
+
+        readonly Dictionary<Sector, List<Unit>> captors = new();
+        float nextThink;
+        int waveSize;
+        BuildingData wanted; // next building we are saving up for (production keeps a reserve for it)
+
+        public int WavesSent { get; private set; }
+
+        void Start()
+        {
+            waveSize = firstWaveSize;
+            nextThink = Time.time + startDelay;
+        }
+
+        void Update()
+        {
+            if (Time.time < nextThink) return;
+            nextThink = Time.time + thinkInterval;
+            var hq = FindOwn(b => b.Data.isHQ);
+            if (hq == null) return; // lost the HQ
+            ManageBuildings(hq);
+            ManageProduction();
+            ManageUnits(hq);
+        }
+
+        // ---------- buildings ----------
+
+        void ManageBuildings(Building hq)
+        {
+            int nBarracks = CountOwn(barracks), nMotor = CountOwn(motorPool);
+            wanted = null;
+            if (nBarracks == 0) wanted = barracks;
+            else if (nMotor == 0) wanted = motorPool;
+            else if (nBarracks < maxBarracks) wanted = barracks;
+            else if (nMotor < maxMotorPools) wanted = motorPool;
+            if (wanted == null) return;
+
+            var eco = EconomyManager.Instance;
+            if (!eco.CanAfford(team, wanted.cost)) return;
+            if (TryFindSite(wanted, hq, out var pos) && eco.TrySpend(team, wanted.cost))
+                Building.Spawn(wanted, team, pos);
+        }
+
+        bool TryFindSite(BuildingData d, Building hq, out Vector3 site)
+        {
+            var placer = BuildPlacer.Instance;
+            Vector3 front = team == 0 ? Vector3.forward : Vector3.back;
+            Vector3 c = hq.transform.position;
+            for (float r = 24f; r <= 44f; r += 8f)
+            {
+                for (int a = 0; a < 360; a += 30)
+                {
+                    float rad = a * Mathf.Deg2Rad;
+                    var off = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad));
+                    // keep the front of the HQ clear so units can leave
+                    if (Vector3.Dot(off, front) > 0.7f) continue;
+                    var p = c + off * r;
+                    p.x = Mathf.Round(p.x / 2f) * 2f;
+                    p.z = Mathf.Round(p.z / 2f) * 2f;
+                    if (placer.IsValid(d, p, team, out _)) { site = p; return true; }
+                }
+            }
+            site = default;
+            return false;
+        }
+
+        // ---------- production ----------
+
+        void ManageProduction()
+        {
+            var eco = EconomyManager.Instance;
+            int heavyMpReserve = 0; // Manpower being saved for heavy units (tanks) so cheap infantry cannot starve them
+
+            // Pass 1: heavy producers (units that cost Materiel)
+            foreach (var b in Building.All)
+            {
+                if (b.Team != team || b.Data.produces.Count == 0 || b.Queue.Count >= 2) continue;
+                var unit = b.Data.produces[0];
+                if (unit.cost.materiel <= 0) continue;
+                if (CanSpendKeepingReserve(eco, unit.cost, 0)) b.Enqueue(unit);
+                else if (eco.Materiel(team) >= unit.cost.materiel) heavyMpReserve += unit.cost.manpower;
+            }
+
+            // Pass 2: cheap producers, leaving Manpower for the heavy units above
+            foreach (var b in Building.All)
+            {
+                if (b.Team != team || b.Data.produces.Count == 0 || b.Queue.Count >= 2) continue;
+                var unit = b.Data.produces[0];
+                if (unit.cost.materiel > 0) continue;
+                if (CanSpendKeepingReserve(eco, unit.cost, heavyMpReserve)) b.Enqueue(unit);
+            }
+        }
+
+        // Do not starve the next building: only keep a reserve in resources the unit actually spends.
+        bool CanSpendKeepingReserve(EconomyManager eco, Cost c, int extraMpReserve)
+        {
+            int reserveMp = (wanted != null ? wanted.cost.manpower : 0) + extraMpReserve;
+            int reserveMat = wanted != null ? wanted.cost.materiel : 0;
+            if (c.manpower > 0 && eco.Manpower(team) < c.manpower + reserveMp) return false;
+            if (c.materiel > 0 && eco.Materiel(team) < c.materiel + reserveMat) return false;
+            return eco.CanAfford(team, c);
+        }
+
+        // ---------- units ----------
+
+        void ManageUnits(Building hq)
+        {
+            // Own units, split into idle and busy
+            var idle = new List<Unit>();
+            foreach (var u in Unit.All)
+            {
+                if (u.Team != team) continue;
+                var combat = u.GetComponent<UnitCombat>();
+                if (combat != null && combat.IsIdle) idle.Add(u);
+            }
+
+            // 1. Defend the HQ
+            Unit threat = null;
+            float best = defendRadius;
+            foreach (var u in Unit.All)
+            {
+                if (u.Team == team) continue;
+                float d = Vector3.Distance(u.transform.position, hq.transform.position);
+                if (d < best) { best = d; threat = u; }
+            }
+            if (threat != null)
+            {
+                foreach (var u in idle) u.GetComponent<UnitCombat>().OrderAttackMove(threat.transform.position);
+                return;
+            }
+
+            // 2. Capture squads
+            PruneCaptors();
+            var assigned = new HashSet<Unit>();
+            foreach (var list in captors.Values) foreach (var u in list) assigned.Add(u);
+            idle.RemoveAll(u => assigned.Contains(u));
+
+            if (captors.Count < maxCaptureSquads)
+            {
+                var sector = PickSector(hq.transform.position);
+                if (sector != null)
+                {
+                    var infantry = idle.FindAll(u => u.Data.armor == ArmorType.Infantry);
+                    if (infantry.Count >= 2)
+                    {
+                        infantry.Sort((a, b) => Vector3.Distance(a.transform.position, sector.transform.position)
+                            .CompareTo(Vector3.Distance(b.transform.position, sector.transform.position)));
+                        var squad = new List<Unit>();
+                        for (int i = 0; i < infantry.Count && i < captureSquadSize; i++)
+                        {
+                            infantry[i].GetComponent<UnitCombat>().OrderAttackMove(sector.transform.position);
+                            squad.Add(infantry[i]);
+                            idle.Remove(infantry[i]);
+                        }
+                        captors[sector] = squad;
+                    }
+                }
+            }
+
+            // 3. Attack wave
+            if (idle.Count >= waveSize)
+            {
+                Vector3 dest;
+                if (!TryEnemyBase(out dest)) return;
+                foreach (var u in idle) u.GetComponent<UnitCombat>().OrderAttackMove(dest);
+                WavesSent++;
+                waveSize = Mathf.Min(maxWaveSize, waveSize + waveGrowth);
+            }
+        }
+
+        void PruneCaptors()
+        {
+            var done = new List<Sector>();
+            foreach (var kv in captors)
+            {
+                kv.Value.RemoveAll(u => u == null);
+                if (kv.Key.Owner == team || kv.Value.Count == 0) done.Add(kv.Key);
+            }
+            foreach (var s in done) captors.Remove(s);
+        }
+
+        // Prefer neutral sectors, then enemy-held ones; nearest to our HQ first.
+        Sector PickSector(Vector3 from)
+        {
+            Sector best = null;
+            float bestScore = float.MaxValue;
+            foreach (var s in Sector.All)
+            {
+                if (s.Owner == team || captors.ContainsKey(s)) continue;
+                float score = Vector3.Distance(from, s.transform.position) + (s.Owner == -1 ? 0f : 60f);
+                if (score < bestScore) { bestScore = score; best = s; }
+            }
+            return best;
+        }
+
+        bool TryEnemyBase(out Vector3 pos)
+        {
+            foreach (var b in Building.All)
+                if (b.Team != team && b.Data.isHQ) { pos = b.transform.position; return true; }
+            foreach (var b in Building.All)
+                if (b.Team != team) { pos = b.transform.position; return true; }
+            pos = default;
+            return false;
+        }
+
+        // ---------- helpers ----------
+
+        Building FindOwn(System.Predicate<Building> match)
+        {
+            foreach (var b in Building.All) if (b.Team == team && match(b)) return b;
+            return null;
+        }
+
+        int CountOwn(BuildingData d)
+        {
+            int n = 0;
+            foreach (var b in Building.All) if (b.Team == team && b.Data == d) n++;
+            return n;
+        }
+    }
+}

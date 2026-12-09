@@ -262,6 +262,7 @@ GameObject:
   - component: {fileID: 4910053883524758787}
   - component: {fileID: 3547936796650768324}
   - component: {fileID: 7329555567056292708}
+  - component: {fileID: 887445953492585444}
   - component: {fileID: 641442084010667218}
   m_Layer: 0
   m_Name: SovietHQ
@@ -333,6 +334,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26ed4521525f64f55a795762453af1ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.Health
+--- !u!114 &887445953492585444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3687129410197194937}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94e9f8d746f9441f0b7e00a7a1faa4b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.Targetable
+  armor: 0
+  radius: 0.5
+  isBuilding: 0
 --- !u!114 &641442084010667218
 MonoBehaviour:
   m_ObjectHideFlags: 0

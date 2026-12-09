@@ -24,6 +24,7 @@ namespace YellowFront.Core
         {
             get { selected.RemoveAll(s => s == null); return selected; }
         }
+        public bool AttackMoveArmed { get; private set; }
         Vector2 dragStart;
         bool dragging;
         Texture2D pixel;
@@ -46,6 +47,20 @@ namespace YellowFront.Core
             if (placer != null && (placer.IsPlacing || placer.LastActionFrame == Time.frameCount))
             {
                 dragging = false;
+                return;
+            }
+
+            var kb = Keyboard.current;
+            if (kb != null && kb.aKey.wasPressedThisFrame && selected.Count > 0) AttackMoveArmed = true;
+            if (AttackMoveArmed)
+            {
+                if ((kb != null && kb.escapeKey.wasPressedThisFrame) || mouse.rightButton.wasPressedThisFrame) { AttackMoveArmed = false; return; }
+                if (mouse.leftButton.wasPressedThisFrame && !OverUI())
+                {
+                    AttackMoveArmed = false;
+                    IssueAttackMove(pos);
+                    return;
+                }
                 return;
             }
 
@@ -102,6 +117,20 @@ namespace YellowFront.Core
             selected.Clear();
         }
 
+        void IssueAttackMove(Vector2 screenPos)
+        {
+            if (!Physics.Raycast(cam.ScreenPointToRay(screenPos), out var hit, 1000f, groundMask)) return;
+            selected.RemoveAll(s => s == null);
+            var movers = selected.FindAll(s => s.GetComponent<UnitCombat>() != null);
+            int count = movers.Count;
+            int cols = Mathf.CeilToInt(Mathf.Sqrt(count));
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 offset = new((i % cols - (cols - 1) / 2f) * formationSpacing, 0f, (i / cols - (cols - 1) / 2f) * formationSpacing);
+                movers[i].GetComponent<UnitCombat>().OrderAttackMove(hit.point + offset);
+            }
+        }
+
         void IssueOrder(Vector2 screenPos)
         {
             var ray = cam.ScreenPointToRay(screenPos);
@@ -110,7 +139,7 @@ namespace YellowFront.Core
             // Right-click on an enemy unit = attack
             if (Physics.Raycast(ray, out var unitHit, 1000f, selectableMask))
             {
-                var enemy = unitHit.collider.GetComponentInParent<Unit>();
+                var enemy = unitHit.collider.GetComponentInParent<Targetable>();
                 if (enemy != null && enemy.Team != playerTeam)
                 {
                     foreach (var s in selected) s.GetComponent<UnitCombat>()?.OrderAttack(enemy);

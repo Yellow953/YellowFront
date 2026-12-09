@@ -337,6 +337,7 @@ GameObject:
   - component: {fileID: 7483026143975498522}
   - component: {fileID: 4665241513099962446}
   - component: {fileID: 7217328035774373936}
+  - component: {fileID: 9004659716734927235}
   - component: {fileID: 3847192824840052551}
   m_Layer: 0
   m_Name: GermanHQ
@@ -408,6 +409,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26ed4521525f64f55a795762453af1ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.Health
+--- !u!114 &9004659716734927235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3165190808396169095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94e9f8d746f9441f0b7e00a7a1faa4b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.Targetable
+  armor: 0
+  radius: 0.5
+  isBuilding: 0
 --- !u!114 &3847192824840052551
 MonoBehaviour:
   m_ObjectHideFlags: 0

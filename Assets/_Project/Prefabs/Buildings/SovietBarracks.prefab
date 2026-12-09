@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2421965417312901547}
   - component: {fileID: 5462307010424150193}
   - component: {fileID: 6325824083095987759}
+  - component: {fileID: 5491508112971679997}
   - component: {fileID: 6044855706390728289}
   m_Layer: 0
   m_Name: SovietBarracks
@@ -83,6 +84,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26ed4521525f64f55a795762453af1ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.Health
+--- !u!114 &5491508112971679997
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 282037936901900001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94e9f8d746f9441f0b7e00a7a1faa4b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.Targetable
+  armor: 0
+  radius: 0.5
+  isBuilding: 0
 --- !u!114 &6044855706390728289
 MonoBehaviour:
   m_ObjectHideFlags: 0

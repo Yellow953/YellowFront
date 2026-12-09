@@ -5,13 +5,16 @@ namespace YellowFront.Units
 {
     /// <summary>
     /// Orders, auto-targeting, chasing and firing.
-    /// Move orders ignore enemies until the unit arrives. Attack orders chase the target.
-    /// With no order the unit engages the nearest enemy inside its sight range.
+    /// Move: ignore enemies until arrival. Attack: chase one target. AttackMove: walk to a point, engaging anything met on the way.
+    /// With no order the unit engages the nearest enemy inside its sight range (units are preferred over buildings).
     /// </summary>
     [RequireComponent(typeof(Unit), typeof(UnitMover))]
     public class UnitCombat : MonoBehaviour
     {
-        enum Order { None, Move, Attack }
+        enum Order { None, Move, Attack, AttackMove }
+
+        // Attack-move points are often building centres (inside a carved hole), so search wider for walkable ground.
+        const float AttackMoveSampleRadius = 30f;
 
         [SerializeField] Material tracerMaterial;
         [SerializeField] float tracerDuration = 0.08f;
@@ -21,10 +24,13 @@ namespace YellowFront.Units
         NavMeshAgent agent;
         LineRenderer tracer;
         Order order;
-        Unit target;
+        Targetable target;
+        Vector3 attackMoveDest;
+        bool engaged; // AttackMove only: currently fighting something on the way
         float nextAttack, nextScan, nextRepath, tracerOffTime;
 
         UnitData Data => unit.Data;
+        public bool IsIdle => order == Order.None && target == null;
 
         void Awake()
         {
@@ -48,13 +54,24 @@ namespace YellowFront.Units
         {
             order = Order.Move;
             target = null;
+            engaged = false;
             mover.MoveTo(point);
         }
 
-        public void OrderAttack(Unit enemy)
+        public void OrderAttackMove(Vector3 point)
+        {
+            order = Order.AttackMove;
+            attackMoveDest = point;
+            target = null;
+            engaged = false;
+            mover.MoveTo(point, AttackMoveSampleRadius);
+        }
+
+        public void OrderAttack(Targetable enemy)
         {
             order = Order.Attack;
             target = enemy;
+            engaged = false;
             nextRepath = 0f;
         }
 
@@ -72,23 +89,30 @@ namespace YellowFront.Units
             {
                 target = null;
                 if (order == Order.Attack) order = Order.None;
+                if (order == Order.AttackMove && engaged) ResumeAttackMove();
                 if (Time.time >= nextScan)
                 {
                     nextScan = Time.time + 0.25f;
                     target = FindNearestEnemy();
+                    if (target != null && order == Order.AttackMove) engaged = true;
                 }
             }
-            else if (order == Order.None && Flat(target.transform.position - transform.position).magnitude > Data.sightRange * 1.2f)
+            else if (order != Order.Attack && EdgeDistance(target) > Data.sightRange * 1.2f)
             {
-                target = null; // auto-target wandered out of sight; give up
+                target = null; // wandered out of sight; give up
+                if (order == Order.AttackMove && engaged) ResumeAttackMove();
             }
 
-            if (target == null) return;
+            if (target == null)
+            {
+                if (order == Order.AttackMove && !engaged && mover.HasArrived) order = Order.None;
+                return;
+            }
 
-            float dist = Flat(target.transform.position - transform.position).magnitude - target.Radius;
+            float dist = EdgeDistance(target);
             if (dist > Data.attackRange)
             {
-                agent.stoppingDistance = Data.attackRange * 0.85f;
+                agent.stoppingDistance = Data.attackRange * 0.85f + target.Radius;
                 if (Time.time >= nextRepath)
                 {
                     nextRepath = Time.time + 0.3f;
@@ -102,21 +126,28 @@ namespace YellowFront.Units
             if (Time.time >= nextAttack) Fire();
         }
 
-        static bool TargetValid(Unit t) => t != null && !t.Health.IsDead;
-        static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
-
-        Unit FindNearestEnemy()
+        void ResumeAttackMove()
         {
-            Unit best = null;
-            float bestSqr = Data.sightRange * Data.sightRange;
-            Vector3 me = transform.position;
-            foreach (var u in Unit.All)
+            engaged = false;
+            mover.MoveTo(attackMoveDest, AttackMoveSampleRadius);
+        }
+
+        static bool TargetValid(Targetable t) => t != null && !t.Health.IsDead;
+        static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
+        float EdgeDistance(Targetable t) => Flat(t.transform.position - transform.position).magnitude - t.Radius;
+
+        Targetable FindNearestEnemy()
+        {
+            Targetable bestUnit = null, bestBuilding = null;
+            float bu = Data.sightRange, bb = Data.sightRange;
+            foreach (var t in Targetable.All)
             {
-                if (u.Team == unit.Team) continue;
-                float sqr = Flat(u.transform.position - me).sqrMagnitude;
-                if (sqr < bestSqr) { bestSqr = sqr; best = u; }
+                if (t.Team == unit.Team || t.Health.IsDead) continue;
+                float d = EdgeDistance(t);
+                if (t.IsBuilding) { if (d < bb) { bb = d; bestBuilding = t; } }
+                else if (d < bu) { bu = d; bestUnit = t; }
             }
-            return best;
+            return bestUnit != null ? bestUnit : bestBuilding;
         }
 
         void FaceTarget()
@@ -129,7 +160,7 @@ namespace YellowFront.Units
         void Fire()
         {
             nextAttack = Time.time + Data.attackInterval;
-            float dmg = Data.damage * DamageTable.Multiplier(Data.damageType, target.Data.armor);
+            float dmg = Data.damage * DamageTable.Multiplier(Data.damageType, target.Armor);
             Vector3 from = transform.position + Vector3.up * 1f;
             Vector3 to = target.transform.position + Vector3.up * 1f;
             tracer.SetPosition(0, from);

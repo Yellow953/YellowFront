@@ -71,8 +71,10 @@ namespace YellowFront.UI
 
             var placer = BuildPlacer.Instance;
             bool placing = placer != null && placer.IsPlacing;
-            hintText.gameObject.SetActive(placing);
-            if (placing)
+            bool amove = selection.AttackMoveArmed;
+            hintText.gameObject.SetActive(placing || amove);
+            if (amove) hintText.text = "Attack-move: left-click destination   Right-click / Esc: cancel";
+            else if (placing)
             {
                 string r = placer.Reason;
                 hintText.text = (r.Length > 0 ? $"<color=#ff8a80>{r}</color>   |   " : "") + "Left-click: place   Right-click / Esc: cancel";

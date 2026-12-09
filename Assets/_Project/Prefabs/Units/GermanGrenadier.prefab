@@ -160,6 +160,7 @@ GameObject:
   - component: {fileID: 7187949520440802619}
   - component: {fileID: 3891854218928707174}
   - component: {fileID: 3039768458736841941}
+  - component: {fileID: 6284084075906965020}
   - component: {fileID: 7887488661776591883}
   - component: {fileID: 4470149992060974643}
   m_Layer: 0
@@ -247,6 +248,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 26ed4521525f64f55a795762453af1ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.Health
+--- !u!114 &6284084075906965020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5759052603001854331}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94e9f8d746f9441f0b7e00a7a1faa4b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.Targetable
+  armor: 0
+  radius: 0.5
+  isBuilding: 0
 --- !u!114 &7887488661776591883
 MonoBehaviour:
   m_ObjectHideFlags: 0

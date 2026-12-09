@@ -21,8 +21,8 @@ Generals-style RTS set on the Eastern Front (USSR vs Germany). Unity 6000.6.12f1
 General's powers/abilities, veterancy, garrisoning, destructible terrain, air units, campaign, more factions.
 
 ## Prototype milestones
-1. [ ] RTS camera, terrain, box-select, move commands
-2. [ ] Combat: targeting, damage, armour types, a few unit types per side
+1. [x] RTS camera, terrain, box-select, move commands
+2. [x] Combat: targeting, damage, armour types, a few unit types per side (placeholder art, stats in Assets/_Project/Data/Units)
 3. [ ] Economy: sectors, income, building placement, production queues
 4. [ ] Basic AI: builds, produces, attacks in waves
 5. [ ] Win/lose, minimal HUD, one small map

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3464883405829407ab8b8e05c24a4c0e, type: 3}
+  m_Name: SovietT34
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitData
+  displayName: T-34
+  faction: 0
+  prefab: {fileID: 8006302969031917469, guid: 3b259e6285b3c44aaa65d6a665ceeecf, type: 3}
+  maxHealth: 400
+  armor: 2
+  radius: 1.7
+  damageType: 1
+  damage: 45
+  attackInterval: 3
+  attackRange: 30
+  moveSpeed: 7
+  sightRange: 38

@@ -1,0 +1,28 @@
+using UnityEngine;
+
+namespace YellowFront.Units
+{
+    /// <summary>Static stats for a unit type. One asset per unit type; the prefab is what gets spawned.</summary>
+    [CreateAssetMenu(menuName = "YellowFront/Unit Data", fileName = "NewUnitData")]
+    public class UnitData : ScriptableObject
+    {
+        public string displayName = "Unit";
+        public Faction faction;
+        public GameObject prefab;
+
+        [Header("Durability")]
+        public float maxHealth = 100f;
+        public ArmorType armor = ArmorType.Infantry;
+        public float radius = 0.5f;
+
+        [Header("Weapon")]
+        public DamageType damageType = DamageType.SmallArms;
+        public float damage = 10f;
+        public float attackInterval = 1f;
+        public float attackRange = 18f;
+
+        [Header("Movement & Senses")]
+        public float moveSpeed = 5f;
+        public float sightRange = 28f;
+    }
+}

@@ -48,7 +48,7 @@ namespace YellowFront.Core
                 else BoxSelect(dragStart, pos, additive);
             }
             if (mouse.rightButton.wasPressedThisFrame && selected.Count > 0 && !OverUI())
-                IssueMove(pos);
+                IssueOrder(pos);
         }
 
         static bool OverUI() => EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
@@ -88,18 +88,32 @@ namespace YellowFront.Core
             selected.Clear();
         }
 
-        void IssueMove(Vector2 screenPos)
+        void IssueOrder(Vector2 screenPos)
         {
-            if (!Physics.Raycast(cam.ScreenPointToRay(screenPos), out var hit, 1000f, groundMask)) return;
+            var ray = cam.ScreenPointToRay(screenPos);
             selected.RemoveAll(s => s == null);
+
+            // Right-click on an enemy unit = attack
+            if (Physics.Raycast(ray, out var unitHit, 1000f, selectableMask))
+            {
+                var enemy = unitHit.collider.GetComponentInParent<Unit>();
+                if (enemy != null && enemy.Team != playerTeam)
+                {
+                    foreach (var s in selected) s.GetComponent<UnitCombat>()?.OrderAttack(enemy);
+                    return;
+                }
+            }
+
+            // Otherwise move to the ground point, spread in a grid
+            if (!Physics.Raycast(ray, out var hit, 1000f, groundMask)) return;
             int count = selected.Count;
             int cols = Mathf.CeilToInt(Mathf.Sqrt(count));
             for (int i = 0; i < count; i++)
             {
-                var mover = selected[i].GetComponent<UnitMover>();
-                if (mover == null) continue;
                 Vector3 offset = new((i % cols - (cols - 1) / 2f) * formationSpacing, 0f, (i / cols - (cols - 1) / 2f) * formationSpacing);
-                mover.MoveTo(hit.point + offset);
+                var combat = selected[i].GetComponent<UnitCombat>();
+                if (combat != null) combat.OrderMove(hit.point + offset);
+                else selected[i].GetComponent<UnitMover>()?.MoveTo(hit.point + offset);
             }
         }
 

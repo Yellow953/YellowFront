@@ -1,0 +1,31 @@
+using System;
+using UnityEngine;
+
+namespace YellowFront.Units
+{
+    public class Health : MonoBehaviour
+    {
+        public float Max { get; private set; }
+        public float Current { get; private set; }
+        public bool IsDead => Current <= 0f;
+        public float Fraction => Max > 0f ? Current / Max : 0f;
+
+        /// <summary>Raised once on death, with the killer (may be null).</summary>
+        public event Action<Health, Unit> Died;
+
+        public void Init(float max)
+        {
+            Max = max;
+            Current = max;
+        }
+
+        public void TakeDamage(float amount, Unit attacker)
+        {
+            if (IsDead) return;
+            Current = Mathf.Max(0f, Current - amount);
+            if (Current > 0f) return;
+            Died?.Invoke(this, attacker);
+            Destroy(gameObject);
+        }
+    }
+}

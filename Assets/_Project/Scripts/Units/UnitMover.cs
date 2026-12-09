@@ -8,10 +8,15 @@ namespace YellowFront.Units
     public class UnitMover : MonoBehaviour
     {
         NavMeshAgent agent;
+        public NavMeshAgent Agent => agent != null ? agent : (agent = GetComponent<NavMeshAgent>());
+
         void Awake() => agent = GetComponent<NavMeshAgent>();
+
+        public bool HasArrived => !agent.pathPending && (!agent.hasPath || agent.remainingDistance <= agent.stoppingDistance + 0.1f);
 
         public void MoveTo(Vector3 destination)
         {
+            agent.stoppingDistance = 0.3f;
             if (NavMesh.SamplePosition(destination, out var hit, 5f, NavMesh.AllAreas))
                 agent.SetDestination(hit.position);
         }

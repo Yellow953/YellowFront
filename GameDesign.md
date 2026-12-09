@@ -14,7 +14,7 @@ Generals-style RTS set on the Eastern Front (USSR vs Germany). Unity 6000.6.12f1
 - Map divided into sectors; holding a sector gives income
 - Manpower: infantry and crews (from sectors/cities)
 - Materiel: vehicles, tanks, buildings, upgrades (from industrial sites)
-- Fuel/Ammo: supply layer, added after the core loop works (depots, supply trucks, resupply near HQ)
+- Supply (stockpile): fed by a base trickle and owned sectors. Units carry ammo (spent per shot) and fuel (spent per metre, vehicles only). They refill automatically from the stockpile when within range of a supply point: HQ, Supply Depot, Supply Truck. No ammo = cannot fire. No fuel = cannot move.
 - Upkeep and limits: no unlimited armies
 
 ## Later features (after the prototype)
@@ -40,8 +40,10 @@ Scripts/{Core,Units,Economy,AI,UI}, Data (ScriptableObjects), Prefabs, Models, M
 - Match: a team loses when its HQ is destroyed. Esc or P pauses. Overlay offers Resume / Restart / Main menu. Scenes: MainMenu (build index 0) and Skirmish.
 - Fog of war (player only): 2 m grid over the 400x400 map. Own units/buildings and owned sectors reveal a circle (units use their sight range, buildings 35, HQ 45). Unexplored ~black, explored dimmed, visible clear. Enemy units hide when not visible, enemy buildings stay shown once seen, hidden objects cannot be attack-ordered. F3 toggles fog for debugging. Sector flags are always visible to both sides.
 - AI and fog: the AI only reacts to enemies seen by its own units/buildings, remembers enemy buildings it has found, and until it finds the enemy base it assumes it is opposite its own HQ (mirrored position). It does not scout deliberately yet.
-- Known gaps: instant construction (no build time), no fuel/ammo layer, AI has no difficulty levels, no no line-of-sight blocking (flat map), remembered enemy buildings are not dimmed, no sound, placeholder art and a flat 400x400 map.
+- Supply details: start 150, base +0.5/s, sectors +0.3/s. Full refills cost: rifleman 6, tank 20 ammo + 20 fuel. HQ source 32 m / 10 per s, Depot 30 m / 6 per s (buildable near HQ or near an owned sector), Truck 16 m / 4 per s (built at the Motor Pool). Out-of-ammo units hold position and do not chase. HUD shows Supply plus a warning and per-unit Ammo/Fuel.
+- AI supply: builds a depot after Barracks and Motor Pool, then forward depots at owned sectors (max 3), keeps ~1 truck per 10 combat units (trucks bypass the savings reserve), waits for a truck before the first wave, and pulls out-of-ammo units back to the nearest supply point.
+- Known gaps: instant construction (no build time), AI has no difficulty levels, no no line-of-sight blocking (flat map), remembered enemy buildings are not dimmed, no sound, placeholder art and a flat 400x400 map.
 
 ## Next: after the prototype
-Replace placeholder art with Blender models, fuel/ammo supply, veterancy and general's powers, cover, AI difficulty levels, sound, a real map with terrain and obstacles.
+Replace placeholder art with Blender models, veterancy and general's powers, cover, AI difficulty levels, sound, a real map with terrain and obstacles.
 - Re-running YellowFront > Build Skirmish Test Scene regenerates all data, prefabs and the scene.

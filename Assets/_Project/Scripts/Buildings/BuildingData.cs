@@ -16,6 +16,11 @@ namespace YellowFront.Buildings
         public Vector2 footprint = new(10f, 10f);
         public float visionRange = 35f;
         public bool isHQ;
+        [Header("Supply")]
+        public float supplyRange = 0f;   // > 0 = resupply point
+        public float supplyRate = 0f;    // supply points per second
+        [Tooltip("May also be built near an owned sector, not only near the HQ")]
+        public bool allowNearOwnedSector;
         public List<UnitData> produces = new();
     }
 }

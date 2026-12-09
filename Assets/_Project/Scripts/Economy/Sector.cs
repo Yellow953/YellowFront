@@ -17,6 +17,7 @@ namespace YellowFront.Economy
         public float radius = 18f;
         public float manpowerPerSecond = 0.4f;
         public float materielPerSecond = 0.3f;
+        public float supplyPerSecond = 0.3f;
         public float captureSeconds = 8f;
         public int startOwner = -1;
         [SerializeField] Renderer flag;
@@ -56,7 +57,7 @@ namespace YellowFront.Economy
         void Update()
         {
             if (Owner >= 0 && EconomyManager.Instance != null)
-                EconomyManager.Instance.AddIncome(Owner, manpowerPerSecond * Time.deltaTime, materielPerSecond * Time.deltaTime);
+                EconomyManager.Instance.AddIncome(Owner, manpowerPerSecond * Time.deltaTime, materielPerSecond * Time.deltaTime, supplyPerSecond * Time.deltaTime);
 
             if (Time.time < nextScan) return;
             nextScan = Time.time + ScanInterval;

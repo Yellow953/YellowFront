@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7693670dc65ac48608c71a2716a90142, type: 3}
+  m_Name: SovietDepot
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Buildings.BuildingData
+  displayName: Supply Depot
+  faction: 0
+  prefab: {fileID: 8019613366449566759, guid: f5c24f256aa0e4e018204641f4450356, type: 3}
+  cost:
+    manpower: 0
+    materiel: 60
+  maxHealth: 500
+  footprint: {x: 8, y: 8}
+  visionRange: 35
+  isHQ: 0
+  supplyRange: 30
+  supplyRate: 6
+  allowNearOwnedSector: 1
+  produces: []

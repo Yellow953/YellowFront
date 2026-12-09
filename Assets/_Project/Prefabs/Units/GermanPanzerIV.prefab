@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 8690996883952754045}
   - component: {fileID: 8704920519907493351}
   - component: {fileID: 2868667054570506765}
+  - component: {fileID: 2771569754514534190}
   - component: {fileID: 2483332968137379627}
   m_Layer: 0
   m_Name: GermanPanzerIV
@@ -226,6 +227,18 @@ MonoBehaviour:
   - {fileID: 8430088033660342203}
   - {fileID: 8282885024298048732}
   - {fileID: 8898772461975267592}
+--- !u!114 &2771569754514534190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2175716659287986984}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a571fcf0034347f3b459e01d5afe245, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitSupply
 --- !u!114 &2483332968137379627
 MonoBehaviour:
   m_ObjectHideFlags: 0

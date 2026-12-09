@@ -10,17 +10,20 @@ namespace YellowFront.Economy
         [SerializeField] int teamCount = 2;
         [SerializeField] int startManpower = 300;
         [SerializeField] int startMateriel = 200;
+        [SerializeField] int startSupply = 150;
         [SerializeField] float baseManpowerPerSecond = 0.5f;
         [SerializeField] float baseMaterielPerSecond = 0.25f;
+        [SerializeField] float baseSupplyPerSecond = 0.5f;
 
-        float[] manpower, materiel;
+        float[] manpower, materiel, supply;
 
         void Awake()
         {
             Instance = this;
             manpower = new float[teamCount];
             materiel = new float[teamCount];
-            for (int i = 0; i < teamCount; i++) { manpower[i] = startManpower; materiel[i] = startMateriel; }
+            supply = new float[teamCount];
+            for (int i = 0; i < teamCount; i++) { manpower[i] = startManpower; materiel[i] = startMateriel; supply[i] = startSupply; }
         }
 
         void Update()
@@ -29,11 +32,21 @@ namespace YellowFront.Economy
             {
                 manpower[t] += baseManpowerPerSecond * Time.deltaTime;
                 materiel[t] += baseMaterielPerSecond * Time.deltaTime;
+                supply[t] += baseSupplyPerSecond * Time.deltaTime;
             }
         }
 
         public int Manpower(int team) => Mathf.FloorToInt(manpower[team]);
         public int Materiel(int team) => Mathf.FloorToInt(materiel[team]);
+        public int Supply(int team) => Mathf.FloorToInt(supply[team]);
+
+        /// <summary>Takes up to <paramref name="amount"/> supply from the stockpile and returns how much was actually granted.</summary>
+        public float TakeSupply(int team, float amount)
+        {
+            float got = Mathf.Min(amount, supply[team]);
+            supply[team] -= got;
+            return got;
+        }
 
         public bool CanAfford(int team, Cost c) => manpower[team] >= c.manpower && materiel[team] >= c.materiel;
 
@@ -47,19 +60,20 @@ namespace YellowFront.Economy
 
         public void Refund(int team, Cost c) => AddIncome(team, c.manpower, c.materiel);
 
-        public void AddIncome(int team, float mp, float mat)
+        public void AddIncome(int team, float mp, float mat, float sup = 0f)
         {
             if (team < 0 || team >= teamCount) return;
             manpower[team] += mp;
             materiel[team] += mat;
+            supply[team] += sup;
         }
 
-        /// <summary>Current income per second for a team (base + sectors).</summary>
-        public Vector2 IncomePerSecond(int team)
+        /// <summary>Current income per second for a team: x = Manpower, y = Materiel, z = Supply (base + sectors).</summary>
+        public Vector3 IncomePerSecond(int team)
         {
-            var inc = new Vector2(baseManpowerPerSecond, baseMaterielPerSecond);
+            var inc = new Vector3(baseManpowerPerSecond, baseMaterielPerSecond, baseSupplyPerSecond);
             foreach (var s in Sector.All)
-                if (s.Owner == team) inc += new Vector2(s.manpowerPerSecond, s.materielPerSecond);
+                if (s.Owner == team) inc += new Vector3(s.manpowerPerSecond, s.materielPerSecond, s.supplyPerSecond);
             return inc;
         }
     }

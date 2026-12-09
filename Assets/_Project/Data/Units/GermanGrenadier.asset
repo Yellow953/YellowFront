@@ -26,5 +26,11 @@ MonoBehaviour:
   damage: 7
   attackInterval: 1.1
   attackRange: 18
+  ammoCapacity: 40
+  ammoSupplyCost: 6
+  fuelCapacity: 0
+  fuelSupplyCost: 0
+  supplyRange: 0
+  supplyRate: 0
   moveSpeed: 5
   sightRange: 28

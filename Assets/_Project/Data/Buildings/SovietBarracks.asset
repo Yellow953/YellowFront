@@ -22,5 +22,8 @@ MonoBehaviour:
   footprint: {x: 10, y: 10}
   visionRange: 35
   isHQ: 0
+  supplyRange: 0
+  supplyRate: 0
+  allowNearOwnedSector: 0
   produces:
   - {fileID: 11400000, guid: 95522f5a706c2420dbd96c5c166174ef, type: 2}

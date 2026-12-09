@@ -113,7 +113,24 @@ namespace YellowFront.Buildings
                     if (b.Team == team && b.Data.isHQ) { hq = b; break; }
                 if (hq == null) { reason = "No HQ"; return false; }
                 Vector3 off = hq.transform.position - p; off.y = 0f;
-                if (off.magnitude > hqBuildRadius) { reason = "Too far from HQ"; return false; }
+                bool nearHq = off.magnitude <= hqBuildRadius;
+
+                bool nearSector = false;
+                if (d.allowNearOwnedSector)
+                {
+                    foreach (var s in Sector.All)
+                    {
+                        if (s.Owner != team) continue;
+                        Vector3 so = s.transform.position - p; so.y = 0f;
+                        if (so.magnitude <= s.radius + 12f) { nearSector = true; break; }
+                    }
+                }
+
+                if (!nearHq && !nearSector)
+                {
+                    reason = d.allowNearOwnedSector ? "Too far from HQ or an owned sector" : "Too far from HQ";
+                    return false;
+                }
             }
 
             foreach (var b in Building.All)

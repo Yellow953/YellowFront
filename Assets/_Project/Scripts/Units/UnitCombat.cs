@@ -29,6 +29,8 @@ namespace YellowFront.Units
         bool engaged; // AttackMove only: currently fighting something on the way
         float nextAttack, nextScan, nextRepath, tracerOffTime;
 
+        UnitSupply supply;
+
         UnitData Data => unit.Data;
         public bool IsIdle => order == Order.None && target == null;
 
@@ -36,6 +38,7 @@ namespace YellowFront.Units
         {
             unit = GetComponent<Unit>();
             mover = GetComponent<UnitMover>();
+            supply = GetComponent<UnitSupply>();
             agent = GetComponent<NavMeshAgent>();
             agent.speed = Data.moveSpeed;
             agent.radius = Data.radius;
@@ -50,12 +53,13 @@ namespace YellowFront.Units
             nextScan = Time.time + Random.value * 0.25f;
         }
 
-        public void OrderMove(Vector3 point)
+        /// <param name="sampleRadius">Raise this when the point may be a building centre (inside a carved NavMesh hole).</param>
+        public void OrderMove(Vector3 point, float sampleRadius = 5f)
         {
             order = Order.Move;
             target = null;
             engaged = false;
-            mover.MoveTo(point);
+            mover.MoveTo(point, sampleRadius);
         }
 
         public void OrderAttackMove(Vector3 point)
@@ -69,6 +73,7 @@ namespace YellowFront.Units
 
         public void OrderAttack(Targetable enemy)
         {
+            if (!Data.CanAttack) return; // e.g. supply trucks
             order = Order.Attack;
             target = enemy;
             engaged = false;
@@ -83,6 +88,12 @@ namespace YellowFront.Units
             {
                 if (!mover.HasArrived) return;
                 order = Order.None;
+            }
+
+            if (!Data.CanAttack)
+            {
+                if (order == Order.AttackMove && mover.HasArrived) order = Order.None;
+                return;
             }
 
             if (!TargetValid(target))
@@ -108,6 +119,8 @@ namespace YellowFront.Units
                 if (order == Order.AttackMove && !engaged && mover.HasArrived) order = Order.None;
                 return;
             }
+
+            if (supply != null && !supply.HasAmmo) return; // out of ammo: hold position, do not chase
 
             float dist = EdgeDistance(target);
             if (dist > Data.attackRange)
@@ -159,6 +172,7 @@ namespace YellowFront.Units
 
         void Fire()
         {
+            if (supply != null && !supply.TryUseAmmo()) return;
             nextAttack = Time.time + Data.attackInterval;
             float dmg = Data.damage * DamageTable.Multiplier(Data.damageType, target.Armor);
             Vector3 from = transform.position + Vector3.up * 1f;

@@ -162,6 +162,7 @@ GameObject:
   - component: {fileID: 3039768458736841941}
   - component: {fileID: 6284084075906965020}
   - component: {fileID: 7887488661776591883}
+  - component: {fileID: 8740444410866798681}
   - component: {fileID: 4470149992060974643}
   m_Layer: 0
   m_Name: GermanGrenadier
@@ -279,6 +280,18 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: f4abb6c300e084a74bd611becbc46296, type: 2}
   teamRenderers:
   - {fileID: 5165070839043486019}
+--- !u!114 &8740444410866798681
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5759052603001854331}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a571fcf0034347f3b459e01d5afe245, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitSupply
 --- !u!114 &4470149992060974643
 MonoBehaviour:
   m_ObjectHideFlags: 0

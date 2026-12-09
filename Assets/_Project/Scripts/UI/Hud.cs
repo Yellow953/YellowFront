@@ -26,7 +26,7 @@ namespace YellowFront.UI
         static readonly Color Accent = new(0.85f, 0.7f, 0.3f);
 
         int team;
-        TMP_Text manpowerText, materielText, sectorText, timeText, hintText, titleText, infoText;
+        TMP_Text manpowerText, materielText, supplyText, sectorText, timeText, warningText, hintText, titleText, infoText;
         RectTransform selPanel, prodRow, queueRow;
 
         class BuildButton { public UnityEngine.UI.Button Btn; public TMP_Text Label; public BuildingData Data; }
@@ -62,6 +62,25 @@ namespace YellowFront.UI
             var inc = eco.IncomePerSecond(team);
             manpowerText.text = $"Manpower  <b>{eco.Manpower(team)}</b>  <size=70%><color=#9fd69f>+{inc.x:0.0}/s</color></size>";
             materielText.text = $"Materiel  <b>{eco.Materiel(team)}</b>  <size=70%><color=#9fd69f>+{inc.y:0.0}/s</color></size>";
+            string supplyColor = eco.Supply(team) < 20 ? "#ff8a80" : "#ffffff";
+            supplyText.text = $"Supply  <b><color={supplyColor}>{eco.Supply(team)}</color></b>  <size=70%><color=#9fd69f>+{inc.z:0.0}/s</color></size>";
+
+            // Warn when the army is running dry
+            int noAmmo = 0, noFuel = 0;
+            foreach (var u in Unit.All)
+            {
+                if (u.Team != team) continue;
+                var s = u.GetComponent<UnitSupply>();
+                if (s == null) continue;
+                if (!s.HasAmmo) noAmmo++;
+                if (!s.HasFuel) noFuel++;
+            }
+            warningText.gameObject.SetActive(noAmmo + noFuel > 0);
+            if (noAmmo + noFuel > 0)
+            {
+                string w = (noAmmo > 0 ? $"{noAmmo} out of ammo" : "") + (noAmmo > 0 && noFuel > 0 ? ", " : "") + (noFuel > 0 ? $"{noFuel} out of fuel" : "");
+                warningText.text = $"Supply warning: {w}. Move them near the HQ, a Supply Depot or a Supply Truck.";
+            }
 
             int owned = 0;
             foreach (var s in Sector.All) if (s.Owner == team) owned++;
@@ -122,17 +141,27 @@ namespace YellowFront.UI
             {
                 var counts = new SortedDictionary<string, int>();
                 Unit single = null;
+                int lowAmmo = 0, lowFuel = 0;
                 foreach (var s in sel)
                 {
                     var u = s.GetComponent<Unit>();
                     if (u == null) continue;
                     single = u;
+                    var us = u.GetComponent<UnitSupply>();
+                    if (us != null) { if (!us.HasAmmo) lowAmmo++; if (!us.HasFuel) lowFuel++; }
                     counts[u.Data.displayName] = counts.TryGetValue(u.Data.displayName, out int n) ? n + 1 : 1;
                 }
                 titleText.text = $"<b>{sel.Count} selected</b>";
                 var sb = new StringBuilder();
                 foreach (var kv in counts) sb.Append($"{kv.Key} x{kv.Value}   ");
-                if (sel.Count == 1 && single != null) sb.Append($"HP {single.Health.Current:0}/{single.Health.Max:0}");
+                if (sel.Count == 1 && single != null)
+                {
+                    sb.Append($"HP {single.Health.Current:0}/{single.Health.Max:0}");
+                    var us = single.GetComponent<UnitSupply>();
+                    if (us != null && us.UsesAmmo) sb.Append($"   Ammo {us.Ammo:0}/{single.Data.ammoCapacity:0}");
+                    if (us != null && us.UsesFuel) sb.Append($"   Fuel {us.Fuel:0}/{single.Data.fuelCapacity:0}");
+                }
+                else if (lowAmmo + lowFuel > 0) sb.Append($"<color=#ffb74d>{lowAmmo} no ammo, {lowFuel} no fuel</color>");
                 infoText.text = sb.ToString();
             }
         }
@@ -210,6 +239,7 @@ namespace YellowFront.UI
             hlg.childForceExpandWidth = false; hlg.childForceExpandHeight = false;
             manpowerText = TopText(top, "Manpower", 330);
             materielText = TopText(top, "Materiel", 330);
+            supplyText = TopText(top, "Supply", 330);
             sectorText = TopText(top, "Sectors", 200);
             timeText = TopText(top, "Time", 160);
 
@@ -250,6 +280,14 @@ namespace YellowFront.UI
             prodRow = NewRow(selPanel, "ProductionRow", 58f);
             queueRow = NewRow(selPanel, "QueueRow", 34f);
             selPanel.gameObject.SetActive(false);
+
+            // Supply warning (under the top bar)
+            warningText = NewText(root, "SupplyWarning", "", 22, TextAlignmentOptions.Center, new Color(1f, 0.75f, 0.3f));
+            warningText.rectTransform.anchorMin = warningText.rectTransform.anchorMax = new Vector2(0.5f, 1);
+            warningText.rectTransform.pivot = new Vector2(0.5f, 1);
+            warningText.rectTransform.anchoredPosition = new Vector2(0, -64);
+            warningText.rectTransform.sizeDelta = new Vector2(1400, 34);
+            warningText.gameObject.SetActive(false);
 
             // Placement hint
             hintText = NewText(root, "PlacementHint", "", 22, TextAlignmentOptions.Center, Color.white);

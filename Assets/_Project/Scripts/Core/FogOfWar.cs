@@ -61,7 +61,7 @@ namespace YellowFront.Core
         {
             var go = new GameObject("FogPlane");
             go.transform.SetParent(transform, false);
-            go.transform.position = new Vector3(0f, 0.15f, 0f);
+            go.transform.position = new Vector3(0f, 2.6f, 0f);
             float h = mapHalfExtent;
             var mesh = new Mesh();
             mesh.vertices = new[] { new Vector3(-h, 0, -h), new Vector3(-h, 0, h), new Vector3(h, 0, h), new Vector3(h, 0, -h) };

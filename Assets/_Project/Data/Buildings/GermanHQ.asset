@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7693670dc65ac48608c71a2716a90142, type: 3}
   m_Name: GermanHQ
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Buildings.BuildingData
-  displayName: Headquarters
+  displayName: Reichstag
   faction: 1
   prefab: {fileID: 3165190808396169095, guid: 67ca406f090da450c9ef7ee1d5935ce5, type: 3}
   cost:
@@ -20,7 +20,7 @@ MonoBehaviour:
     materiel: 0
   maxHealth: 2000
   buildTime: 0
-  footprint: {x: 14, y: 14}
+  footprint: {x: 22, y: 20}
   visionRange: 45
   isHQ: 1
   supplyRange: 32

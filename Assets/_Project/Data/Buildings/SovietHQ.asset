@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7693670dc65ac48608c71a2716a90142, type: 3}
   m_Name: SovietHQ
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Buildings.BuildingData
-  displayName: Headquarters
+  displayName: Kremlin
   faction: 0
   prefab: {fileID: 3687129410197194937, guid: 755bc2fb4093d4c3a9dfd1c86af12937, type: 3}
   cost:
@@ -20,7 +20,7 @@ MonoBehaviour:
     materiel: 0
   maxHealth: 2000
   buildTime: 0
-  footprint: {x: 14, y: 14}
+  footprint: {x: 22, y: 20}
   visionRange: 45
   isHQ: 1
   supplyRange: 32

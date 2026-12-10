@@ -38,10 +38,10 @@ namespace YellowFront.EditorTools
 
             BuildMenuScene();
             int groundLayer = EnsureLayer("Ground");
-            var matTeam0 = GetMat("TeamUSSR", new Color(0.6f, 0.15f, 0.12f));
-            var matTeam1 = GetMat("TeamGermany", new Color(0.3f, 0.32f, 0.34f));
-            var unlitTeam0 = GetMat("TeamUSSR_Unlit", new Color(0.85f, 0.2f, 0.15f), unlit: true);
-            var unlitTeam1 = GetMat("TeamGermany_Unlit", new Color(0.55f, 0.6f, 0.68f), unlit: true);
+            var matTeam0 = GetMat("TeamGermany", new Color(0.3f, 0.32f, 0.34f));   // team 0 = the player = Germany
+            var matTeam1 = GetMat("TeamUSSR", new Color(0.6f, 0.15f, 0.12f));
+            var unlitTeam0 = GetMat("TeamGermany_Unlit", new Color(0.55f, 0.6f, 0.68f), unlit: true);
+            var unlitTeam1 = GetMat("TeamUSSR_Unlit", new Color(0.85f, 0.2f, 0.15f), unlit: true);
             var unlitNeutral = GetMat("Neutral_Unlit", new Color(0.8f, 0.8f, 0.8f), unlit: true);
 
             // Unit types (placeholder numbers, tuned in the data assets)
@@ -62,10 +62,10 @@ namespace YellowFront.EditorTools
                 cost: new Cost(20, 40), buildTime: 8f, fuel: 1000, fuelCost: 25, supplyRange: 16, supplyRate: 4);
 
             // Buildings
-            var sovHQ = MakeBuilding("SovietHQ", "Headquarters", Faction.USSR, new Vector2(14, 14), 2000, new Cost(0, 0), true, rifleman);
+            var sovHQ = MakeBuilding("SovietHQ", "Kremlin", Faction.USSR, new Vector2(22, 20), 2000, new Cost(0, 0), true, rifleman);
             var sovBarracks = MakeBuilding("SovietBarracks", "Barracks", Faction.USSR, new Vector2(10, 10), 800, new Cost(50, 100), false, rifleman);
             var sovMotor = MakeBuilding("SovietMotorPool", "Motor Pool", Faction.USSR, new Vector2(12, 14), 1000, new Cost(0, 200), false, t34, sovTruck);
-            var gerHQ = MakeBuilding("GermanHQ", "Headquarters", Faction.Germany, new Vector2(14, 14), 2000, new Cost(0, 0), true, grenadier);
+            var gerHQ = MakeBuilding("GermanHQ", "Reichstag", Faction.Germany, new Vector2(22, 20), 2000, new Cost(0, 0), true, grenadier);
             var gerBarracks = MakeBuilding("GermanBarracks", "Barracks", Faction.Germany, new Vector2(10, 10), 800, new Cost(50, 100), false, grenadier);
             var gerMotor = MakeBuilding("GermanMotorPool", "Motor Pool", Faction.Germany, new Vector2(12, 14), 1000, new Cost(0, 200), false, panzer, gerTruck);
 
@@ -81,27 +81,18 @@ namespace YellowFront.EditorTools
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
-            // Ground
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Ground";
-            ground.layer = groundLayer;
-            ground.transform.localScale = new Vector3(40f, 1f, 40f); // 400 x 400
-            ground.GetComponent<MeshRenderer>().sharedMaterial = GetMat("Ground", new Color(0.33f, 0.4f, 0.24f));
-            MakeTerrain();
-            var surface = ground.AddComponent<NavMeshSurface>();
-            surface.collectObjects = CollectObjects.All;
-            surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-            surface.BuildNavMesh();
-            new GameObject("MapGrid").AddComponent<MapGrid>();
+            // Kursk: sculpted terrain, props, navmesh
+            KurskMap.Build(groundLayer);
 
             // Camera rig
             var mainCam = Camera.main;
             var rig = new GameObject("CameraRig");
             mainCam.transform.SetParent(rig.transform, false);
-            mainCam.transform.localPosition = new Vector3(0f, 40f, -28f);
+            mainCam.transform.localPosition = new Vector3(0f, 36f, -25f);
             mainCam.transform.localRotation = Quaternion.Euler(55f, 0f, 0f);
             rig.AddComponent<RTSCamera>();
-            rig.transform.position = new Vector3(0f, 0f, -72f);
+            KurskMap.SetupLighting(mainCam);
+            rig.transform.position = new Vector3(0f, 0f, -52f);
 
             // Match setup: context, economy, placement
             var ctxGo = new GameObject("GameContext");
@@ -137,12 +128,12 @@ namespace YellowFront.EditorTools
             hso.FindProperty("selection").objectReferenceValue = sel;
             hso.ApplyModifiedPropertiesWithoutUndo();
 
-            // AI opponent (team 1 = Germany)
+            // AI opponent (team 1 = Soviet Union)
             var ai = new GameObject("AIPlayer").AddComponent<AIPlayer>();
             var aso = new SerializedObject(ai);
-            aso.FindProperty("barracks").objectReferenceValue = gerBarracks;
-            aso.FindProperty("motorPool").objectReferenceValue = gerMotor;
-            aso.FindProperty("supplyDepot").objectReferenceValue = gerDepot;
+            aso.FindProperty("barracks").objectReferenceValue = sovBarracks;
+            aso.FindProperty("motorPool").objectReferenceValue = sovMotor;
+            aso.FindProperty("supplyDepot").objectReferenceValue = sovDepot;
             aso.ApplyModifiedPropertiesWithoutUndo();
 
             // Fog of war
@@ -158,20 +149,16 @@ namespace YellowFront.EditorTools
 
             // HQs
             var hqParent = new GameObject("Buildings").transform;
-            SpawnBuilding(sovHQ, 0, matTeam0, new Vector3(0f, 0f, -78f), hqParent);
-            SpawnBuilding(gerHQ, 1, matTeam1, new Vector3(0f, 0f, 88f), hqParent);
+            SpawnBuilding(gerHQ, 0, matTeam0, KurskMap.PlayerHq, hqParent);
+            SpawnBuilding(sovHQ, 1, matTeam1, KurskMap.EnemyHq, hqParent);
 
             // Sectors
             var secParent = new GameObject("Sectors").transform;
-            MakeSector("Soviet Rail Yard", new Vector3(-45f, 0f, -72f), 16f, 0.4f, 0.3f, 0, secParent, unlitNeutral);
-            MakeSector("German Rail Yard", new Vector3(45f, 0f, 82f), 16f, 0.4f, 0.3f, 1, secParent, unlitNeutral);
-            MakeSector("West Village", new Vector3(-70f, 0f, -2f), 18f, 0.8f, 0.1f, -1, secParent, unlitNeutral);
-            MakeSector("East Factory", new Vector3(70f, 0f, -2f), 18f, 0.1f, 0.8f, -1, secParent, unlitNeutral);
-            MakeSector("Crossroads", new Vector3(0f, 0f, 5f), 20f, 0.4f, 0.4f, -1, secParent, unlitNeutral);
+            foreach (var s in KurskMap.Sectors) MakeSector(s.name, s.pos, s.radius, s.mp, s.mat, s.owner, secParent, unlitNeutral);
 
             // Starting squads
-            SpawnSquad("USSR", 0, matTeam0, new Vector3(0f, 0f, -52f), 1f, rifleman, 8, t34, 2);
-            SpawnSquad("Germany", 1, matTeam1, new Vector3(0f, 0f, 62f), -1f, grenadier, 8, panzer, 2);
+            SpawnSquad("Germany", 0, matTeam0, new Vector3(0f, 0f, -52f), 1f, grenadier, 8, panzer, 2);
+            SpawnSquad("USSR", 1, matTeam1, new Vector3(0f, 0f, 62f), -1f, rifleman, 8, t34, 2);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[]
@@ -197,113 +184,6 @@ namespace YellowFront.EditorTools
             EditorSceneManager.SaveScene(scene, MenuScenePath);
         }
 
-
-        // ---------- terrain: rock ridges, ruins and forests (hand-placed, symmetric) ----------
-
-        static void MakeTerrain()
-        {
-            var parent = new GameObject("Terrain").transform;
-            var rock = GetMat("Rock", new Color(0.38f, 0.36f, 0.33f));
-            var ruin = GetMat("Ruin", new Color(0.5f, 0.47f, 0.42f));
-            var ruinTop = GetMat("RuinBroken", new Color(0.32f, 0.3f, 0.28f));
-            var trunk = GetMat("Trunk", new Color(0.3f, 0.2f, 0.1f));
-            var crown = GetMat("Crown", new Color(0.14f, 0.3f, 0.12f));
-
-            // Rock ridges split the map into a centre lane and two flank lanes
-            foreach (var sx in new[] { -1f, 1f })
-            {
-                MakeBlock("Ridge", new Vector3(sx * 40f, 0f, -35f), new Vector3(6f, 4f, 28f), rock, null, parent);
-                MakeBlock("Ridge", new Vector3(sx * 40f, 0f, 45f), new Vector3(6f, 4f, 28f), rock, null, parent);
-            }
-
-            // Ruined town around the Crossroads: cover for whoever fights over it
-            foreach (var sx in new[] { -1f, 1f })
-            {
-                MakeBlock("Ruin", new Vector3(sx * 24f, 0f, -6f), new Vector3(10f, 4.5f, 7f), ruin, ruinTop, parent);
-                MakeBlock("Ruin", new Vector3(sx * 24f, 0f, 16f), new Vector3(10f, 4.5f, 7f), ruin, ruinTop, parent);
-                MakeBlock("Ruin", new Vector3(sx * 12f, 0f, -14f), new Vector3(6f, 4f, 6f), ruin, ruinTop, parent);
-                MakeBlock("Ruin", new Vector3(sx * 12f, 0f, 24f), new Vector3(6f, 4f, 6f), ruin, ruinTop, parent);
-
-                // Flank villages / factory yards
-                MakeBlock("Ruin", new Vector3(sx * 82f, 0f, 6f), new Vector3(8f, 4.5f, 8f), ruin, ruinTop, parent);
-                MakeBlock("Ruin", new Vector3(sx * 60f, 0f, -12f), new Vector3(8f, 4.5f, 8f), ruin, ruinTop, parent);
-                MakeBlock("Ruin", new Vector3(sx * 78f, 0f, -14f), new Vector3(6f, 4f, 6f), ruin, ruinTop, parent);
-                MakeBlock("Ruin", new Vector3(sx * 62f, 0f, 10f), new Vector3(6f, 4f, 6f), ruin, ruinTop, parent);
-
-                // Dense forests: block movement and sight
-                MakeForest(new Vector3(sx * 100f, 0f, -30f), new Vector2(18f, 18f), trunk, crown, parent, 1 + (int)sx);
-                MakeForest(new Vector3(sx * 100f, 0f, 40f), new Vector2(18f, 18f), trunk, crown, parent, 5 + (int)sx);
-                MakeForest(new Vector3(sx * 22f, 0f, -38f), new Vector2(12f, 14f), trunk, crown, parent, 9 + (int)sx);
-                MakeForest(new Vector3(sx * 22f, 0f, 48f), new Vector2(12f, 14f), trunk, crown, parent, 13 + (int)sx);
-            }
-        }
-
-        static void MakeBlock(string name, Vector3 pos, Vector3 size, Material mat, Material topMat, Transform parent)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.SetParent(parent);
-            go.transform.position = pos + Vector3.up * size.y * 0.5f;
-            go.transform.localScale = size;
-            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
-            MakeObstacle(go);
-
-            if (topMat != null) // broken-wall look: a darker chunk poking out of the top
-            {
-                var top = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                top.name = "Broken";
-                Object.DestroyImmediate(top.GetComponent<Collider>());
-                top.transform.SetParent(go.transform, false);
-                top.transform.localPosition = new Vector3(0.18f, 0.62f, 0.12f);
-                top.transform.localScale = new Vector3(0.5f, 0.5f, 0.55f);
-                top.GetComponent<MeshRenderer>().sharedMaterial = topMat;
-            }
-        }
-
-        static void MakeForest(Vector3 pos, Vector2 size, Material trunk, Material crown, Transform parent, int seed)
-        {
-            var root = new GameObject("Forest");
-            root.transform.SetParent(parent);
-            root.transform.position = pos;
-            var box = root.AddComponent<BoxCollider>();
-            box.center = new Vector3(0f, 3f, 0f);
-            box.size = new Vector3(size.x, 6f, size.y);
-            MakeObstacle(root);
-
-            var rng = new System.Random(seed * 7919 + 13);
-            int count = Mathf.RoundToInt(size.x * size.y / 14f);
-            for (int i = 0; i < count; i++)
-            {
-                float x = ((float)rng.NextDouble() - 0.5f) * (size.x - 2f);
-                float z = ((float)rng.NextDouble() - 0.5f) * (size.y - 2f);
-                float h = 4.5f + (float)rng.NextDouble() * 2.5f;
-
-                var tr = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                tr.name = "Trunk";
-                Object.DestroyImmediate(tr.GetComponent<Collider>());
-                tr.transform.SetParent(root.transform, false);
-                tr.transform.localPosition = new Vector3(x, h * 0.25f, z);
-                tr.transform.localScale = new Vector3(0.5f, h * 0.25f, 0.5f);
-                tr.GetComponent<MeshRenderer>().sharedMaterial = trunk;
-
-                var cr = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                cr.name = "Crown";
-                Object.DestroyImmediate(cr.GetComponent<Collider>());
-                cr.transform.SetParent(root.transform, false);
-                cr.transform.localPosition = new Vector3(x, h * 0.65f, z);
-                cr.transform.localScale = new Vector3(3.2f, h * 0.6f, 3.2f);
-                cr.GetComponent<MeshRenderer>().sharedMaterial = crown;
-            }
-        }
-
-        /// <summary>Makes an object solid terrain: not walkable (NavMesh) and blocks line of sight (MapGrid).</summary>
-        static void MakeObstacle(GameObject go)
-        {
-            var mod = go.AddComponent<NavMeshModifier>();
-            mod.overrideArea = true;
-            mod.area = 1; // Not Walkable
-            go.AddComponent<VisionBlocker>();
-        }
 
         static void SpawnSquad(string name, int team, Material teamMat, Vector3 center, float facing,
                                UnitData infantry, int infantryCount, UnitData tank, int tankCount)

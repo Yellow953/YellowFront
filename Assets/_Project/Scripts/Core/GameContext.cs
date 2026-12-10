@@ -9,7 +9,7 @@ namespace YellowFront.Core
         public static GameContext Instance { get; private set; }
 
         public int PlayerTeam = 0;
-        [SerializeField] Faction[] teamFactions = { Faction.USSR, Faction.Germany };
+        [SerializeField] Faction[] teamFactions = { Faction.Germany, Faction.USSR };
         [SerializeField] Material[] teamMaterials;
         [SerializeField] Material[] teamUnlit;
         [SerializeField] Material neutralUnlit;

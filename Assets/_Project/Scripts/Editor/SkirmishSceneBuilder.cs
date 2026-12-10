@@ -473,6 +473,7 @@ namespace YellowFront.EditorTools
                 height = 2.1f;
             }
 
+            root.AddComponent<WalkAnimator>();
             if (unitModel == null)
                 foreach (var r in teamRenderers) r.sharedMaterial = GetMat("TeamColor_Placeholder", new Color(0.5f, 0.5f, 0.5f));
 

@@ -121,7 +121,7 @@ Transform:
   m_LocalScale: {x: 6.2, y: 0.7, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 4379953430489168536}
+  m_Father: {fileID: 4853366633926198744}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &1456505465437918789
 MeshFilter:
@@ -180,7 +180,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &3532123453459035314
+--- !u!1 &3023100286459832687
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -188,7 +188,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4379953430489168536}
+  - component: {fileID: 4853366633926198744}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -196,13 +196,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4379953430489168536
+--- !u!4 &4853366633926198744
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3532123453459035314}
+  m_GameObject: {fileID: 3023100286459832687}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -239,11 +239,11 @@ Transform:
   m_GameObject: {fileID: 4535222805143757733}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 8.125, z: 0}
+  m_LocalPosition: {x: 0, y: 9.76, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4379953430489168536}
+  - {fileID: 4853366633926198744}
   m_Father: {fileID: 7775232342566181197}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5266534523218668210
@@ -258,7 +258,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 55bb54d4db3444d91abe8cbbe2da7333, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.HealthBar
-  visual: {fileID: 3532123453459035314}
+  visual: {fileID: 3023100286459832687}
   fill: {fileID: 7406937523069305914}
   width: 6
 --- !u!1 &5145993809379812937
@@ -323,7 +323,7 @@ Transform:
   m_LocalScale: {x: 6, y: 0.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 4379953430489168536}
+  m_Father: {fileID: 4853366633926198744}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8131641654793584874
 MeshFilter:
@@ -464,11 +464,11 @@ NavMeshObstacle:
   m_Enabled: 1
   serializedVersion: 3
   m_Shape: 1
-  m_Extents: {x: 4, y: 1.8125, z: 4}
+  m_Extents: {x: 4, y: 2.6299999, z: 4}
   m_MoveThreshold: 0.1
   m_Carve: 1
   m_CarveOnlyStationary: 1
-  m_Center: {x: 0, y: 1.8125, z: 0}
+  m_Center: {x: 0, y: 2.6299999, z: 0}
   m_TimeToStationary: 0.5
 --- !u!114 &551344475835573801
 MonoBehaviour:
@@ -613,8 +613,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 8.175428, y: 3.625, z: 8.062885}
-  m_Center: {x: -0.062286377, y: 1.8125, z: 0.16855669}
+  m_Size: {x: 7.9196105, y: 5.2599998, z: 7.8}
+  m_Center: {x: -0.059805155, y: 2.6299999, z: 0}
 --- !u!4 &2977870937414245493 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 599c82c82bc1d47929bb4733f67cc843, type: 3}

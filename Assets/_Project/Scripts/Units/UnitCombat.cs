@@ -117,6 +117,7 @@ namespace YellowFront.Units
 
             if (target == null)
             {
+                RestTurret();
                 if (order == Order.AttackMove && !engaged && mover.HasArrived) order = Order.None;
                 return;
             }
@@ -138,8 +139,8 @@ namespace YellowFront.Units
             }
 
             if (agent.hasPath) agent.ResetPath();
-            FaceTarget();
-            if (Time.time >= nextAttack) Fire();
+            bool aimed = FaceTarget();
+            if (aimed && Time.time >= nextAttack) Fire();
         }
 
         void ResumeAttackMove()
@@ -169,11 +170,51 @@ namespace YellowFront.Units
             return bestUnit != null ? bestUnit : bestBuilding;
         }
 
-        void FaceTarget()
+        /// <summary>Turns the turret (or the whole unit if it has none) towards the target. True when aimed.</summary>
+        bool FaceTarget()
         {
             Vector3 dir = Flat(target.transform.position - transform.position);
-            if (dir.sqrMagnitude < 0.001f) return;
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir), 360f * Time.deltaTime);
+            if (dir.sqrMagnitude < 0.001f) return true;
+            var tr = Turret;
+            if (tr == null)
+            {
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir), 360f * Time.deltaTime);
+                return true;
+            }
+            float want = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            float have = tr.eulerAngles.y;
+            float next = Mathf.MoveTowardsAngle(have, want, TurretSpeed * Time.deltaTime);
+            tr.rotation = Quaternion.Euler(0f, next, 0f);
+            return Mathf.Abs(Mathf.DeltaAngle(next, want)) <= AimTolerance;
+        }
+
+        /// <summary>Between fights the turret swings back to face the front of the hull.</summary>
+        void RestTurret()
+        {
+            var tr = Turret;
+            if (tr == null) return;
+            float next = Mathf.MoveTowardsAngle(tr.eulerAngles.y, transform.eulerAngles.y, TurretSpeed * 0.6f * Time.deltaTime);
+            tr.rotation = Quaternion.Euler(0f, next, 0f);
+        }
+
+        Transform turret;
+        bool turretSearched;
+        const float TurretSpeed = 100f;     // degrees per second
+        const float AimTolerance = 6f;
+
+        /// <summary>The model's separate "turret" node, if it has one (tanks): it aims on its own while the hull stays put.</summary>
+        Transform Turret
+        {
+            get
+            {
+                if (!turretSearched)
+                {
+                    turretSearched = true;
+                    foreach (var t in GetComponentsInChildren<Transform>(true))
+                        if (t.name == "turret") { turret = t; break; }
+                }
+                return turret;
+            }
         }
 
         void Fire()
@@ -181,7 +222,8 @@ namespace YellowFront.Units
             if (supply != null && !supply.TryUseAmmo()) return;
             nextAttack = Time.time + Data.attackInterval;
             float dmg = Data.damage * DamageTable.Multiplier(Data.damageType, target.Armor);
-            Vector3 from = transform.position + Vector3.up * 1f;
+            var tr = Turret;
+            Vector3 from = tr != null ? tr.position + tr.forward * 3.2f : transform.position + Vector3.up * 1f;
             Vector3 to = target.transform.position + Vector3.up * 1f;
             tracer.SetPosition(0, from);
             tracer.SetPosition(1, to);

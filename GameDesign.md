@@ -31,7 +31,7 @@ General's powers/abilities, veterancy, garrisoning, destructible terrain, air un
 Scripts/{Core,Units,Economy,AI,UI}, Data (ScriptableObjects), Prefabs, Models, Materials, Scenes
 
 ## Art pipeline
-Blender models go in Assets/_Project/Models/{Units,Buildings}/<PrefabId>.fbx and replace the placeholder on the next scene build. One material named `TeamColor` is recoloured per team. Rules and ids: Assets/_Project/Models/README.md. All 14 units and buildings now have generated low-poly Blender models (Tools/Blender/generate_models.py, run headless with Blender 5.3), TeamColor on turret roofs, backpacks, flags, ridge caps and tarps.
+Blender models go in Assets/_Project/Models/{Units,Buildings}/<PrefabId>.fbx and replace the placeholder on the next scene build. One material named `TeamColor` is recoloured per team. Rules and ids: Assets/_Project/Models/README.md. All 14 units and buildings have detailed painted Blender models (Tools/Blender, ported from the generals project: baked AO/grime/panel textures, 2k to 17k triangles) of real WW2 equipment. Tanks have a separate turret node that aims on its own (UnitCombat), infantry legs swing while walking (WalkAnimator).
 
 ## Map and terrain
 Hand-placed symmetric terrain: two rock ridges per side, ruined buildings around the Crossroads and flank villages, four forests per side. Obstacles are not walkable (NavMesh) and block line of sight (MapGrid, 2 m cells). Fog vision uses ray fans that stop at blockers; units only acquire and fire at targets they have line of sight to (they move to get a shot); AI vision respects terrain; buildings cannot be placed on terrain. Known gaps: no height/elevation, no soft cover, no destructible terrain.

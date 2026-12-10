@@ -11,11 +11,12 @@ The matching placeholder is replaced automatically. Anything without a model kee
 | `Units/` | `SovietRifleman`, `SovietT34`, `SovietTruck`, `GermanGrenadier`, `GermanPanzerIV`, `GermanTruck` |
 | `Buildings/` | `SovietHQ`, `SovietBarracks`, `SovietMotorPool`, `SovietDepot`, `GermanHQ`, `GermanBarracks`, `GermanMotorPool`, `GermanDepot` |
 
-`Units/SovietT34.obj` is a generated **sample** so the pipeline can be tested. Replace it with your own export.
+All 14 models currently in these folders are **generated placeholders** (low-poly, ~200 to 750 triangles) made by `Tools/Blender/generate_models.py`. Re-run it to regenerate them:
+`/Applications/Blender.app/Contents/MacOS/Blender -b --python Tools/Blender/generate_models.py` (add `-- SovietT34 GermanHQ` to build only some). To use your own art, just overwrite the .fbx with the same name (and stop re-running the script for that model).
 
 ## Blender rules
 
-- **Scale:** 1 Blender unit = 1 metre. Rifleman ~1.8 m tall, tank ~2.6 m wide x 5.4 m long, Barracks ~10 x 10 m.
+- **Scale:** 1 Blender unit = 1 metre. Rifleman ~1.8 m tall, tank ~3.2 m wide x 7 m long with gun, Barracks ~10 x 10 m.
 - **Pivot:** at ground level, centred under the model. The builder warns if the bottom is not near y = 0.
 - **Facing:** the front of the model points along Unity's +Z. With Blender's default FBX export (Forward = -Z, Up = Y, Apply Transform on) a model whose front faces Blender's -Y ends up facing +Z. Check in Play mode: the barrel / front should point where the unit faces. If it is backwards, rotate it in Blender and re-export.
 - **Team colour:** name one material exactly `TeamColor` (or `TeamColor.001` etc.). That slot is recoloured per team at runtime. Every other material keeps your textures.

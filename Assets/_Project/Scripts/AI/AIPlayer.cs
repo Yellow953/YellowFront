@@ -41,21 +41,24 @@ namespace YellowFront.AI
         BuildingData wanted; // next building we are saving up for (production keeps a reserve for it)
 
         public int WavesSent { get; private set; }
+        float lastWaveAt;
+        float waveInterval = 110f;
         public int KnownEnemyBuildings => knownEnemyBuildings.Count;
 
         float incomeBonus; // Hard gets +20% income, Easy -30%; Normal plays the exact same economy as the player
 
         void ApplyDifficulty()
         {
+            incomeBonus = 0.2f;   // Normal: a small edge to make up for having no human cunning
             switch (Difficulty.Current)
             {
                 case AIDifficulty.Easy:
                     startDelay = 120f; thinkInterval = 3f; maxBarracks = 1; maxMotorPools = 1; maxDepots = 1;
-                    maxCaptureSquads = 1; firstWaveSize = 18; waveGrowth = 1; maxWaveSize = 24; incomeBonus = -0.3f;
+                    maxCaptureSquads = 1; firstWaveSize = 18; waveGrowth = 1; maxWaveSize = 24; incomeBonus = -0.3f; waveInterval = 260f;
                     break;
                 case AIDifficulty.Hard:
                     startDelay = 25f; thinkInterval = 1f; maxBarracks = 3; maxMotorPools = 2; maxDepots = 4;
-                    maxCaptureSquads = 3; firstWaveSize = 8; waveGrowth = 4; maxWaveSize = 40; incomeBonus = 0.2f;
+                    maxCaptureSquads = 3; firstWaveSize = 8; waveGrowth = 4; maxWaveSize = 40; incomeBonus = 0.6f; waveInterval = 80f;
                     break;
             }
         }
@@ -65,6 +68,7 @@ namespace YellowFront.AI
             ApplyDifficulty();
             waveSize = firstWaveSize;
             nextThink = Time.time + startDelay;
+            lastWaveAt = Time.time + startDelay;
         }
 
         void Update()
@@ -82,6 +86,43 @@ namespace YellowFront.AI
             ManageBuildings(hq);
             ManageProduction();
             ManageUnits(hq);
+            ManageAbilities();
+        }
+
+        // ---------- commander abilities ----------
+
+        float nextBarrage = 150f;
+
+        /// <summary>Shells the thickest cluster of enemy troops it can see, and calls up reserves when it can spare the men.</summary>
+        void ManageAbilities()
+        {
+            var abilities = Abilities.Instance;
+            if (abilities == null || Difficulty.Current == AIDifficulty.Easy) return;
+            if (EconomyManager.Instance.Manpower(team) > 320) abilities.Use(team, AbilityKind.Reinforce, Vector3.zero);
+            if (Time.timeSinceLevelLoad < nextBarrage || !abilities.Ready(team, AbilityKind.Artillery)) return;
+            int needed = Difficulty.Current == AIDifficulty.Hard ? 4 : 6;
+            foreach (var u in Unit.All)
+            {
+                if (u.Team == team || !Seen(u.transform.position)) continue;
+                int near = 0;
+                bool ownTroopsThere = false;
+                foreach (var o in Unit.All)
+                {
+                    if ((o.transform.position - u.transform.position).sqrMagnitude > 144f) continue;
+                    if (o.Team == team) ownTroopsThere = true; else near++;
+                }
+                if (near < needed || ownTroopsThere) continue;
+                abilities.Use(team, AbilityKind.Artillery, u.transform.position);
+                nextBarrage = Time.timeSinceLevelLoad + 100f;
+                return;
+            }
+        }
+
+        bool Seen(Vector3 p)
+        {
+            foreach (var (pos, range) in eyes)
+                if ((pos - p).sqrMagnitude <= range * range) return true;
+            return false;
         }
 
         // ---------- buildings ----------
@@ -305,12 +346,15 @@ namespace YellowFront.AI
 
             // 3. Attack wave
             int idleCombat = idle.FindAll(u => u.Data.CanAttack).Count;
-            if (idleCombat >= waveSize && (!HasTruckProducer() || OwnTruckCount() > 0))
+            // A full wave goes at once; after a long lull a smaller one goes anyway, so the pressure never stops.
+            bool overdue = Time.time - lastWaveAt > waveInterval && idleCombat >= Mathf.Max(6, firstWaveSize - 3);
+            if ((idleCombat >= waveSize || overdue) && (!HasTruckProducer() || OwnTruckCount() > 0 || overdue))
             {
                 Vector3 dest;
                 if (!TryEnemyBase(out dest)) return;
                 foreach (var u in idle) u.GetComponent<UnitCombat>().OrderAttackMove(dest);
                 WavesSent++;
+                lastWaveAt = Time.time;
                 waveSize = Mathf.Min(maxWaveSize, waveSize + waveGrowth);
             }
         }

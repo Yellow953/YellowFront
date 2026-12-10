@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags: 32
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Barracks
   faction: 1
   prefab: {fileID: 3656241601964368861, guid: 43c983337a13948cd9961c501bbbf3ef, type: 3}
+  icon: {fileID: 21300000, guid: 9810554e9905d4f00bf54c04470592b9, type: 3}
   cost:
     manpower: 50
     materiel: 100

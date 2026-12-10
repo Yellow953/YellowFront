@@ -10,6 +10,7 @@ namespace YellowFront.Units
         public string displayName = "Unit";
         public Faction faction;
         public GameObject prefab;
+        public Sprite icon;
 
         [Header("Production")]
         public Cost cost = new(30, 0);

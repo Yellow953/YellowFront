@@ -1,0 +1,278 @@
+"""City pieces for Moscow and Berlin: tenement blocks (whole, snow-roofed and shelled), landmarks and street furniture.
+Run: blender -b --python Tools/Blender/models/city.py -- Name [Name ...]"""
+import math
+import os
+import random
+import sys
+
+sys.path.append(os.path.dirname(__file__))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
+import lib  # noqa: E402
+from lib import export  # noqa: E402
+import props  # noqa: E402
+from props import broken_wall, rubble  # noqa: E402
+
+FLOOR = 3.1
+
+
+def setup(extra=None):
+    p = props.setup(0.9)
+    lib.PAINT.update({
+        'ochre': (0xb08a56, 'noise', None), 'cream': (0xc2b698, 'noise', None), 'sage': (0x8d9580, 'noise', None),
+        'rose': (0xa87c6c, 'noise', None), 'grey': (0x8c8a84, 'noise', None), 'stone': (0xb3a88f, 'panel', (0.9, 0.45)),
+        'roof': (0x474b50, 'slats', (0.3, 0.3)), 'redroof': (0x74463a, 'slats', (0.3, 0.3)), 'snow': (0xd9dee6, 'noise', None),
+        'frame': (0xd8d2c0, 'noise', None), 'iron': (0x2b2c2c, 'noise', None), 'tram': (0x7c3128, 'noise', None),
+        'bronze': (0x4d6256, 'noise', None), 'green': (0x3f6b50, 'noise', None), 'gilt': (0xc9a43c, 'noise', None),
+        'red': (0x9c2f26, 'noise', None), 'azure': (0x2e5d86, 'noise', None),
+    })
+    if extra:
+        lib.PAINT.update(extra)
+    return p
+
+
+def facade(p, w, d, floors, y0=0.6):
+    """Windows with frames and sills on all four sides, a door on the front."""
+    for side, length, off in ((0, w, d / 2), (1, d, w / 2), (2, w, d / 2), (3, d, w / 2)):
+        n = max(2, int(length / 2.2))
+        with p.rot((0, 0, 0), yaw=side * 90):
+            for f in range(floors):
+                y = y0 + f * FLOOR + 0.8
+                for i in range(n):
+                    x = -length / 2 + length * (i + 0.5) / n
+                    if side == 0 and f == 0 and i == n // 2:
+                        p.box('timber', (1.3, 2.3, 0.14), (x, y0, off + 0.03), bevel=0.02)
+                        p.box('frame', (1.6, 0.16, 0.2), (x, y0 + 2.3, off + 0.05), bevel=0.0)
+                        continue
+                    p.box('frame', (1.12, 1.66, 0.1), (x, y - 0.08, off + 0.02), bevel=0.0)
+                    p.box('glass', (0.9, 1.45, 0.1), (x, y + 0.02, off + 0.05), bevel=0.0)
+                    p.box('frame', (0.07, 1.45, 0.12), (x, y + 0.02, off + 0.06), bevel=0.0)
+                    p.box('frame', (1.24, 0.1, 0.24), (x, y - 0.14, off + 0.06), bevel=0.0)
+
+
+def tenement(name, w, d, floors, wall, roof='roof', snow=False, seed=1):
+    p = setup()
+    r = random.Random(seed)
+    h = floors * FLOOR
+    p.box('stone', (w + 0.24, 0.7, d + 0.24), (0, 0, 0), bevel=0.03)
+    p.box(wall, (w, h, d), (0, 0.6, 0), bevel=0.03)
+    for f in (1, floors):
+        p.box('stone', (w + 0.34, 0.22, d + 0.34), (0, 0.6 + f * FLOOR - 0.2, 0), bevel=0.02)
+    facade(p, w, d, floors)
+    top = 0.6 + h
+    # hipped roof with a parapet, chimneys and dormers
+    mat = 'snow' if snow else roof
+    p.box('stone', (w + 0.5, 0.35, d + 0.5), (0, top, 0), bevel=0.03)
+    p.loft(mat, [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], top + 0.3,
+           [(-w * 0.34, -d * 0.1), (w * 0.34, -d * 0.1), (w * 0.34, d * 0.1), (-w * 0.34, d * 0.1)], 2.1, bevel=0.05)
+    for i in range(3):
+        x = -w * 0.3 + i * w * 0.3 + r.uniform(-0.4, 0.4)
+        z = r.choice((-1, 1)) * d * 0.17
+        p.box('brick', (0.6, 1.9, 0.6), (x, top + 1.0, z), bevel=0.02)
+        p.box('soot', (0.75, 0.12, 0.75), (x, top + 2.9, z), bevel=0.0)
+    for x in (-w * 0.22, w * 0.22):
+        p.box(wall, (1.2, 1.1, 1.2), (x, top + 0.55, d * 0.3), bevel=0.02)
+        p.box('glass', (0.7, 0.7, 0.1), (x, top + 0.75, d * 0.3 + 0.62), bevel=0.0)
+        p.box(mat, (1.45, 0.18, 1.45), (x, top + 1.65, d * 0.3), bevel=0.02)
+    export([p], name, 'Props', texture=1024)
+
+
+def shelled(name, w, d, floors, wall, seed, snow=False):
+    """A burnt-out block: ragged outer walls with rows of empty windows, floor stubs and a mountain of rubble."""
+    p = setup()
+    r = random.Random(seed)
+    h = floors * FLOOR
+    hw, hd = w / 2, d / 2
+    p.box('rubble', (w + 0.6, 0.25, d + 0.6), (0, 0, 0), bevel=0.0)
+    sides = (((-hw, hd), (hw, hd), 1.0), ((hw, hd), (hw, -hd), 0.8), ((hw, -hd), (-hw, -hd), 0.65), ((-hw, -hd), (-hw, hd), 0.9))
+    for i, ((x0, z0), (x1, z1), k) in enumerate(sides):
+        ln = math.hypot(x1 - x0, z1 - z0)
+        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        yaw = math.degrees(math.atan2(x1 - x0, z1 - z0))
+        n = int(ln / 0.55)
+        step = ln / n
+        bays = max(2, int(ln / 2.3))
+        phase = r.uniform(0, 6)
+        with p.rot((cx, 0, cz), yaw=yaw):
+            for s in range(n):
+                u = (s + 0.5) / n
+                z = cz - ln / 2 + u * ln
+                top = h * k * (0.72 + 0.3 * math.sin(u * 4.0 + phase) + 0.14 * math.sin(u * 11.0 + phase * 2)) + r.uniform(-0.3, 0.3)
+                top = max(1.4, min(h + 0.4, top))
+                window = 0.28 < (u * bays) % 1.0 < 0.72
+                if not window:
+                    p.box(wall, (0.45, top, step), (cx, 0, z), bevel=0.0)
+                    if top < h - 0.3:
+                        p.box('brick', (0.4, 0.3, step), (cx, top, z), bevel=0.0)
+                    continue
+                y = 0.0
+                for f in range(floors):
+                    sill, head = f * FLOOR + 1.2, f * FLOOR + 2.8
+                    if top > y:
+                        p.box(wall, (0.45, min(sill, top) - y, step), (cx, y, z), bevel=0.0)
+                    if top > sill:
+                        p.box('soot', (0.56, 0.12, step), (cx, sill, z), bevel=0.0)
+                    y = head
+                if top > y:
+                    p.box(wall, (0.45, top - y, step), (cx, y, z), bevel=0.0)
+    for f in range(1, floors):  # sagging floor slabs and joists
+        for k in range(3):
+            x, z = r.uniform(-hw * 0.7, hw * 0.7), r.choice((-1, 1)) * (hd - 1.1)
+            with p.rot((x, f * FLOOR, z), pitch=r.uniform(-14, 14), roll=r.uniform(-18, 18)):
+                p.box('plaster', (r.uniform(1.6, 3.0), 0.2, r.uniform(1.2, 2.0)), (x, f * FLOOR, z), bevel=0.02)
+        for k in range(3):
+            z = r.uniform(-hd * 0.8, hd * 0.8)
+            p.tube('soot', [(-hw + 0.3, f * FLOOR, z), (r.uniform(-1, hw * 0.6), f * FLOOR - r.uniform(0.4, 2.4), z + r.uniform(-1, 1))], 0.1, seg=4)
+    p.box('brick', (1.0, h + 1.5, 1.0), (-hw + 1.4, 0, -hd + 1.4), bevel=0.0)
+    rubble(p, 0, 0, min(hw, hd), 90, seed + 3, 0.6)
+    for k in range(10):  # spill into the street
+        rubble(p, r.uniform(-hw, hw), hd + r.uniform(0.2, 1.4), 1.0, 7, seed + 10 + k, 0.45)
+    if snow:
+        for k in range(14):
+            x, z = r.uniform(-hw * 0.9, hw * 0.9), r.uniform(-hd * 0.9, hd * 0.9)
+            p.box('snow', (r.uniform(0.8, 2.2), 0.14, r.uniform(0.8, 2.0)), (x, 0.4, z), bevel=0.05)
+    export([p], name, 'Props', texture=1024)
+
+
+def onion(p, x, y, z, r, mat, stripe):
+    prof = [(0, 0), (0, r * 0.75), (r * 0.45, r * 1.05), (r * 0.95, r * 0.9), (r * 1.4, r * 0.45), (r * 1.75, r * 0.14), (r * 2.2, 0)]
+    p.lathe(mat, prof, (x, y, z), seg=12, axis='y')
+    for k in range(6):  # raised ribs in the second colour
+        a = k * math.tau / 6
+        p.tube(stripe, [(x + math.sin(a) * rr * 1.02, y + yy, z + math.cos(a) * rr * 1.02) for yy, rr in prof[1:-1]], r * 0.07, seg=4)
+    p.box('gilt', (0.08, 1.0, 0.08), (x, y + r * 2.15, z), bevel=0.0)
+    p.box('gilt', (0.5, 0.08, 0.08), (x, y + r * 2.15 + 0.62, z), bevel=0.0)
+
+
+def basil(name):
+    p = setup()
+    p.box('stone', (15, 1.2, 15), (0, 0, 0), bevel=0.08)
+    p.box('brick', (11, 4.2, 11), (0, 1.2, 0), bevel=0.05)
+    p.box('frame', (11.4, 0.3, 11.4), (0, 5.4, 0), bevel=0.02)
+    facade(p, 11, 11, 1, 1.4)
+
+    def tower(x, z, rad, h, dome, a, b):
+        p.lathe('brick', [(0, 0), (0, rad), (h, rad), (h, 0)], (x, 5.4, z), seg=10, axis='y')
+        p.lathe('frame', [(0, 0), (0, rad * 1.18), (0.35, rad * 1.18), (0.35, 0)], (x, 5.4 + h * 0.62, z), seg=10, axis='y')
+        for k in range(8):
+            ang = k * math.tau / 8
+            p.box('glass', (0.35, 1.0, 0.12), (x + math.sin(ang) * rad, 5.4 + h * 0.3, z + math.cos(ang) * rad), bevel=0.0)
+        onion(p, x, 5.4 + h, z, dome, a, b)
+
+    tower(0, 0, 2.2, 8.0, 1.6, 'gilt', 'gilt')
+    p.lathe('green', [(0, 0), (0, 2.2), (4.2, 0.5), (4.2, 0)], (0, 13.4, 0), seg=8, axis='y')
+    onion(p, 0, 17.4, 0, 0.8, 'gilt', 'gilt')
+    colours = (('green', 'gilt'), ('red', 'frame'), ('azure', 'frame'), ('green', 'red'))
+    for i, (sx, sz) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        tower(sx * 4.2, sz * 4.2, 1.5, 5.2, 1.7, *colours[i])
+    export([p], name, 'Props', texture=2048)
+
+
+def brandenburg(name):
+    p = setup()
+    for x in (-11.0, -6.6, -2.4, 2.4, 6.6, 11.0):
+        for z in (-2.2, 2.2):
+            p.box('stone', (1.7, 0.6, 1.7), (x, 0, z), bevel=0.06)
+            p.lathe('stone', [(0, 0), (0, 0.72), (0.3, 0.64), (8.6, 0.54), (8.9, 0.72), (8.9, 0)], (x, 0.6, z), seg=14, axis='y')
+        p.box('stone', (0.7, 7.0, 3.4), (x, 0.6, 0), bevel=0.04)
+    p.box('stone', (25.0, 1.5, 6.4), (0, 9.5, 0), bevel=0.08)
+    p.box('frame', (25.6, 0.35, 7.0), (0, 11.0, 0), bevel=0.05)
+    p.box('stone', (9.5, 1.7, 4.6), (0, 11.35, 0), bevel=0.08)
+    # the quadriga: four horses, a chariot and Victory with her standard
+    for x in (-2.7, -0.9, 0.9, 2.7):
+        p.box('bronze', (0.62, 0.85, 1.7), (x, 14.1, 1.1), bevel=0.2)
+        p.box('bronze', (0.36, 1.1, 0.4), (x, 14.7, 1.9), bevel=0.1)
+        p.box('bronze', (0.3, 0.36, 0.8), (x, 15.6, 2.25), bevel=0.1)
+        for sx in (-0.2, 0.2):
+            for z in (0.45, 1.75):
+                p.box('bronze', (0.14, 1.1, 0.14), (x + sx, 13.05, z), bevel=0.02)
+    p.box('bronze', (2.4, 1.2, 1.2), (0, 13.2, -0.8), bevel=0.2)
+    p.lathe('bronze', [(0, 0), (0, 0.55), (1.8, 0.28), (2.4, 0.3), (2.4, 0)], (0, 14.0, -0.8), seg=10, axis='y')
+    p.box('bronze', (0.12, 3.0, 0.12), (0.6, 14.6, -0.7), bevel=0.0)
+    p.box('bronze', (1.8, 0.14, 0.14), (0, 16.0, -0.8), bevel=0.0)
+    # guard houses
+    for x in (-15.6, 15.6):
+        p.box('stone', (6.0, 5.4, 6.0), (x, 0, 0), bevel=0.08)
+        p.box('frame', (6.6, 0.4, 6.6), (x, 5.4, 0), bevel=0.04)
+        p.loft('roof', [(x - 3.1, -3.1), (x + 3.1, -3.1), (x + 3.1, 3.1), (x - 3.1, 3.1)], 5.8,
+               [(x - 1.2, -0.2), (x + 1.2, -0.2), (x + 1.2, 0.2), (x - 1.2, 0.2)], 1.6, bevel=0.04)
+        for z in (-3.02, 3.02):
+            for dx in (-1.6, 0, 1.6):
+                p.box('soot', (0.8, 2.8, 0.14), (x + dx, 0.8, z), bevel=0.0)
+    export([p], name, 'Props', texture=2048)
+
+
+def lamp(name):
+    p = setup()
+    p.lathe('iron', [(0, 0), (0, 0.3), (0.5, 0.2), (0.6, 0.09), (4.4, 0.07), (4.4, 0)], (0, 0, 0), seg=8, axis='y')
+    p.box('iron', (1.0, 0.09, 0.09), (0, 4.1, 0), bevel=0.0)
+    p.box('glass', (0.4, 0.5, 0.4), (0, 4.4, 0), bevel=0.08)
+    p.box('iron', (0.55, 0.1, 0.55), (0, 4.9, 0), bevel=0.03)
+    export([p], name, 'Props', texture=256)
+
+
+def tram(name):
+    p = setup()
+    p.box('iron', (2.3, 0.4, 8.6), (0, 0.45, 0), bevel=0.05)
+    p.box('tram', (2.5, 1.1, 9.4), (0, 0.85, 0), bevel=0.12)
+    for i in range(8):
+        z = -4.4 + i * 1.255
+        for x in (-1.2, 1.2):
+            p.box('tram', (0.1, 1.15, 0.14), (x, 1.95, z), bevel=0.0)
+    p.box('frame', (2.55, 0.12, 9.45), (0, 1.9, 0), bevel=0.0)
+    p.box('roof', (2.6, 0.35, 9.6), (0, 3.1, 0), bevel=0.15)
+    p.box('roof', (1.5, 0.3, 7.0), (0, 3.45, 0), bevel=0.1)
+    for z in (-3.0, 3.0):
+        for x in (-0.95, 0.95):
+            p.cyl('iron', 0.42, 0.22, (x, 0.42, z), axis='x', seg=14)
+    p.tube('iron', [(0, 3.7, -1.0), (0, 4.7, 0.2), (0, 4.2, 1.2)], 0.05, seg=4)
+    export([p], name, 'Props', texture=1024)
+
+
+def barricade(name):
+    p = setup()
+    r = random.Random(17)
+    rubble(p, 0, 0, 1.2, 25, 5, 0.5)
+    for i in range(22):
+        x, y = r.uniform(-2.8, 2.8), r.uniform(0.0, 0.9)
+        with p.rot((x, y, 0), yaw=r.uniform(-40, 40), roll=r.uniform(-25, 25), pitch=r.uniform(-15, 15)):
+            p.box(r.choice(('timber', 'wood', 'rubble', 'iron', 'sand', 'stone')), (r.uniform(0.5, 1.4), r.uniform(0.2, 0.55), r.uniform(0.3, 0.9)),
+                  (x, y, r.uniform(-0.4, 0.4)), bevel=0.06)
+    for x in (-2.4, 0.2, 2.5):
+        with p.rot((x, 0, 0), pitch=-38):
+            p.box('iron', (0.14, 2.2, 0.14), (x, 0, 0), bevel=0.0)
+    export([p], name, 'Props', texture=512)
+
+
+def chimney(name):
+    p = setup()
+    p.lathe('brick', [(0, 0), (0, 1.7), (18, 1.05), (18, 0)], (0, 0, 0), seg=14, axis='y')
+    for y in (5.0, 11.0, 17.2):
+        p.lathe('iron', [(0, 0), (0, 1.75 - y * 0.036), (0.3, 1.74 - y * 0.036), (0.3, 0)], (0, y, 0), seg=14, axis='y')
+    p.box('brick', (9, 5, 7), (5.8, 0, 0), bevel=0.05)
+    p.loft('roof', [(1.3, -3.7), (10.3, -3.7), (10.3, 3.7), (1.3, 3.7)], 5.0, [(1.3, -0.2), (10.3, -0.2), (10.3, 0.2), (1.3, 0.2)], 2.0, bevel=0.04)
+    for x in (3.0, 5.8, 8.6):
+        p.box('glass', (1.3, 2.2, 0.14), (x, 1.4, 3.52), bevel=0.0)
+    export([p], name, 'Props', texture=1024)
+
+
+BUILD = {
+    # Moscow: snow on the roofs
+    'MoscowBlockA': lambda: tenement('MoscowBlockA', 14, 10, 4, 'ochre', snow=True, seed=1),
+    'MoscowBlockB': lambda: tenement('MoscowBlockB', 11, 10, 3, 'rose', snow=True, seed=2),
+    'MoscowBlockC': lambda: tenement('MoscowBlockC', 18, 10, 3, 'sage', snow=True, seed=3),
+    'MoscowRuinA': lambda: shelled('MoscowRuinA', 13, 10, 4, 'cream', 41, snow=True),
+    # Berlin
+    'BerlinBlockA': lambda: tenement('BerlinBlockA', 14, 10, 5, 'grey', seed=4),
+    'BerlinBlockB': lambda: tenement('BerlinBlockB', 12, 10, 4, 'cream', 'redroof', seed=5),
+    'BerlinRuinA': lambda: shelled('BerlinRuinA', 14, 10, 4, 'grey', 51),
+    'BerlinRuinB': lambda: shelled('BerlinRuinB', 11, 10, 3, 'cream', 63),
+    'BerlinRuinC': lambda: shelled('BerlinRuinC', 18, 10, 3, 'rose', 77),
+    'Basil': lambda: basil('Basil'), 'Brandenburg': lambda: brandenburg('Brandenburg'),
+    'StreetLamp': lambda: lamp('StreetLamp'), 'TramWreck': lambda: tram('TramWreck'), 'Barricade': lambda: barricade('Barricade'),
+    'Chimney': lambda: chimney('Chimney'),
+}
+
+if __name__ == '__main__':
+    names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else list(BUILD)
+    for n in names:
+        BUILD[n]()

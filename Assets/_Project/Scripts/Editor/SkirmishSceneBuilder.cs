@@ -18,7 +18,8 @@ namespace YellowFront.EditorTools
     /// </summary>
     public static class SkirmishSceneBuilder
     {
-        const string ScenePath = "Assets/_Project/Scenes/Skirmish.unity";
+        static string ScenePath(MapDef m) => $"Assets/_Project/Scenes/Skirmish_{m.id}.unity";
+        public static MapDef[] Maps => new[] { Kursk.Def, Moscow.Def, Berlin.Def };
         const string MenuScenePath = "Assets/_Project/Scenes/MainMenu.unity";
         const string MatDir = "Assets/_Project/Materials";
         const string DataDir = "Assets/_Project/Data/Units";
@@ -29,8 +30,11 @@ namespace YellowFront.EditorTools
 
         enum Body { Infantry, Tank, Truck }
 
-        [MenuItem("YellowFront/Build Skirmish Test Scene")]
-        public static void Build()
+        [MenuItem("YellowFront/Build All Battlefields")]
+        public static void Build() => Build(null);
+
+        /// <summary>Regenerates data and prefabs, then the scene of one map (or of every map when id is null).</summary>
+        public static void Build(string id)
         {
             System.IO.Directory.CreateDirectory(MatDir);
             System.IO.Directory.CreateDirectory(DataDir);
@@ -79,20 +83,39 @@ namespace YellowFront.EditorTools
             foreach (var hqData in new[] { sovHQ, gerHQ }) { hqData.supplyRange = 32f; hqData.supplyRate = 10f; EditorUtility.SetDirty(hqData); }
             foreach (var depot in new[] { sovDepot, gerDepot }) { depot.supplyRange = 30f; depot.supplyRate = 6f; depot.allowNearOwnedSector = true; EditorUtility.SetDirty(depot); }
 
+            IconBaker.Bake(new[] { rifleman, grenadier, t34, panzer, sovTruck, gerTruck },
+                           new[] { sovHQ, sovBarracks, sovMotor, sovDepot, gerHQ, gerBarracks, gerMotor, gerDepot });
+
+            // Opening a new scene unloads assets nothing references yet, which would null these variables.
+            var keep = new Object[]
+            {
+                matTeam0, matTeam1, unlitTeam0, unlitTeam1, unlitNeutral, rifleman, grenadier, t34, panzer, sovTruck, gerTruck,
+                sovHQ, sovBarracks, sovMotor, sovDepot, gerHQ, gerBarracks, gerMotor, gerDepot,
+            };
+            foreach (var o in keep) o.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+
+            Foliage.Build();
+            FxBuilder.Build();
+            foreach (var map in Maps)
+            {
+                if (id != null && map.id != id) continue;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
             // Kursk: sculpted terrain, props, navmesh
-            KurskMap.Build(groundLayer);
+            MapBuilder.Build(map, groundLayer);
 
             // Camera rig
             var mainCam = Camera.main;
             var rig = new GameObject("CameraRig");
             mainCam.transform.SetParent(rig.transform, false);
-            mainCam.transform.localPosition = new Vector3(0f, 36f, -25f);
-            mainCam.transform.localRotation = Quaternion.Euler(55f, 0f, 0f);
-            rig.AddComponent<RTSCamera>();
-            KurskMap.SetupLighting(mainCam);
-            rig.transform.position = new Vector3(0f, 0f, -52f);
+            mainCam.transform.localPosition = new Vector3(0f, 40f, -33.5f);
+            mainCam.transform.localRotation = Quaternion.Euler(50f, 0f, 0f);
+            mainCam.fieldOfView = 45f;
+            var rts = new SerializedObject(rig.AddComponent<RTSCamera>());
+            rts.FindProperty("pitch").floatValue = 50f;
+            rts.ApplyModifiedPropertiesWithoutUndo();
+            MapBuilder.SetupLighting(map, mainCam);
+            rig.transform.position = new Vector3(0f, 0f, -53f);
 
             // Match setup: context, economy, placement
             var ctxGo = new GameObject("GameContext");
@@ -136,6 +159,20 @@ namespace YellowFront.EditorTools
             aso.FindProperty("supplyDepot").objectReferenceValue = sovDepot;
             aso.ApplyModifiedPropertiesWithoutUndo();
 
+            // Commander abilities, weather and ambient sound
+            var abilities = new GameObject("Abilities").AddComponent<Abilities>();
+            var abso = new SerializedObject(abilities);
+            abso.FindProperty("cam").objectReferenceValue = mainCam;
+            abso.FindProperty("groundMask").intValue = 1 << groundLayer;
+            SetObjArray(abso.FindProperty("reinforcements"), grenadier, rifleman);
+            abso.ApplyModifiedPropertiesWithoutUndo();
+            new GameObject("Ambience").AddComponent<Ambience>();
+            if (map.weather != null)
+            {
+                var weather = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Resources/Fx/{map.weather}.prefab");
+                if (weather != null) PrefabUtility.InstantiatePrefab(weather, rig.transform);
+            }
+
             // Fog of war
             var fog = new GameObject("FogOfWar").AddComponent<FogOfWar>();
             var fso = new SerializedObject(fog);
@@ -149,27 +186,28 @@ namespace YellowFront.EditorTools
 
             // HQs
             var hqParent = new GameObject("Buildings").transform;
-            SpawnBuilding(gerHQ, 0, matTeam0, KurskMap.PlayerHq, hqParent);
-            SpawnBuilding(sovHQ, 1, matTeam1, KurskMap.EnemyHq, hqParent);
+            SpawnBuilding(gerHQ, 0, matTeam0, MapBuilder.PlayerHq, hqParent);
+            SpawnBuilding(sovHQ, 1, matTeam1, MapBuilder.EnemyHq, hqParent);
 
             // Sectors
             var secParent = new GameObject("Sectors").transform;
-            foreach (var s in KurskMap.Sectors) MakeSector(s.name, s.pos, s.radius, s.mp, s.mat, s.owner, secParent, unlitNeutral);
+            foreach (var s in map.sectors) MakeSector(s.name, s.pos, s.radius, s.mp, s.mat, s.owner, secParent, unlitNeutral);
 
             // Starting squads
             SpawnSquad("Germany", 0, matTeam0, new Vector3(0f, 0f, -52f), 1f, grenadier, 8, panzer, 2);
             SpawnSquad("USSR", 1, matTeam1, new Vector3(0f, 0f, 62f), -1f, rifleman, 8, t34, 2);
 
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(MenuScenePath, true),
-                new EditorBuildSettingsScene(ScenePath, true),
-            };
-            AssetDatabase.SaveAssets();
-            Debug.Log($"Skirmish test scene built: {ScenePath}");
-        }
+            EditorSceneManager.SaveScene(scene, ScenePath(map));
+            }
 
+            foreach (var o in keep) o.hideFlags &= ~HideFlags.DontUnloadUnusedAsset;
+
+            var list = new System.Collections.Generic.List<EditorBuildSettingsScene> { new(MenuScenePath, true) };
+            foreach (var map in Maps) list.Add(new EditorBuildSettingsScene(ScenePath(map), true));
+            EditorBuildSettings.scenes = list.ToArray();
+            AssetDatabase.SaveAssets();
+            Debug.Log("Battlefields built.");
+        }
 
         static void BuildMenuScene()
         {
@@ -253,13 +291,13 @@ namespace YellowFront.EditorTools
         }
 
         /// <summary>Instantiates the model under root, adds a box collider fitted to it, returns its height.</summary>
-        static float AttachModel(GameObject root, GameObject model, out Renderer[] renderers)
+        static float AttachModel(GameObject root, GameObject model, out Renderer[] renderers, float scale = 1f)
         {
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
             inst.name = "Model";
             inst.transform.localPosition = Vector3.zero;
             inst.transform.localRotation = Quaternion.identity;
-            inst.transform.localScale = Vector3.one;
+            inst.transform.localScale = Vector3.one * scale;
 
             renderers = inst.GetComponentsInChildren<Renderer>();
             if (renderers.Length == 0)
@@ -274,8 +312,8 @@ namespace YellowFront.EditorTools
                 Debug.LogWarning($"Model '{model.name}': bottom is at y={b.min.y:0.00}. Put the pivot at the ground, centred under the model.");
 
             var box = inst.AddComponent<BoxCollider>();
-            box.center = b.center;
-            box.size = b.size;
+            box.center = b.center / scale; // the collider is in the model's local space
+            box.size = b.size / scale;
             return b.max.y;
         }
 
@@ -288,7 +326,9 @@ namespace YellowFront.EditorTools
             var unitModel = FindModel("Units", id);
             if (unitModel != null)
             {
-                height = AttachModel(root, unitModel, out var modelRenderers);
+                // units are drawn larger than life (as in Generals) so they read from the RTS camera
+                float visualScale = bodyType == Body.Infantry ? 1.55f : 1.2f;
+                height = AttachModel(root, unitModel, out var modelRenderers, visualScale);
                 teamRenderers.AddRange(modelRenderers);
             }
             else if (bodyType == Body.Infantry)
@@ -357,15 +397,7 @@ namespace YellowFront.EditorTools
             if (unitModel == null)
                 foreach (var r in teamRenderers) r.sharedMaterial = GetMat("TeamColor_Placeholder", new Color(0.5f, 0.5f, 0.5f));
 
-            // Selection ring
-            var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ring.name = "SelectionRing";
-            Object.DestroyImmediate(ring.GetComponent<Collider>());
-            ring.transform.SetParent(root.transform, false);
-            ring.transform.localPosition = new Vector3(0f, 0.03f, 0f);
-            float d = data.radius * 2.6f;
-            ring.transform.localScale = new Vector3(d, 0.01f, d);
-            ring.GetComponent<MeshRenderer>().sharedMaterial = GetMat("SelectionRing", new Color(0.3f, 1f, 0.3f), unlit: true);
+            var ring = MakeSelectionRing(root.transform, data.radius * 1.35f, 0.14f);
 
             // Health bar (billboard)
             var bar = new GameObject("HealthBar");
@@ -518,14 +550,7 @@ namespace YellowFront.EditorTools
                 foreach (var r in buildingTeamRenderers) r.sharedMaterial = GetMat("TeamColor_Placeholder", new Color(0.5f, 0.5f, 0.5f));
             }
 
-            var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ring.name = "SelectionRing";
-            Object.DestroyImmediate(ring.GetComponent<Collider>());
-            ring.transform.SetParent(root.transform, false);
-            ring.transform.localPosition = new Vector3(0f, 0.03f, 0f);
-            float d = Mathf.Max(footprint.x, footprint.y) * 1.35f;
-            ring.transform.localScale = new Vector3(d, 0.01f, d);
-            ring.GetComponent<MeshRenderer>().sharedMaterial = GetMat("SelectionRing", new Color(0.3f, 1f, 0.3f), unlit: true);
+            var ring = MakeSelectionRing(root.transform, Mathf.Max(footprint.x, footprint.y) * 0.68f, 0.28f);
 
             var spawn = new GameObject("SpawnPoint").transform;
             spawn.SetParent(root.transform, false);
@@ -573,6 +598,40 @@ namespace YellowFront.EditorTools
             Object.DestroyImmediate(root);
             EditorUtility.SetDirty(data);
             return data;
+        }
+
+        /// <summary>A thin flat circle outline under a selected unit or building.</summary>
+        static GameObject MakeSelectionRing(Transform parent, float radius, float width)
+        {
+            System.IO.Directory.CreateDirectory("Assets/_Project/Meshes");
+            string path = $"Assets/_Project/Meshes/Ring_{Mathf.RoundToInt(radius * 100)}_{Mathf.RoundToInt(width * 100)}.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                const int seg = 64;
+                var v = new Vector3[seg * 2];
+                var t = new int[seg * 6];
+                for (int i = 0; i < seg; i++)
+                {
+                    float a = i * Mathf.PI * 2f / seg;
+                    var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                    v[i * 2] = dir * (radius - width); v[i * 2 + 1] = dir * radius;
+                    int n = (i + 1) % seg;
+                    new[] { i * 2, i * 2 + 1, n * 2 + 1, i * 2, n * 2 + 1, n * 2 }.CopyTo(t, i * 6);
+                }
+                mesh = new Mesh { vertices = v, triangles = t };
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            var go = new GameObject("SelectionRing", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = GetMat("SelectionRing", new Color(0.3f, 1f, 0.3f), unlit: true);
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
         }
 
         static GameObject MakeQuad(string name, Transform parent, Material mat)

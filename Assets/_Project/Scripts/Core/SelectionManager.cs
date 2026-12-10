@@ -44,7 +44,9 @@ namespace YellowFront.Core
             Vector2 pos = mouse.position.ReadValue();
 
             var placer = BuildPlacer.Instance;
-            if (placer != null && (placer.IsPlacing || placer.LastActionFrame == Time.frameCount))
+            var abilities = Abilities.Instance;
+            if ((placer != null && (placer.IsPlacing || placer.LastActionFrame == Time.frameCount)) ||
+                (abilities != null && (abilities.Targeting != null || abilities.LastActionFrame == Time.frameCount)))
             {
                 dragging = false;
                 return;
@@ -152,13 +154,18 @@ namespace YellowFront.Core
                 }
             }
 
-            // Otherwise: units move to the ground point (grid spread); buildings set their rally point
-            if (!Physics.Raycast(ray, out var hit, 1000f, groundMask)) return;
+            if (Physics.Raycast(ray, out var hit, 1000f, groundMask)) OrderTo(hit.point);
+        }
+
+        /// <summary>Units move to the point (grid spread); buildings set their rally point there.</summary>
+        public void OrderTo(Vector3 point)
+        {
+            selected.RemoveAll(s => s == null);
             var movers = new List<Selectable>();
             foreach (var s in selected)
             {
                 var b = s.GetComponent<Building>();
-                if (b != null) b.RallyPoint = hit.point;
+                if (b != null) b.RallyPoint = point;
                 else movers.Add(s);
             }
             int count = movers.Count;
@@ -167,8 +174,8 @@ namespace YellowFront.Core
             {
                 Vector3 offset = new((i % cols - (cols - 1) / 2f) * formationSpacing, 0f, (i / cols - (cols - 1) / 2f) * formationSpacing);
                 var combat = movers[i].GetComponent<UnitCombat>();
-                if (combat != null) combat.OrderMove(hit.point + offset);
-                else movers[i].GetComponent<UnitMover>()?.MoveTo(hit.point + offset);
+                if (combat != null) combat.OrderMove(point + offset);
+                else movers[i].GetComponent<UnitMover>()?.MoveTo(point + offset);
             }
         }
 

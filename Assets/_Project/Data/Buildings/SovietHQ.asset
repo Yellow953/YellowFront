@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags: 32
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Kremlin
   faction: 0
   prefab: {fileID: 3687129410197194937, guid: 755bc2fb4093d4c3a9dfd1c86af12937, type: 3}
+  icon: {fileID: 21300000, guid: 2a95afc7b1f3a43f4814d66d23044c86, type: 3}
   cost:
     manpower: 0
     materiel: 0

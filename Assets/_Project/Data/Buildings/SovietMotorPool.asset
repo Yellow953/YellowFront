@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags: 32
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Motor Pool
   faction: 0
   prefab: {fileID: 1898786706499844925, guid: e3f7a0a932b3047b7990d5cec8d08917, type: 3}
+  icon: {fileID: 21300000, guid: 527f70c5e8b4a4d5e8517296d5a1b285, type: 3}
   cost:
     manpower: 0
     materiel: 200

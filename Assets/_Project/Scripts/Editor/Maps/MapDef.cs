@@ -1,0 +1,39 @@
+using System;
+using UnityEngine;
+
+namespace YellowFront.EditorTools
+{
+    public struct SectorDef { public string name; public Vector3 pos; public float radius, mp, mat; public int owner; }
+
+    /// <summary>Everything that makes one battlefield different from another.</summary>
+    public sealed class MapDef
+    {
+        public string id, title, tagline;
+        public Vector2[][] roads;
+        public float roadWidth = 2.6f;      // half width of the paved / trodden strip
+        public bool tyreRuts = true;
+        public SectorDef[] sectors;
+        public Vector4[] fields = Array.Empty<Vector4>();   // x, z, width, depth
+        public Vector2[] craters = Array.Empty<Vector2>();
+        public float amplitude = 2.2f;
+        public float patchiness = 1f;       // how much bare earth breaks up the ground
+
+        // terrain texture names: ground, ground variation, road, field, scorched, mud
+        public string[] layers = { "Grass", "DryGrass", "Dirt", "Wheat", "Scorched", "Mud" };
+        public float[] tiles = { 9f, 9f, 6f, 7f, 6f, 5f };
+        public bool grass = true;
+        public Color grassHealthy = new(0.92f, 0.98f, 0.82f), grassDry = new(1f, 0.93f, 0.7f);
+
+        // light and grade
+        public Vector3 sunAngles = new(38f, 40f, 0f);
+        public Color sunColor = new(1f, 0.87f, 0.68f);
+        public float sunIntensity = 2.4f, shadowStrength = 0.8f;
+        public Color skyAmbient = new(0.60f, 0.66f, 0.80f), equatorAmbient = new(0.55f, 0.52f, 0.43f), groundAmbient = new(0.30f, 0.25f, 0.18f);
+        public Color fogColor = new(0.70f, 0.66f, 0.57f);
+        public float fogStart = 85f, fogEnd = 330f;
+        public float exposure = 0.3f, contrast = 18f, saturation = -12f, temperature = 8f;
+
+        public string weather;              // particle prefab drifting round the camera (Resources/Fx), or null
+        public Action<MapBuilder> populate;
+    }
+}

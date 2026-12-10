@@ -26,6 +26,23 @@ namespace YellowFront.Units
             GetComponent<Targetable>().Configure(data.armor, data.radius, false, data.sightRange);
         }
 
+        // ---------- veterancy ----------
+
+        public int Kills { get; private set; }
+        public int Rank { get; private set; }   // 0 green, 1 veteran, 2 elite
+        public float DamageBonus => 1f + 0.2f * Rank;
+        public float Toughness => 1f - 0.12f * Rank;   // multiplies incoming damage
+
+        public void AddKill()
+        {
+            Kills++;
+            int rank = Kills >= 6 ? 2 : Kills >= 2 ? 1 : 0;
+            if (rank == Rank) return;
+            Rank = rank;
+            RankPips.Show(this, rank);
+            Health.Heal(Health.Max * 0.35f);
+        }
+
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
 

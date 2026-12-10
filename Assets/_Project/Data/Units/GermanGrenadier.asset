@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags: 32
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Grenadier
   faction: 1
   prefab: {fileID: 5759052603001854331, guid: 8aeeed9bd0e154259a845680593efce0, type: 3}
+  icon: {fileID: 21300000, guid: d378067d8ecb741a7b9792a6aa31bbcd, type: 3}
   cost:
     manpower: 30
     materiel: 0

@@ -32,6 +32,8 @@ namespace YellowFront.UI
         class BuildButton { public UnityEngine.UI.Button Btn; public TMP_Text Label; public BuildingData Data; }
         class ProdButton { public UnityEngine.UI.Button Btn; public TMP_Text Label; public UnitData Unit; }
         readonly List<BuildButton> buildButtons = new();
+        class AbilityButton { public UnityEngine.UI.Button Btn; public TMP_Text Label; public AbilityKind Kind; }
+        readonly List<AbilityButton> abilityButtons = new();
         readonly List<ProdButton> prodButtons = new();
         readonly List<TMP_Text> queueLabels = new();
 
@@ -95,11 +97,24 @@ namespace YellowFront.UI
             foreach (var b in buildButtons)
                 b.Btn.interactable = eco.CanAfford(team, b.Data.cost);
 
+            var abilities = Abilities.Instance;
+            if (abilities != null)
+                foreach (var a in abilityButtons)
+                {
+                    var info = Abilities.All[(int)a.Kind];
+                    float wait = abilities.Remaining(team, a.Kind);
+                    a.Btn.interactable = abilities.Ready(team, a.Kind);
+                    string state = wait > 0f ? $"ready in {wait:0}s" : info.cost.ToString();
+                    a.Label.text = $"<b>{(int)a.Kind + 1}  {info.name}</b>\n<size=85%>{state}</size>";
+                }
+
             var placer = BuildPlacer.Instance;
             bool placing = placer != null && placer.IsPlacing;
             bool amove = selection.AttackMoveArmed;
-            hintText.gameObject.SetActive(placing || amove);
-            if (amove) hintText.text = "Attack-move: left-click destination   Right-click / Esc: cancel";
+            var targeting = abilities != null ? abilities.Targeting : null;
+            hintText.gameObject.SetActive(placing || amove || targeting != null);
+            if (targeting != null) hintText.text = $"{Abilities.All[(int)targeting.Value].name}: left-click the target   Right-click / Esc: cancel";
+            else if (amove) hintText.text = "Attack-move: left-click destination   Right-click / Esc: cancel";
             else if (placing)
             {
                 string r = placer.Reason;
@@ -187,9 +202,7 @@ namespace YellowFront.UI
             foreach (var unit in current.Data.produces)
             {
                 var u = unit;
-                var btn = NewButton(prodRow, u.displayName, out var label, 150f, 58f);
-                label.fontSize = 18;
-                label.text = $"<b>{u.displayName}</b>\n<size=75%>{u.cost}  {u.buildTime:0}s</size>";
+                var btn = IconButton(prodRow, u.displayName, u.icon, $"<b>{u.displayName}</b>\n<size=80%>{u.cost}</size>", 128f, 124f, out var label);
                 var b = current;
                 btn.onClick.AddListener(() => { if (b != null) b.Enqueue(u); });
                 prodButtons.Add(new ProdButton { Btn = btn, Label = label, Unit = u });
@@ -206,7 +219,7 @@ namespace YellowFront.UI
             {
                 int index = i;
                 var b = current;
-                var btn = NewButton(queueRow, "Q" + i, out var label, 130f, 34f);
+                var btn = NewButton(queueRow, "Q" + i, out var label, 130f, 28f);
                 label.fontSize = 15;
                 btn.onClick.AddListener(() => { if (b != null) b.CancelAt(index); }); // click to cancel + refund
                 queueLabels.Add(label);
@@ -214,6 +227,38 @@ namespace YellowFront.UI
         }
 
         // ---------- construction ----------
+
+        const float BarHeight = 256f;
+        static readonly Color Steel = new(0.11f, 0.12f, 0.11f, 0.97f);
+
+        static RectTransform Block(Transform parent, string name, Vector2 corner, Vector2 offset, Vector2 size, Color colour)
+        {
+            var rt = NewRect(name, parent);
+            rt.anchorMin = rt.anchorMax = rt.pivot = corner;
+            rt.anchoredPosition = offset;
+            rt.sizeDelta = size;
+            AddBg(rt, colour, true);
+            return rt;
+        }
+
+        /// <summary>A picture button: portrait on top, name and cost below.</summary>
+        static UnityEngine.UI.Button IconButton(Transform parent, string name, Sprite icon, string text, float width, float height, out TMP_Text label)
+        {
+            var btn = NewButton(parent, name, out label, width, height);
+            label.text = text;
+            label.fontSize = 14;
+            label.alignment = TextAlignmentOptions.Bottom;
+            label.margin = new Vector4(2, 0, 2, 5);
+            if (icon != null)
+            {
+                var pic = NewRect("Icon", btn.transform);
+                pic.anchorMin = Vector2.zero; pic.anchorMax = Vector2.one;
+                pic.offsetMin = new Vector2(5, 40); pic.offsetMax = new Vector2(-5, -5);
+                var img = pic.gameObject.AddComponent<UnityEngine.UI.Image>();
+                img.sprite = icon; img.preserveAspect = true; img.raycastTarget = false;
+            }
+            return btn;
+        }
 
         void BuildUI()
         {
@@ -245,42 +290,75 @@ namespace YellowFront.UI
             sectorText = TopText(top, "Sectors", 200);
             timeText = TopText(top, "Time", 160);
 
-            // Build menu (bottom-left)
-            var bm = NewRect("BuildMenu", root);
-            bm.anchorMin = bm.anchorMax = bm.pivot = Vector2.zero;
-            bm.anchoredPosition = new Vector2(20, 20);
-            bm.sizeDelta = new Vector2(280, 0);
-            AddBg(bm, Panel, true);
-            Vertical(bm, 8, 6);
-            Fit(bm);
-            var header = NewText(bm, "Header", "BUILD", 20, TextAlignmentOptions.Left, Accent);
-            AddLayout(header.rectTransform, 28f);
+            // Command bar across the bottom: radar | selection and production | construction
+            var bar = NewRect("CommandBar", root);
+            bar.anchorMin = Vector2.zero; bar.anchorMax = new Vector2(1, 0); bar.pivot = new Vector2(0.5f, 0);
+            bar.sizeDelta = new Vector2(0, BarHeight);
+            AddBg(bar, Steel, true);
+            var trim = NewRect("Trim", bar);
+            trim.anchorMin = new Vector2(0, 1); trim.anchorMax = Vector2.one; trim.pivot = new Vector2(0.5f, 1);
+            trim.sizeDelta = new Vector2(0, 3);
+            AddBg(trim, Accent * 0.8f, false);
+
+            var radarFrame = Block(bar, "RadarFrame", new Vector2(0, 0), new Vector2(12, 10), new Vector2(236, 236), Accent * 0.65f);
+            var radar = NewRect("Radar", radarFrame);
+            radar.anchorMin = Vector2.zero; radar.anchorMax = Vector2.one;
+            radar.offsetMin = new Vector2(3, 3); radar.offsetMax = new Vector2(-3, -3);
+            radar.gameObject.AddComponent<UnityEngine.UI.RawImage>();
+            radar.gameObject.AddComponent<Minimap>().Init(selection);
+
+            // Construction buttons (right)
+            var bm = Block(bar, "BuildMenu", new Vector2(1, 0), new Vector2(-12, 10), new Vector2(430, 236), Panel);
+            var header = NewText(bm, "Header", "CONSTRUCTION", 19, TextAlignmentOptions.Left, Accent);
+            header.rectTransform.anchorMin = new Vector2(0, 1); header.rectTransform.anchorMax = Vector2.one;
+            header.rectTransform.pivot = new Vector2(0.5f, 1);
+            header.rectTransform.offsetMin = new Vector2(14, -34); header.rectTransform.offsetMax = new Vector2(0, -6);
+            var grid = NewRect("Grid", bm);
+            grid.anchorMin = Vector2.zero; grid.anchorMax = Vector2.one;
+            grid.offsetMin = new Vector2(10, 10); grid.offsetMax = new Vector2(-10, -40);
+            var cells = grid.gameObject.AddComponent<UnityEngine.UI.GridLayoutGroup>();
+            cells.cellSize = new Vector2(132, 186);
+            cells.spacing = new Vector2(7, 7);
             var faction = GameContext.Instance.FactionOf(team);
             foreach (var d in buildMenu)
             {
                 if (d == null || d.isHQ || d.faction != faction) continue;
                 var data = d;
-                var btn = NewButton(bm, d.displayName, out var label, 0f, 54f);
-                label.fontSize = 18;
-                label.text = $"<b>{d.displayName}</b>\n<size=75%>{d.cost}  {d.buildTime:0}s</size>";
+                var btn = IconButton(grid, d.displayName, d.icon, $"<b>{d.displayName}</b>\n<size=85%>{d.cost}</size>", 132f, 186f, out var label);
                 btn.onClick.AddListener(() => BuildPlacer.Instance.Begin(data));
                 buildButtons.Add(new BuildButton { Btn = btn, Label = label, Data = d });
             }
 
-            // Selection panel (bottom-center)
-            selPanel = NewRect("SelectionPanel", root);
-            selPanel.anchorMin = selPanel.anchorMax = new Vector2(0.5f, 0); selPanel.pivot = new Vector2(0.5f, 0);
-            selPanel.anchoredPosition = new Vector2(0, 20);
-            selPanel.sizeDelta = new Vector2(700, 0);
+            // Commander abilities, stacked just above the construction panel
+            var ab = Block(root, "Abilities", new Vector2(1, 0), new Vector2(-12, BarHeight + 8), new Vector2(430, 74), Panel);
+            var row = NewRect("Row", ab);
+            row.anchorMin = Vector2.zero; row.anchorMax = Vector2.one;
+            row.offsetMin = new Vector2(8, 8); row.offsetMax = new Vector2(-8, -8);
+            var rowLayout = row.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            rowLayout.spacing = 7;
+            rowLayout.childControlWidth = true; rowLayout.childControlHeight = true;
+            rowLayout.childForceExpandWidth = true; rowLayout.childForceExpandHeight = true;
+            for (int i = 0; i < Abilities.All.Length; i++)
+            {
+                var kind = (AbilityKind)i;
+                var btn = NewButton(row, Abilities.All[i].name, out var label, 134f, 58f);
+                label.fontSize = 14;
+                btn.onClick.AddListener(() => Abilities.Instance.Begin(kind));
+                abilityButtons.Add(new AbilityButton { Btn = btn, Label = label, Kind = kind });
+            }
+
+            // Selection and production (middle)
+            selPanel = NewRect("SelectionPanel", bar);
+            selPanel.anchorMin = Vector2.zero; selPanel.anchorMax = new Vector2(1, 0); selPanel.pivot = new Vector2(0.5f, 0);
+            selPanel.offsetMin = new Vector2(262, 10); selPanel.offsetMax = new Vector2(-456, 246);
             AddBg(selPanel, Panel, true);
-            Vertical(selPanel, 10, 6);
-            Fit(selPanel);
+            Vertical(selPanel, 10, 5);
             titleText = NewText(selPanel, "Title", "", 22, TextAlignmentOptions.Left, Color.white);
-            AddLayout(titleText.rectTransform, 30f);
+            AddLayout(titleText.rectTransform, 28f);
             infoText = NewText(selPanel, "Info", "", 17, TextAlignmentOptions.Left, new Color(0.75f, 0.78f, 0.8f));
-            AddLayout(infoText.rectTransform, 24f);
-            prodRow = NewRow(selPanel, "ProductionRow", 58f);
-            queueRow = NewRow(selPanel, "QueueRow", 34f);
+            AddLayout(infoText.rectTransform, 22f);
+            prodRow = NewRow(selPanel, "ProductionRow", 124f);
+            queueRow = NewRow(selPanel, "QueueRow", 28f);
             selPanel.gameObject.SetActive(false);
 
             // Supply warning (under the top bar)
@@ -295,7 +373,7 @@ namespace YellowFront.UI
             hintText = NewText(root, "PlacementHint", "", 22, TextAlignmentOptions.Center, Color.white);
             hintText.rectTransform.anchorMin = hintText.rectTransform.anchorMax = new Vector2(0.5f, 0);
             hintText.rectTransform.pivot = new Vector2(0.5f, 0);
-            hintText.rectTransform.anchoredPosition = new Vector2(0, 230);
+            hintText.rectTransform.anchoredPosition = new Vector2(0, BarHeight + 96);
             hintText.rectTransform.sizeDelta = new Vector2(900, 36);
             hintText.gameObject.SetActive(false);
         }

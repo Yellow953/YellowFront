@@ -31,10 +31,13 @@ namespace YellowFront.Units
         public void TakeDamage(float amount, Unit attacker)
         {
             if (IsDead) return;
+            if (TryGetComponent<Unit>(out var self)) amount *= self.Toughness;
             Current = Mathf.Max(0f, Current - amount);
             if (Current > 0f) return;
             Sfx.Play(Max >= 300f ? SfxKind.ExplosionBig : SfxKind.ExplosionSmall, transform.position, 0.08f);
+            if (attacker != null) attacker.AddKill();
             Died?.Invoke(this, attacker);
+            Wreckage.Spawn(this);
             Destroy(gameObject);
         }
     }

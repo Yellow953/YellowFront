@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags: 32
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Rifleman
   faction: 0
   prefab: {fileID: 2669246532570850308, guid: d358e4ad874ef4a049a1bb3e46fea60d, type: 3}
+  icon: {fileID: 21300000, guid: 87013e12151ea4193a87c21c41ebe7b6, type: 3}
   cost:
     manpower: 30
     materiel: 0

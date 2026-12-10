@@ -11,9 +11,9 @@ from parts import gun, tracks  # noqa: E402
 reset()
 lib.AO_DISTANCE = 0.5
 lib.PAINT.update({
-    'paint': (0x585c5a, 'noise', None), 'dark': (0x1b1b1a, 'noise', None), 'metal': (0x4e4c47, 'noise', None),
+    'paint': (0xa38f5c, 'camo', ((0x5a6136, 0x75492f, 0xa38f5c), 0.85, False)), 'dark': (0x1b1b1a, 'noise', None), 'metal': (0x4e4c47, 'noise', None),
     'tyre': (0x1b1a18, 'noise', None), 'wood': (0x6a4b2a, 'slats', (0.12, 0.12)), 'glass': (0x2a3a40, 'noise', None),
-    'rust': (0x6a3f26, 'noise', None), 'lamp': (0xb0b09a, 'noise', None), 'skirt': (0x50544f, 'noise', None),
+    'rust': (0x6a3f26, 'noise', None), 'lamp': (0xb0b09a, 'noise', None), 'skirt': (0x978353, 'camo', ((0x565c34, 0x6f452d, 0x978353), 0.7, False)),
     'cable': (0x37342e, 'noise', None),
 })
 hull = Part('body')

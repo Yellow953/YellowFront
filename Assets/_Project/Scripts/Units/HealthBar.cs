@@ -27,7 +27,7 @@ namespace YellowFront.Units
             if (!show) return;
             if (camT != null) transform.rotation = camT.rotation;
             fill.localScale = new Vector3(width * f, fill.localScale.y, 1f);
-            fill.localPosition = new Vector3(-(1f - f) * width * 0.5f, 0f, -0.001f);
+            fill.localPosition = new Vector3(-(1f - f) * width * 0.5f, 0f, -0.05f);
         }
     }
 }

@@ -13,7 +13,8 @@ if [ "$G" = all ] || [ "$G" = units ]; then
   run Tools/Blender/models/infantry.py
 fi
 if [ "$G" = all ] || [ "$G" = buildings ]; then
-  for n in SovietHQ GermanHQ SovietBarracks GermanBarracks SovietMotorPool GermanMotorPool SovietDepot GermanDepot; do
+  run Tools/Blender/models/hq.py
+  for n in SovietBarracks GermanBarracks SovietMotorPool GermanMotorPool SovietDepot GermanDepot; do
     run Tools/Blender/models/buildings.py -- $n
   done
 fi

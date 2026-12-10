@@ -11,6 +11,7 @@ namespace YellowFront.Buildings
         public string displayName = "Building";
         public Faction faction;
         public GameObject prefab;
+        public Sprite icon;
         public Cost cost;
         public float maxHealth = 1000f;
         [Tooltip("Seconds to construct after placement (0 = ready immediately, e.g. the starting HQ)")]

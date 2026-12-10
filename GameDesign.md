@@ -34,13 +34,24 @@ Scripts/{Core,Units,Economy,AI,UI}, Data (ScriptableObjects), Prefabs, Models, M
 Blender models go in Assets/_Project/Models/{Units,Buildings}/<PrefabId>.fbx and replace the placeholder on the next scene build. One material named `TeamColor` is recoloured per team. Rules and ids: Assets/_Project/Models/README.md. All 14 units and buildings have detailed painted Blender models (Tools/Blender, ported from the generals project: baked AO/grime/panel textures, 2k to 17k triangles) of real WW2 equipment. Tanks have a separate turret node that aims on its own (UnitCombat), infantry legs swing while walking (WalkAnimator).
 
 ## Map and terrain
-Hand-placed symmetric terrain: two rock ridges per side, ruined buildings around the Crossroads and flank villages, four forests per side. Obstacles are not walkable (NavMesh) and block line of sight (MapGrid, 2 m cells). Fog vision uses ray fans that stop at blockers; units only acquire and fire at targets they have line of sight to (they move to get a shot); AI vision respects terrain; buildings cannot be placed on terrain. Known gaps: no height/elevation, no soft cover, no destructible terrain.
+Three battlefields, picked in the main menu. Each is a `MapDef` in Scripts/Editor/Maps, built into Scenes/Skirmish_<id>.unity by **YellowFront > Build All Battlefields**:
+- **Kursk (July 1943)**: steppe with wheat, woods, shelled village, windmill, wrecks.
+- **Moscow (December 1941)**: snow, falling flakes, tenements, ruins, St Basil's, snow forests.
+- **Berlin (April 1945)**: rubble, ash, shelled blocks, fires, Brandenburg Gate.
+
+The player is Germany (HQ: Reichstag), the AI is the Soviets (HQ: Kremlin). Obstacles are not walkable and block line of sight. Infantry beside sandbags, barricades or earth banks take half damage from rifle fire.
+
+## Veterancy and commander abilities
+Units earn a rank at 2 and 6 kills (more damage, less damage taken, a heal, gold chevrons). Keys 1-3 or the buttons above the construction panel: **Artillery** (110 materiel), **Recon** (35 materiel, reveals an area for 15 s), **Reserves** (110 manpower, 5 infantry at HQ). Each has a cooldown. The AI uses artillery and reserves too (not on Easy).
 
 ## Sound
-Placeholder effects are synthesised at runtime by Core/Sfx.cs (rifle, cannon, small/big explosions, UI click, build done, win/lose). Real clips override them: put Resources/Sfx/<SfxKind>.wav|ogg (e.g. Resources/Sfx/Rifle.wav). World sounds are 3D, pooled (24 voices) and rate-limited. No music, no ambience, no unit voice lines yet.
+Effects, wind and distant gunfire are synthesised at runtime (Core/Sfx.cs, Core/Ambience.cs). Real clips override effects: put Resources/Sfx/<SfxKind>.wav|ogg. No music or voice lines yet.
 
 ## AI difficulty
-Main menu button cycles Easy / Normal / Hard (saved in PlayerPrefs, read by AIPlayer.ApplyDifficulty). Easy: starts at 2:00, one of each building, -30% income, waves of 18 growing slowly. Normal: the original tuning, same economy as the player. Hard: starts at 0:25, thinks every 1 s, up to 3 Barracks, +20% income, waves of 8 growing by 4. Against a passive player the AI kills the HQ at roughly 6:45 / 5:35 / 4:20 game time (Easy / Normal / Hard). Untested against a human.
+Main menu cycles Easy / Normal / Hard (saved in PlayerPrefs, read by AIPlayer.ApplyDifficulty). Easy: slow start, -30% income, large waves that grow slowly, no abilities. Normal: +20% income. Hard: +60% income, early and fast-growing waves. A wave also goes out after a long lull even if it is not full. Balance is only tested AI against AI and against an idle player, never against a human.
+
+## Player build
+Builds/YellowFront.app (macOS). `-battlefield Kursk` skips the menu; add `-screenshot <path>` to save a picture and quit (smoke test).
 
 ## Prototype notes
 - Economy: Manpower + Materiel. Base trickle 0.5/0.25 per s, plus owned sectors. Start 300 MP / 200 MAT.

@@ -9,8 +9,14 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/MainMenu.unity
     guid: 8fb3c5ff779bc432ab6146bee646f17c
   - enabled: 1
-    path: Assets/_Project/Scenes/Skirmish.unity
-    guid: 2258f89d8b3f7436d99a051185fb9ab5
+    path: Assets/_Project/Scenes/Skirmish_Kursk.unity
+    guid: 6905583e1a5634336bac8eac87278b3d
+  - enabled: 1
+    path: Assets/_Project/Scenes/Skirmish_Moscow.unity
+    guid: d29b2bfc49f104989860cfe522330a93
+  - enabled: 1
+    path: Assets/_Project/Scenes/Skirmish_Berlin.unity
+    guid: 1eb0c45e8fd3640218c67615caf5e763
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

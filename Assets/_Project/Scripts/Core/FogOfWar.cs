@@ -20,14 +20,14 @@ namespace YellowFront.Core
         [SerializeField] Material fogMaterial;
         [SerializeField] float mapHalfExtent = 200f;
         [SerializeField] float cellSize = 2f;
-        [SerializeField, Range(0f, 1f)] float unexploredAlpha = 0.97f;
-        [SerializeField, Range(0f, 1f)] float exploredAlpha = 0.5f;
+        [SerializeField, Range(0f, 1f)] float unexploredAlpha = 0.74f;
+        [SerializeField, Range(0f, 1f)] float exploredAlpha = 0.32f;
         [SerializeField] float sectorVisionBonus = 6f;
         [SerializeField] float updateInterval = 0.1f;
 
         int n;
         bool[] visible, explored;
-        float[] alpha;
+        float[] alpha, blurA, blurB;
         Color32[] pixels;
         Texture2D tex;
         GameObject plane;
@@ -42,6 +42,8 @@ namespace YellowFront.Core
             visible = new bool[n * n];
             explored = new bool[n * n];
             alpha = new float[n * n];
+            blurA = new float[n * n];
+            blurB = new float[n * n];
             pixels = new Color32[n * n];
             for (int i = 0; i < alpha.Length; i++) alpha[i] = unexploredAlpha;
 
@@ -109,6 +111,11 @@ namespace YellowFront.Core
 
         // ---------- vision ----------
 
+        readonly System.Collections.Generic.List<(Vector3 pos, float radius, float until)> reveals = new();
+
+        /// <summary>Temporary sight, e.g. from a reconnaissance flight.</summary>
+        public void Reveal(Vector3 pos, float radius, float seconds) => reveals.Add((pos, radius, Time.time + seconds));
+
         void RecomputeVision()
         {
             System.Array.Clear(visible, 0, visible.Length);
@@ -117,6 +124,8 @@ namespace YellowFront.Core
                 if (t.Team == player) Stamp(t.transform.position, t.VisionRange);
             foreach (var s in Sector.All)
                 if (s.Owner == player) Stamp(s.transform.position, s.radius + sectorVisionBonus);
+            reveals.RemoveAll(r => r.until < Time.time);
+            foreach (var r in reveals) StampCircle(r.pos, r.radius);
         }
 
         void Stamp(Vector3 pos, float radius)
@@ -174,10 +183,24 @@ namespace YellowFront.Core
             {
                 float target = visible[i] ? 0f : (explored[i] ? exploredAlpha : unexploredAlpha);
                 alpha[i] = Mathf.MoveTowards(alpha[i], target, 0.35f);
-                pixels[i] = new Color32(0, 0, 0, (byte)(alpha[i] * 255f));
             }
+            // 5x5 box blur (two passes) so the vision edge is a soft haze rather than blocks
+            Blur(alpha, blurA, 1);
+            Blur(blurA, blurB, n);
+            for (int i = 0; i < alpha.Length; i++) pixels[i] = new Color32(14, 18, 24, (byte)(blurB[i] * 255f));
             tex.SetPixels32(pixels);
             tex.Apply(false);
+        }
+
+        void Blur(float[] src, float[] dst, int stride)
+        {
+            int last = src.Length - 1;
+            for (int i = 0; i < src.Length; i++)
+            {
+                float sum = 0f;
+                for (int k = -2; k <= 2; k++) sum += src[Mathf.Clamp(i + k * stride, 0, last)];
+                dst[i] = sum * 0.2f;
+            }
         }
 
         void ApplyToTargets()

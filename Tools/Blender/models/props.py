@@ -16,19 +16,19 @@ def setup(ao=0.6):
     lib.AO_DISTANCE = ao
     lib.PAINT.update({
         'bark': (0x4a3826, 'slats', (0.25, 0.25)), 'birchbark': (0xd9d4c6, 'noise', None),
-        'needle': (0x2b4a2a, 'camo', ((0x35592f, 0x203a22, 0x41603a), 2.4, False)),
-        'leaf': (0x4f7a2e, 'camo', ((0x6a9238, 0x3c5f25, 0x7da040), 3.2, False)),
-        'rock': (0x5f5c55, 'camo', ((0x6b685f, 0x4c4a44, 0x57554d), 1.6, False)),
-        'earth': (0x4d5830, 'camo', ((0x59653a, 0x443a29, 0x4a5a2e), 0.7, False)),
+        'needle': (0x33522c, 'camo', ((0x395a30, 0x2d4928, 0x3d5c33), 7.0, False)),
+        'leaf': (0x55732f, 'camo', ((0x5d7c33, 0x4a682a, 0x637f36), 8.0, False)),
+        'rock': (0x6a665d, 'camo', ((0x726e65, 0x5f5c54, 0x69655b), 4.0, False)),
+        'earth': (0x55582f, 'camo', ((0x5b5f33, 0x56492f, 0x4f5a2d), 3.5, False)),
         'grassy': (0x5b7a35, 'camo', ((0x6f8a3a, 0x4d6a2c, 0x7f9444), 1.1, False)),
-        'brick': (0x8c4b37, 'panel', (0.52, 0.15)), 'plaster': (0xbfb59c, 'noise', None),
+        'brick': (0x84584a, 'panel', (0.3, 0.1)), 'plaster': (0xaaa28d, 'noise', None),
         'soot': (0x2c2925, 'noise', None), 'rubble': (0x6c6258, 'camo', ((0x8c4b37, 0x7c7468, 0x4a443c), 2.5, False)),
         'log': (0x7a5632, 'slats', (0.2, 0.2)), 'thatch': (0x66583a, 'slats', (0.09, 0.09)),
         'timber': (0x4a3a28, 'noise', None), 'trim': (0xd2ccb8, 'noise', None), 'blue': (0x35607a, 'noise', None),
         'white': (0xe0dccd, 'panel', (1.0, 0.6)), 'copper': (0x4f7a62, 'slats', (0.12, 0.12)), 'gold': (0xc6a23c, 'noise', None),
         'hay': (0xb59b4f, 'slats', (0.06, 0.06)), 'steel': (0x4b4e51, 'noise', None), 'metal': (0x55524b, 'noise', None),
         'wood': (0x6e4e2c, 'noise', None), 'dark': (0x1d1d1c, 'noise', None), 'glass': (0x2c3c46, 'noise', None),
-        'concrete': (0x8a877e, 'noise', None), 'wire': (0x2a2927, 'noise', None), 'sand': (0x9a8b66, 'noise', None),
+        'concrete': (0x8a877e, 'noise', None), 'olive': (0x4f5434, 'noise', None), 'rust': (0x6e4630, 'noise', None), 'wire': (0x2a2927, 'noise', None), 'sand': (0x7a6c4c, 'noise', None),
     })
     return Part('body')
 
@@ -105,29 +105,58 @@ def boulder(name, seed, size):
     export([p], name, 'Props', texture=512)
 
 
-def broken_wall(p, x0, z0, x1, z1, h, seed, windows_n=3, base=1.0, mat='brick', thick=0.45):
-    """A wall run with window gaps and a ragged, broken top."""
+def broken_wall(p, x0, z0, x1, z1, h, seed, windows_n=3, base=1.0, mat='brick', thick=0.4):
+    """A continuous plastered wall with window holes, snapped off along a ragged line that shows bare brick."""
     r = random.Random(seed)
     ln = math.hypot(x1 - x0, z1 - z0)
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     yaw = math.degrees(math.atan2(x1 - x0, z1 - z0))
+    n = max(6, int(ln / 0.3))
+    step = ln / n
+    phase = r.uniform(0, 6)
+    sill, head = 1.1, 2.35
     with p.rot((cx, 0, cz), yaw=yaw):
-        p.box(mat, (thick, base, ln), (cx, 0, cz), bevel=0.0)
-        pier = ln / (windows_n * 2 + 1)
-        for i in range(windows_n * 2 + 1):
-            z = cz - ln / 2 + pier * (i + 0.5)
-            if i % 2 == 0:
-                hh = h * r.uniform(0.45, 1.0)
-                p.box(mat, (thick, hh, pier), (cx, 0, z), bevel=0.0)
-            elif r.random() < 0.55:
-                p.box(mat, (thick, 0.4, pier), (cx, base + 1.5 + r.uniform(0, 0.4), z), bevel=0.0)  # surviving lintel
+        columns = []  # (plaster/brick pieces) per slice; heights snap to courses so equal neighbours merge
+        for i in range(n):
+            u = (i + 0.5) / n
+            # one or two broad breaks plus small brick-sized jags
+            hh = h * (0.74 + 0.26 * math.sin(u * 5.0 + phase) + 0.12 * math.sin(u * 13.0 + phase * 2)) + r.uniform(-0.1, 0.1)
+            hh = round(max(0.7, min(h, hh)) / 0.2) * 0.2
+            line = max(0.4, hh - 0.2 * (2 + int(2.0 + 1.6 * math.sin(u * 9.0 + phase))))  # plaster ends below the broken edge
+            line = round(line / 0.2) * 0.2
+            w = (u * windows_n) % 1.0
+            is_window = 0.3 < w < 0.7
+            spans = [(0.0, hh)]
+            if is_window:
+                spans = [(0.0, min(sill, hh))] + ([(head, hh)] if hh > head + 0.2 else [])
+            pieces = []
+            for a, b in spans:
+                if a < line:
+                    pieces.append(('plaster', thick, a, min(b, line)))
+                if b > line:
+                    pieces.append((mat, thick * 0.9, max(a, line), b))
+            if is_window and hh > sill:
+                pieces.append(('timber', thick * 1.25, sill - 0.05, sill + 0.05))
+            columns.append(pieces)
+        done = set()
+        for i, pieces in enumerate(columns):
+            for piece in pieces:
+                if (i, piece) in done:
+                    continue
+                k = i
+                while k < n and piece in columns[k]:
+                    done.add((k, piece))
+                    k += 1
+                m, t, a, b = piece
+                p.box(m, (t, b - a, (k - i) * step), (cx, a, cz - ln / 2 + (i + k) / 2 * step), bevel=0.0)
+        p.box('soot', (thick * 1.1, 0.45, ln), (cx, 0, cz), bevel=0.0)  # plinth
 
 
 def rubble(p, cx, cz, rad, n, seed, hmax=0.7):
     r = random.Random(seed)
     for i in range(n):
         a, d = r.random() * math.tau, r.random() * rad
-        s = r.uniform(0.2, 0.7)
+        s = r.uniform(0.15, 0.55)
         with p.rot((cx + math.sin(a) * d, 0, cz + math.cos(a) * d), yaw=r.uniform(0, 180), roll=r.uniform(-25, 25), pitch=r.uniform(-20, 20)):
             p.box(r.choice(('rubble', 'brick', 'plaster', 'rubble')), (s, min(hmax, s * 0.7), s * r.uniform(0.6, 1.4)),
                   (cx + math.sin(a) * d, 0, cz + math.cos(a) * d), bevel=0.04)
@@ -146,7 +175,11 @@ def ruin_house(name, seed, w, d, h):
     for i in range(4):  # charred rafters and joists
         z = -hd + 0.8 + i * (d - 1.6) / 3
         p.tube('soot', [(-hw + 0.2, h * 0.7 + 0.5, z), (hw * 0.3, 0.6 + r.random(), z + r.uniform(-0.4, 0.4))], 0.09, seg=4)
-    rubble(p, 0, 0, min(hw, hd) * 0.95, 26, seed + 7)
+    rubble(p, 0, 0, min(hw, hd) * 0.95, 60, seed + 7, 0.35)
+    for k in range(3):  # slabs of fallen wall
+        x, z = r.uniform(-hw * 0.6, hw * 0.6), r.uniform(-hd * 0.6, hd * 0.6)
+        with p.rot((x, 0.2, z), yaw=r.uniform(0, 180), pitch=r.uniform(-18, 18), roll=r.uniform(-18, 18)):
+            p.box('plaster', (r.uniform(1.2, 2.2), 0.22, r.uniform(0.8, 1.4)), (x, 0.15, z), bevel=0.03)
     export([p], name, 'Props', texture=1024)
 
 
@@ -238,16 +271,16 @@ def church(name):
 def embankment(name, length=28.0, width=7.0, h=3.4):
     p = setup(0.9)
     secs = []
-    n = 9
+    n = 28
     for i in range(n + 1):
         t = i / n
         z = -length / 2 + length * t
         taper = math.sin(min(t, 1 - t) * math.pi / 2) ** 0.6 if 0 < t < 1 else 0.05
         taper = max(0.12, min(1.0, taper * 1.4))
         ring = []
-        for k in range(9):  # half-ellipse cross-section with a flat-ish crest
-            a = math.pi * k / 8
-            ring.append((math.cos(a) * width / 2 * (0.97 + 0.06 * math.sin(i * 1.7 + k)), math.sin(a) ** 0.8 * h * taper * (0.92 + 0.12 * math.sin(i * 2.3 + k * 0.7))))
+        for k in range(17):  # half-ellipse cross-section with a flat-ish crest
+            a = math.pi * k / 16
+            ring.append((math.cos(a) * width / 2 * (0.97 + 0.05 * math.sin(i * 0.7 + k * 0.8)), math.sin(a) ** 0.8 * h * taper * (0.93 + 0.08 * math.sin(i * 0.9 + k * 0.35) + 0.03 * math.sin(i * 2.3 + k * 1.7))))
         secs.append((z, ring))
     p.skin('earth', secs)
     export([p], name, 'Props', texture=1024)
@@ -360,7 +393,91 @@ def pine(name, seed, h):
     export([p], name, 'Props', texture=1024)
 
 
+def sandbags(name):
+    p = setup(0.5)
+    r = random.Random(4)
+
+    def bag(x, y, z, yaw):
+        with p.rot((x, y, z), yaw=yaw + r.uniform(-7, 7), roll=r.uniform(-4, 4)):
+            p.box('sand', (0.82, 0.24, 0.42), (x, y, z), bevel=0.09)
+
+    for row in range(4):  # a shallow arc, bricks overlapping
+        n = 8 - (row % 2)
+        for i in range(n):
+            u = (i + 0.5 * (row % 2)) / 7.5 - 0.5
+            bag(u * 5.6, row * 0.23, -((u * 2) ** 2) * 0.9 + 0.5, math.degrees(math.atan(u * 1.3)))
+    export([p], name, 'Props', texture=512)
+
+
+def plank_fence(name, length=6.0):
+    p = setup(0.4)
+    r = random.Random(8)
+    x = -length / 2
+    while x < length / 2:
+        w = r.uniform(0.18, 0.3)
+        if r.random() > 0.08:
+            h = r.uniform(1.35, 1.75)
+            with p.rot((x, 0, 0), roll=r.uniform(-4, 4)):
+                p.box('wood', (w * 0.86, h, 0.07), (x, 0, 0), bevel=0.015)
+        x += w
+    for y in (0.4, 1.15):
+        p.box('timber', (length, 0.12, 0.08), (0, y, -0.08), bevel=0.0)
+    for x in (-length / 2, 0, length / 2):
+        p.box('timber', (0.18, 1.6, 0.18), (x, 0, -0.1), bevel=0.02)
+    export([p], name, 'Props', texture=512)
+
+
+def crates(name):
+    p = setup(0.5)
+    r = random.Random(12)
+    for x, y, z, s in ((-0.6, 0, 0, 0.9), (0.45, 0, 0.1, 1.05), (-0.1, 0.9, 0.05, 0.75), (1.4, 0, -0.5, 0.7), (-1.5, 0, 0.45, 0.6)):
+        yaw = r.uniform(-25, 25)
+        with p.rot((x, y, z), yaw=yaw):
+            crate(p, x, y, z, s, s * 0.8, s * 0.9) if False else None
+            p.box('wood', (s, s * 0.8, s * 0.9), (x, y, z), bevel=0.03)
+            for dy in (0.06, s * 0.8 - 0.14):
+                p.box('timber', (s * 1.04, 0.09, s * 0.94), (x, y + dy, z), bevel=0.0)
+    for i in range(3):  # ammunition boxes
+        p.box('olive', (0.8, 0.3, 0.35), (0.2 + i * 0.12, i * 0.3, 1.05), bevel=0.03)
+    export([p], name, 'Props', texture=512)
+
+
+def barrels(name):
+    p = setup(0.5)
+    for x, z, mat in ((0, 0, 'rust'), (0.78, 0.15, 'olive'), (0.3, 0.7, 'olive'), (-0.72, 0.3, 'rust')):
+        p.lathe(mat, [(0, 0), (0, 0.33), (0.18, 0.36), (0.2, 0.39), (0.24, 0.36), (0.74, 0.36), (0.78, 0.39), (0.8, 0.36), (0.98, 0.33), (0.98, 0)],
+                (x, 0, z), seg=14, axis='y')
+    p.cyl('rust', 0.34, 1.0, (-0.1, 0.34, -0.8), axis='x', seg=14, bevel=0.04)
+    export([p], name, 'Props', texture=512)
+
+
+def logpile(name):
+    p = setup(0.6)
+    r = random.Random(5)
+    for row, n in enumerate((5, 4, 3)):
+        for i in range(n):
+            z = (i - (n - 1) / 2) * 0.46
+            p.cyl('log', r.uniform(0.2, 0.24), r.uniform(3.2, 3.8), (r.uniform(-0.2, 0.2), 0.22 + row * 0.38, z), axis='x', seg=9)
+    for x in (-1.4, 1.4):
+        for z in (-1.28, 1.28):
+            p.box('timber', (0.14, 1.1, 0.14), (x, 0, z), bevel=0.0)
+    export([p], name, 'Props', texture=512)
+
+
+def debris(name):
+    p = setup(0.5)
+    r = random.Random(31)
+    rubble(p, 0, 0, 2.4, 55, 41, 0.3)
+    for i in range(7):  # splintered beams and planks
+        x, z = r.uniform(-1.8, 1.8), r.uniform(-1.8, 1.8)
+        with p.rot((x, 0.15, z), yaw=r.uniform(0, 180), pitch=r.uniform(-14, 14)):
+            p.box(r.choice(('timber', 'wood', 'soot')), (0.16, 0.12, r.uniform(1.0, 2.4)), (x, 0.1, z), bevel=0.01)
+    export([p], name, 'Props', texture=512)
+
+
 BUILD = {
+    'Sandbags': lambda: sandbags('Sandbags'), 'PlankFence': lambda: plank_fence('PlankFence'), 'Crates': lambda: crates('Crates'),
+    'Barrels': lambda: barrels('Barrels'), 'LogPile': lambda: logpile('LogPile'), 'Debris': lambda: debris('Debris'),
     'PineA': lambda: pine('PineA', 1, 11.0), 'PineB': lambda: pine('PineB', 2, 9.0), 'PineC': lambda: pine('PineC', 3, 13.0),
     'BirchA': lambda: birch('BirchA', 1, 8.5), 'BirchB': lambda: birch('BirchB', 2, 10.0),
     'Boulder': lambda: boulder('Boulder', 4, 1.6), 'BoulderBig': lambda: boulder('BoulderBig', 9, 2.6),

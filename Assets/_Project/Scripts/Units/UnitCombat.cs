@@ -221,12 +221,25 @@ namespace YellowFront.Units
         {
             if (supply != null && !supply.TryUseAmmo()) return;
             nextAttack = Time.time + Data.attackInterval;
-            float dmg = Data.damage * DamageTable.Multiplier(Data.damageType, target.Armor);
+            float dmg = Data.damage * DamageTable.Multiplier(Data.damageType, target.Armor) * unit.DamageBonus;
+            if (Data.damageType == DamageType.SmallArms && target.Armor == ArmorType.Infantry && Cover.Protects(target.transform.position))
+                dmg *= Cover.DamageFactor;
             var tr = Turret;
-            Vector3 from = tr != null ? tr.position + tr.forward * 3.2f : transform.position + Vector3.up * 1f;
-            Vector3 to = target.transform.position + Vector3.up * 1f;
-            tracer.SetPosition(0, from);
-            tracer.SetPosition(1, to);
+            bool cannon = tr != null;
+            Vector3 from = cannon ? tr.position + tr.forward * 3.8f + Vector3.up * 0.3f
+                                  : transform.position + Vector3.up * 1.6f + transform.forward * 0.8f;
+            Vector3 to = target.transform.position + Vector3.up * 1f + Random.insideUnitSphere * (target.IsBuilding ? 2f : 0.5f);
+            var aim = to - from;
+            if (aim.sqrMagnitude > 0.01f)
+            {
+                Fx.Play(cannon ? "MuzzleCannon" : "MuzzleRifle", from, Quaternion.LookRotation(aim));
+                Fx.Play(cannon ? "HitCannon" : "HitRifle", to, Quaternion.Euler(-90f, 0f, 0f));
+            }
+            tracer.widthMultiplier = cannon ? 0.2f : 0.05f;
+            // a short streak somewhere along the flight path, not a beam joining shooter and target
+            float head = Random.Range(0.35f, 0.9f), length = Mathf.Min(0.5f, (cannon ? 7f : 3.5f) / Mathf.Max(1f, Vector3.Distance(from, to)));
+            tracer.SetPosition(0, Vector3.Lerp(from, to, Mathf.Max(0f, head - length)));
+            tracer.SetPosition(1, Vector3.Lerp(from, to, head));
             tracer.enabled = true;
             tracerOffTime = Time.time + tracerDuration;
             Sfx.Play(Data.damageType == DamageType.AntiTank ? SfxKind.Cannon : SfxKind.Rifle, transform.position, 0.04f);

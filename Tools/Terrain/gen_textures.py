@@ -63,8 +63,8 @@ def grass(name, dark, mid, light, dry, dryamt, seed):
     save(name, col, 0.5 * blades + 0.5 * fine)
 
 
-grass('Grass', 0x2b3a1a, 0x475a29, 0x66753a, 0x7d7640, 0.35, 10)
-grass('DryGrass', 0x4f532a, 0x76773c, 0x9a9654, 0xa08e52, 0.5, 20)
+grass('Grass', 0x3a4a22, 0x4e602c, 0x64743a, 0x6f7238, 0.2, 10)
+grass('DryGrass', 0x55602e, 0x6e7238, 0x888848, 0x8c8248, 0.25, 20)
 
 # bare earth with pebbles
 b = fbm(2.2, seed=30); s = fbm(0.8, seed=31)
@@ -90,4 +90,71 @@ save('Scorched', col, 0.5 * b + 0.5 * s)
 b = fbm(2.6, seed=60); s = fbm(1.0, seed=61)
 col = ramp(0.55 * b + 0.45 * s, [(0, hexc(0x1d1710)), (0.5, hexc(0x3b2e1f)), (1, hexc(0x5d4a33))])
 save('Mud', col, 0.7 * s + 0.3 * b)
+# grass tuft billboard (alpha cut-out)
+from PIL import ImageDraw
+tuft = Image.new('RGBA', (256, 256), (86, 104, 46, 0))
+d = ImageDraw.Draw(tuft)
+for i in range(46):
+    x0 = 128 + rng.uniform(-70, 70)
+    tip = (x0 + rng.uniform(-60, 60), 256 - rng.uniform(90, 250))
+    w = rng.uniform(5, 10)
+    k = rng.uniform(0.8, 1.25)
+    d.polygon([(x0 - w / 2, 256), (x0 + w / 2, 256), tip], fill=(int(96 * k), int(116 * k), int(50 * k), 255))
+tuft.save(f'{OUT}/GrassTuft.png')
+
+# ---------------------------------------------------------------- winter (Moscow)
+b = fbm(2.8, seed=70); s = fbm(1.1, seed=71)
+save('Snow', ramp(0.65 * b + 0.35 * s, [(0, hexc(0xaab4c2)), (0.5, hexc(0xc9d0d8)), (1, hexc(0xe6e9ee))]), 0.6 * b + 0.4 * s)
+b = fbm(2.4, seed=72); s = fbm(0.9, seed=73)
+save('SnowDirty', ramp(0.55 * b + 0.45 * s, [(0, hexc(0x6a645a)), (0.45, hexc(0x9c9a97)), (1, hexc(0xd6d9de))]), 0.5 * b + 0.5 * s)
+b = fbm(2.2, seed=74); s = fbm(0.7, seed=75)
+save('Slush', ramp(0.6 * b + 0.4 * s, [(0, hexc(0x2c2824)), (0.5, hexc(0x57524b)), (1, hexc(0x8f8e8c))]), 0.4 * b + 0.6 * s)
+
+
+# ---------------------------------------------------------------- city ground
+def setts(name, cell, gap, stops, seed, offset=True):
+    r = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:N, 0:N]
+    row = yy // cell
+    xs = (xx + (row % 2) * (cell // 2 if offset else 0)) % N
+    col = xs // cell
+    shade = r.random((N // cell + 1, N // cell + 1))[row, col]
+    u, v = (xs % cell) / cell - 0.5, (yy % cell) / cell - 0.5
+    stone = np.clip((0.5 - gap - np.maximum(np.abs(u), np.abs(v))) * 14, 0, 1)
+    grit = fbm(0.8, seed=seed + 1)
+    t = 0.2 + 0.5 * shade * stone + 0.3 * grit
+    rgb = ramp(t, stops) * (0.55 + 0.45 * stone)[..., None]
+    save(name, rgb, stone * (0.8 + 0.2 * shade) + 0.2 * grit)
+
+
+setts('Cobble', 64, 0.07, [(0, hexc(0x2a2825)), (0.5, hexc(0x58544d)), (1, hexc(0x8d867a))], 80)
+setts('Pavement', 256, 0.015, [(0, hexc(0x45433e)), (0.5, hexc(0x6c6961)), (1, hexc(0x928d82))], 82, offset=False)
+b = fbm(2.0, seed=90); s = fbm(0.35, seed=91)
+save('Asphalt', ramp(0.45 * b + 0.55 * s, [(0, hexc(0x1b1b1b)), (0.5, hexc(0x35342f)), (1, hexc(0x57544c))]), s)
+
+
+def rubble(name, stops, seed, count):
+    from PIL import ImageDraw
+    r = np.random.default_rng(seed)
+    base = ramp(fbm(2.0, seed=seed), stops)
+    img = Image.fromarray((base * 255).astype(np.uint8))
+    height = Image.new('L', (N, N), 60)
+    d, h = ImageDraw.Draw(img), ImageDraw.Draw(height)
+    colours = [(138, 84, 62), (122, 114, 100), (92, 86, 78), (160, 150, 132), (70, 64, 58)]
+    for i in range(count):
+        x, y, size = r.uniform(0, N), r.uniform(0, N), r.uniform(5, 24)
+        ang = r.uniform(0, 6.28)
+        pts = [(x + np.cos(ang + k * 6.28 / 4 + r.uniform(-.5, .5)) * size * r.uniform(.5, 1.2),
+                y + np.sin(ang + k * 6.28 / 4 + r.uniform(-.5, .5)) * size * r.uniform(.4, 1.0)) for k in range(4)]
+        c = colours[r.integers(len(colours))]
+        k = r.uniform(0.7, 1.15)
+        d.polygon([(px + 4, py + 4) for px, py in pts], fill=(30, 26, 22))
+        d.polygon(pts, fill=tuple(int(v * k) for v in c))
+        h.polygon(pts, fill=int(150 + 90 * r.random()))
+    save(name, np.asarray(img) / 255.0, np.asarray(height) / 255.0)
+
+
+rubble('Rubble', [(0, hexc(0x2f2a25)), (0.5, hexc(0x4d463d)), (1, hexc(0x6f665a))], 95, 2600)
+rubble('Dust', [(0, hexc(0x4a4036)), (0.5, hexc(0x6a5d4e)), (1, hexc(0x8b7c68))], 96, 500)
+
 print('textures written to', os.path.abspath(OUT))

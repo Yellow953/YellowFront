@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags: 32
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -15,6 +15,7 @@ MonoBehaviour:
   displayName: Supply Depot
   faction: 1
   prefab: {fileID: 8649707993214947882, guid: 83b64b4481a944ba3ac40a2fab0f3fbf, type: 3}
+  icon: {fileID: 21300000, guid: bf8243272607b4d4b98b0719ab5f6e86, type: 3}
   cost:
     manpower: 0
     materiel: 60

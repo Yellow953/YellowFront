@@ -106,9 +106,27 @@ namespace YellowFront.Core
             foreach (var s in Selectable.All)
             {
                 if (s.TeamId != playerTeam || s.GetComponent<Building>() != null) continue;
-                Vector3 sp = cam.WorldToScreenPoint(s.transform.position);
-                if (sp.z > 0 && rect.Contains(sp)) Select(s);
+                if (rect.Overlaps(ScreenRect(s))) Select(s);
             }
+        }
+
+        /// <summary>The part of the screen a unit's body covers, so dragging over any of a tank picks it up.</summary>
+        Rect ScreenRect(Selectable s)
+        {
+            Vector3 centre = s.transform.position, half = Vector3.zero;
+            var body = s.GetComponentInChildren<Collider>();
+            if (body != null) { centre = body.bounds.center; half = body.bounds.extents * 0.7f; } // bounds are loose around a turned hull
+
+            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = centre + Vector3.Scale(half, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1));
+                Vector3 sp = cam.WorldToScreenPoint(corner);
+                if (sp.z <= 0f) return default; // behind the camera
+                min = Vector2.Min(min, sp);
+                max = Vector2.Max(max, sp);
+            }
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
         void Select(Selectable s)
@@ -131,9 +149,10 @@ namespace YellowFront.Core
             var movers = selected.FindAll(s => s.GetComponent<UnitCombat>() != null);
             int count = movers.Count;
             int cols = Mathf.CeilToInt(Mathf.Sqrt(count));
+            float spacing = Spacing(movers);
             for (int i = 0; i < count; i++)
             {
-                Vector3 offset = new((i % cols - (cols - 1) / 2f) * formationSpacing, 0f, (i / cols - (cols - 1) / 2f) * formationSpacing);
+                Vector3 offset = new((i % cols - (cols - 1) / 2f) * spacing, 0f, (i / cols - (cols - 1) / 2f) * spacing);
                 movers[i].GetComponent<UnitCombat>().OrderAttackMove(hit.point + offset);
             }
         }
@@ -170,13 +189,23 @@ namespace YellowFront.Core
             }
             int count = movers.Count;
             int cols = Mathf.CeilToInt(Mathf.Sqrt(count));
+            float spacing = Spacing(movers);
             for (int i = 0; i < count; i++)
             {
-                Vector3 offset = new((i % cols - (cols - 1) / 2f) * formationSpacing, 0f, (i / cols - (cols - 1) / 2f) * formationSpacing);
+                Vector3 offset = new((i % cols - (cols - 1) / 2f) * spacing, 0f, (i / cols - (cols - 1) / 2f) * spacing);
                 var combat = movers[i].GetComponent<UnitCombat>();
                 if (combat != null) combat.OrderMove(point + offset);
                 else movers[i].GetComponent<UnitMover>()?.MoveTo(point + offset);
             }
+        }
+
+        /// <summary>Grid spacing wide enough for the largest unit in the group.</summary>
+        float Spacing(List<Selectable> movers)
+        {
+            float spacing = formationSpacing;
+            foreach (var s in movers)
+                if (s.TryGetComponent<Unit>(out var u)) spacing = Mathf.Max(spacing, u.Radius * 2f + 0.8f);
+            return spacing;
         }
 
         void OnGUI()

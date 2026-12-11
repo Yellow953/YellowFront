@@ -37,7 +37,7 @@ namespace YellowFront.EditorTools
             groundAmbient = new Color(0.36f, 0.38f, 0.42f),
             fogColor = new Color(0.68f, 0.72f, 0.78f),
             fogStart = 70f, fogEnd = 260f,
-            exposure = -0.05f, contrast = 20f, saturation = -18f, temperature = -8f,
+            exposure = 0.25f, contrast = 8f, saturation = -18f, temperature = -8f,
             populate = Populate,
         };
 

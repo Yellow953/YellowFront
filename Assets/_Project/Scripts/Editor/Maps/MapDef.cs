@@ -31,7 +31,7 @@ namespace YellowFront.EditorTools
         public Color skyAmbient = new(0.60f, 0.66f, 0.80f), equatorAmbient = new(0.55f, 0.52f, 0.43f), groundAmbient = new(0.30f, 0.25f, 0.18f);
         public Color fogColor = new(0.70f, 0.66f, 0.57f);
         public float fogStart = 85f, fogEnd = 330f;
-        public float exposure = 0.3f, contrast = 18f, saturation = -12f, temperature = 8f;
+        public float exposure = 0.3f, contrast = 8f, saturation = -12f, temperature = 8f;
 
         public string weather;              // particle prefab drifting round the camera (Resources/Fx), or null
         public Action<MapBuilder> populate;

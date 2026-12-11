@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace YellowFront.Core
 {
-    /// <summary>Top-down RTS camera: WASD / screen-edge pan, scroll zoom, Q/E rotate, middle-mouse drag rotate.</summary>
+    /// <summary>Top-down RTS camera: WASD / arrow keys / screen-edge pan, scroll zoom, Q/E rotate, middle-mouse drag rotate.</summary>
     public class RTSCamera : MonoBehaviour
     {
         [Header("Pan")]
@@ -41,10 +41,10 @@ namespace YellowFront.Core
 
             // Pan
             Vector2 move = Vector2.zero;
-            if (kb.wKey.isPressed) move.y += 1;
-            if (kb.sKey.isPressed) move.y -= 1;
-            if (kb.dKey.isPressed) move.x += 1;
-            if (kb.aKey.isPressed) move.x -= 1;
+            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) move.y += 1;
+            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) move.y -= 1;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) move.x += 1;
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) move.x -= 1;
             if (edgePan && Application.isFocused)
             {
                 Vector2 p = mouse.position.ReadValue();

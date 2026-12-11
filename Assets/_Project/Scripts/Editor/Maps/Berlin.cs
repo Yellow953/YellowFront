@@ -38,7 +38,7 @@ namespace YellowFront.EditorTools
             groundAmbient = new Color(0.30f, 0.24f, 0.19f),
             fogColor = new Color(0.50f, 0.42f, 0.35f),
             fogStart = 60f, fogEnd = 240f,
-            exposure = 0.55f, contrast = 20f, saturation = -18f, temperature = 14f,
+            exposure = 0.55f, contrast = 8f, saturation = -18f, temperature = 14f,
             populate = Populate,
         };
 
@@ -88,8 +88,8 @@ namespace YellowFront.EditorTools
             m.BaseCamp(MapBuilder.EnemyHq, -1f);
 
             foreach (var c in m.Def.craters) m.Put("Debris", c.x + m.R(-2f, 2f), c.y + m.R(-2f, 2f), m.R(0f, 360f), m.R(0.6f, 1.1f));
-            m.Scatter(new[] { "Debris" }, 220, 3, 3f, 0.2f, 0.6f);
-            m.Scatter(new[] { "Boulder" }, 200, 5, 2f, 0.08f, 0.24f);
+            m.Scatter(new[] { "Debris" }, 90, 3, 3f, 0.2f, 0.6f);
+            m.Scatter(new[] { "Boulder" }, 50, 5, 2f, 0.08f, 0.24f);
             m.Scatter(Shrubs, 50, 3, 2f, 0.4f, 0.8f);
             m.Scatter(Trees, 30, 2, 4f, 0.6f, 0.9f);
             m.Border(Trees, 700);

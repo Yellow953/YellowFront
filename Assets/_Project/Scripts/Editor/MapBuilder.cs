@@ -105,7 +105,7 @@ namespace YellowFront.EditorTools
             layer.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{name}_n.png");
             if (layer.diffuseTexture == null) Debug.LogWarning($"Terrain texture '{name}' missing: run Tools/Terrain/gen_textures.py");
             layer.tileSize = new Vector2(tile, tile);
-            layer.smoothness = 0.03f; layer.metallic = 0f; layer.normalScale = 0.9f;
+            layer.smoothness = 0.03f; layer.metallic = 0f; layer.normalScale = 0.35f;
             EditorUtility.SetDirty(layer);
             return layer;
         }
@@ -152,9 +152,9 @@ namespace YellowFront.EditorTools
 
                     float road = DistToRoad(x, z);
                     float wob = Mathf.PerlinNoise(x * 0.3f, z * 0.3f) * 1.4f;
-                    Blend(w, 2, 1f - Smooth(Def.roadWidth + wob - 0.4f, Def.roadWidth + wob + 2.2f, road));
+                    Blend(w, 2, 1f - Smooth(Def.roadWidth + wob - 1.2f, Def.roadWidth + wob + 5f, road));
                     if (Def.tyreRuts && road < Def.roadWidth + 1f)
-                        Blend(w, 5, (1f - Smooth(0.25f, 0.7f, Mathf.Abs(road - 1.25f))) * (0.45f + 0.4f * Mathf.PerlinNoise(x * 0.09f, z * 0.09f)));
+                        Blend(w, 5, (1f - Smooth(0.25f, 0.7f, Mathf.Abs(road - 1.25f))) * (0.2f + 0.2f * Mathf.PerlinNoise(x * 0.09f, z * 0.09f)));
 
                     float yard = Mathf.Min(Dist(x, z, PlayerHq), Dist(x, z, EnemyHq));
                     Blend(w, 2, (1f - Smooth(16f, 30f, yard + 8f * (Mathf.PerlinNoise(x * 0.12f, z * 0.12f) - 0.5f))) * (0.65f + 0.35f * Mathf.PerlinNoise(x * 0.2f, z * 0.2f)));
@@ -201,7 +201,7 @@ namespace YellowFront.EditorTools
                 new DetailPrototype
                 {
                     prototypeTexture = tex, usePrototypeMesh = false, renderMode = DetailRenderMode.GrassBillboard,
-                    minWidth = 0.55f, maxWidth = 1.05f, minHeight = 0.3f, maxHeight = 0.65f, noiseSpread = 0.4f,
+                    minWidth = 0.5f, maxWidth = 0.9f, minHeight = 0.2f, maxHeight = 0.45f, noiseSpread = 0.4f,
                     healthyColor = Def.grassHealthy, dryColor = Def.grassDry,
                 },
             };
@@ -214,7 +214,7 @@ namespace YellowFront.EditorTools
                     float grassy = a[v, u, 0] + a[v, u, 1];
                     float x = -Size / 2 + i * Size / res, z = -Size / 2 + j * Size / res;
                     float clump = Smooth(0.4f, 0.7f, Mathf.PerlinNoise(x * 0.09f + 5f, z * 0.09f + 9f));
-                    if (grassy > 0.75f && R() < 0.12f + 0.7f * clump) map[j, i] = 1;
+                    if (grassy > 0.75f && R() < 0.03f + 0.35f * clump) map[j, i] = 1;
                 }
             td.SetDetailLayer(0, 0, 0, map);
         }

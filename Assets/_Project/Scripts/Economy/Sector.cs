@@ -40,7 +40,7 @@ namespace YellowFront.Economy
             ring = gameObject.AddComponent<LineRenderer>();
             ring.loop = true;
             ring.useWorldSpace = false;
-            ring.widthMultiplier = 0.5f;
+            ring.widthMultiplier = 0.18f;
             ring.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             const int n = 64;
             ring.positionCount = n;

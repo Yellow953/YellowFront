@@ -92,7 +92,7 @@ namespace YellowFront.UI
             quit.onClick.AddListener(Quit);
 
             var help = NewText(shade, "Controls",
-                "WASD / screen edge: pan    Scroll: zoom    Q / E: rotate\n" +
+                "WASD / arrows / screen edge: pan    Scroll: zoom    Q / E: rotate\n" +
                 "Left-click / drag: select    Right-click: move, attack, rally\n" +
                 "A + left-click: attack-move    Esc or P: pause\n" +
                 "1 artillery    2 reconnaissance    3 reserves",

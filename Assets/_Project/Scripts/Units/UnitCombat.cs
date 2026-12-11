@@ -8,6 +8,7 @@ namespace YellowFront.Units
     /// Orders, auto-targeting, chasing and firing.
     /// Move: ignore enemies until arrival. Attack: chase one target. AttackMove: walk to a point, engaging anything met on the way.
     /// With no order the unit engages the nearest enemy inside its sight range (units are preferred over buildings).
+    /// A unit under fire goes after its attacker, even one beyond its sight, and so do idle comrades next to it.
     /// </summary>
     [RequireComponent(typeof(Unit), typeof(UnitMover))]
     public class UnitCombat : MonoBehaviour
@@ -16,6 +17,8 @@ namespace YellowFront.Units
 
         // Attack-move points are often building centres (inside a carved hole), so search wider for walkable ground.
         const float AttackMoveSampleRadius = 30f;
+        const float ProvokedTime = 5f;   // how long a unit keeps after an attacker it cannot see
+        const float AlertRadius = 12f;   // comrades this close to a victim react too
 
         [SerializeField] Material tracerMaterial;
         [SerializeField] float tracerDuration = 0.08f;
@@ -29,6 +32,7 @@ namespace YellowFront.Units
         Vector3 attackMoveDest;
         bool engaged; // AttackMove only: currently fighting something on the way
         float nextAttack, nextScan, nextRepath, tracerOffTime;
+        float provokedUntil, stalled;
 
         UnitSupply supply;
 
@@ -52,12 +56,52 @@ namespace YellowFront.Units
             tracer.sharedMaterial = tracerMaterial;
             tracer.enabled = false;
             nextScan = Time.time + Random.value * 0.25f;
+            GetComponent<Health>().Damaged += OnDamaged;
+        }
+
+        void OnDamaged(Unit attacker)
+        {
+            if (attacker == null || attacker.Team == unit.Team) return;
+            foreach (var u in Unit.All)
+                if (u.Team == unit.Team && (u.transform.position - transform.position).sqrMagnitude <= AlertRadius * AlertRadius
+                    && u.TryGetComponent<UnitCombat>(out var combat))
+                    combat.Retaliate(attacker);
+        }
+
+        /// <summary>Turns on an attacker. A player's move or attack order is left alone.</summary>
+        void Retaliate(Unit attacker)
+        {
+            if (!Data.CanAttack || order == Order.Move || order == Order.Attack) return;
+            if (supply != null && !supply.HasAmmo) return;
+            if (!attacker.TryGetComponent<Targetable>(out var enemy)) return;
+            // already trading fire with another unit: finish that fight first
+            if (TargetValid(target) && target != enemy && !target.IsBuilding
+                && EdgeDistance(target) <= Data.attackRange && HasLineOfSight(target)) return;
+            if (target != enemy) nextRepath = 0f;
+            target = enemy;
+            provokedUntil = Time.time + ProvokedTime;
+            if (order == Order.AttackMove) engaged = true;
+        }
+
+        /// <summary>
+        /// Arrived, or as close as it will get: in a group, units block each other short of their
+        /// destinations, and would otherwise keep "moving" (and ignoring enemies) for ever.
+        /// </summary>
+        bool MoveFinished()
+        {
+            if (mover.HasArrived) return true;
+            bool stuckNearEnd = !agent.pathPending && agent.remainingDistance < 8f && agent.velocity.sqrMagnitude < 0.5f;
+            stalled = stuckNearEnd ? stalled + Time.deltaTime : 0f;
+            if (stalled < 1f) return false;
+            mover.Stop();
+            return true;
         }
 
         /// <param name="sampleRadius">Raise this when the point may be a building centre (inside a carved NavMesh hole).</param>
         public void OrderMove(Vector3 point, float sampleRadius = 5f)
         {
             order = Order.Move;
+            stalled = 0f;
             target = null;
             engaged = false;
             mover.MoveTo(point, sampleRadius);
@@ -87,7 +131,7 @@ namespace YellowFront.Units
 
             if (order == Order.Move)
             {
-                if (!mover.HasArrived) return;
+                if (!MoveFinished()) return;
                 order = Order.None;
             }
 
@@ -109,7 +153,7 @@ namespace YellowFront.Units
                     if (target != null && order == Order.AttackMove) engaged = true;
                 }
             }
-            else if (order != Order.Attack && EdgeDistance(target) > Data.sightRange * 1.2f)
+            else if (order != Order.Attack && Time.time >= provokedUntil && EdgeDistance(target) > Data.sightRange * 1.2f)
             {
                 target = null; // wandered out of sight; give up
                 if (order == Order.AttackMove && engaged) ResumeAttackMove();
@@ -197,6 +241,10 @@ namespace YellowFront.Units
             tr.rotation = Quaternion.Euler(0f, next, 0f);
         }
 
+        public float LastShotTime { get; private set; } = -100f;
+        /// <summary>How long a soldier keeps the weapon shouldered after a shot: until a little after the next one is due.</summary>
+        public float AimHold => Data.attackInterval + 0.8f;
+
         Transform turret;
         bool turretSearched;
         const float TurretSpeed = 100f;     // degrees per second
@@ -221,6 +269,7 @@ namespace YellowFront.Units
         {
             if (supply != null && !supply.TryUseAmmo()) return;
             nextAttack = Time.time + Data.attackInterval;
+            LastShotTime = Time.time;
             float dmg = Data.damage * DamageTable.Multiplier(Data.damageType, target.Armor) * unit.DamageBonus;
             if (Data.damageType == DamageType.SmallArms && target.Armor == ArmorType.Infantry && Cover.Protects(target.transform.position))
                 dmg *= Cover.DamageFactor;

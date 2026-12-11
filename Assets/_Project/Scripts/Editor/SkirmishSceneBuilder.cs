@@ -52,11 +52,11 @@ namespace YellowFront.EditorTools
             var rifleman = MakeUnit("SovietRifleman", "Rifleman", Faction.USSR, Body.Infantry,
                 hp: 60, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 6, interval: 1.0f, range: 18, speed: 5, sight: 28, cost: new Cost(30, 0), buildTime: 4f, ammo: 40, ammoCost: 6);
             var t34 = MakeUnit("SovietT34", "T-34", Faction.USSR, Body.Tank,
-                hp: 400, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 45, interval: 3.0f, range: 30, speed: 7, sight: 38, cost: new Cost(60, 120), buildTime: 12f, ammo: 14, ammoCost: 20, fuel: 800, fuelCost: 20);
+                hp: 400, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 45, interval: 3.0f, range: 30, speed: 7, sight: 38, cost: new Cost(60, 120), buildTime: 12f, fuel: 800, fuelCost: 20);
             var grenadier = MakeUnit("GermanGrenadier", "Grenadier", Faction.Germany, Body.Infantry,
                 hp: 65, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 7, interval: 1.1f, range: 18, speed: 5, sight: 28, cost: new Cost(30, 0), buildTime: 4f, ammo: 40, ammoCost: 6);
             var panzer = MakeUnit("GermanPanzerIV", "Panzer IV", Faction.Germany, Body.Tank,
-                hp: 450, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 50, interval: 3.2f, range: 32, speed: 6.5f, sight: 38, cost: new Cost(60, 130), buildTime: 12.5f, ammo: 14, ammoCost: 20, fuel: 750, fuelCost: 20);
+                hp: 450, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 50, interval: 3.2f, range: 32, speed: 6.5f, sight: 38, cost: new Cost(60, 130), buildTime: 12.5f, fuel: 750, fuelCost: 20);
 
             var sovTruck = MakeUnit("SovietTruck", "Supply Truck", Faction.USSR, Body.Truck,
                 hp: 120, armor: ArmorType.LightArmor, radius: 1.2f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 8, sight: 25,
@@ -394,10 +394,26 @@ namespace YellowFront.EditorTools
             }
 
             root.AddComponent<WalkAnimator>();
+            if (bodyType == Body.Infantry && unitModel != null)
+            {
+                root.AddComponent<SoldierPose>();
+                // only the rifle carried at rest shows in the prefab (and its portrait); SoldierPose switches at run time
+                foreach (var t in root.GetComponentsInChildren<Transform>())
+                    if (t.name is "bodyAim" or "bodyB" or "bodyBAim") t.gameObject.SetActive(false);
+            }
             if (unitModel == null)
                 foreach (var r in teamRenderers) r.sharedMaterial = GetMat("TeamColor_Placeholder", new Color(0.5f, 0.5f, 0.5f));
 
-            var ring = MakeSelectionRing(root.transform, data.radius * 1.35f, 0.14f);
+            GameObject ring;
+            var hullBox = bodyType != Body.Infantry && unitModel != null ? root.GetComponentInChildren<BoxCollider>() : null;
+            if (hullBox != null)
+            {
+                // an oval around the whole vehicle: a circle sized by the movement radius hides under it
+                var b = hullBox.bounds;
+                ring = MakeSelectionRing(root.transform, b.extents.x * 1.35f, 0.18f, b.extents.z);
+                ring.transform.localPosition += new Vector3(0f, 0f, b.center.z);
+            }
+            else ring = MakeSelectionRing(root.transform, data.radius * 1.35f, 0.14f);
 
             // Health bar (billboard)
             var bar = new GameObject("HealthBar");
@@ -601,10 +617,12 @@ namespace YellowFront.EditorTools
         }
 
         /// <summary>A thin flat circle outline under a selected unit or building.</summary>
-        static GameObject MakeSelectionRing(Transform parent, float radius, float width)
+        /// <param name="length">Half-length front to back, for an oval ring; 0 makes a circle.</param>
+        static GameObject MakeSelectionRing(Transform parent, float radius, float width, float length = 0f)
         {
+            if (length <= 0f) length = radius;
             System.IO.Directory.CreateDirectory("Assets/_Project/Meshes");
-            string path = $"Assets/_Project/Meshes/Ring_{Mathf.RoundToInt(radius * 100)}_{Mathf.RoundToInt(width * 100)}.asset";
+            string path = $"Assets/_Project/Meshes/Ring_{Mathf.RoundToInt(radius * 100)}x{Mathf.RoundToInt(length * 100)}_{Mathf.RoundToInt(width * 100)}.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (mesh == null)
             {
@@ -615,7 +633,8 @@ namespace YellowFront.EditorTools
                 {
                     float a = i * Mathf.PI * 2f / seg;
                     var dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-                    v[i * 2] = dir * (radius - width); v[i * 2 + 1] = dir * radius;
+                    v[i * 2] = new Vector3(dir.x * (radius - width), 0f, dir.z * (length - width));
+                    v[i * 2 + 1] = new Vector3(dir.x * radius, 0f, dir.z * length);
                     int n = (i + 1) % seg;
                     new[] { i * 2, i * 2 + 1, n * 2 + 1, i * 2, n * 2 + 1, n * 2 }.CopyTo(t, i * 6);
                 }

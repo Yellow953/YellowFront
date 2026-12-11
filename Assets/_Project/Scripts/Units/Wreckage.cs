@@ -9,6 +9,25 @@ namespace YellowFront.Units
     {
         static MaterialPropertyBlock burnt;
 
+        /// <summary>Weapon down across the chest (a shouldered rifle would point at the sky) and limbs sprawled.</summary>
+        static void Slump(Transform corpse)
+        {
+            var parts = corpse.GetComponentsInChildren<Transform>(true);
+            foreach (var t in parts)
+            {
+                if (t.name.EndsWith("Aim") && t.gameObject.activeSelf)
+                {
+                    t.gameObject.SetActive(false);
+                    var carried = t.name[..^3];   // bodyAim -> body, bodyBAim -> bodyB
+                    foreach (var o in parts) if (o.name == carried) o.gameObject.SetActive(true);
+                }
+                else if (t.name is "legL" or "legR")
+                    t.localRotation = Quaternion.Euler(Random.Range(-25f, 10f), 0f, (t.name == "legL" ? -1f : 1f) * Random.Range(4f, 18f));
+                else if (t.name is "kneeL" or "kneeR")
+                    t.localRotation = Quaternion.Euler(Random.Range(0f, 40f), 0f, 0f);
+            }
+        }
+
         public static void Spawn(Health victim)
         {
             var pos = victim.transform.position;
@@ -38,6 +57,7 @@ namespace YellowFront.Units
 
             if (infantry)
             {
+                Slump(hulk.transform);
                 hulk.transform.rotation = Quaternion.Euler(-88f, Random.Range(0f, 360f), 0f);
                 hulk.transform.position = pos + Vector3.up * 0.25f;
                 Object.Destroy(hulk, 20f);

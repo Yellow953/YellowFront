@@ -140,8 +140,8 @@ namespace YellowFront.EditorTools
             foreach (var c in m.Def.craters)
                 if (m.R() < 0.6f && m.DistToRoad(c.x, c.y) > 3f)
                     m.Put("Debris", c.x + m.R(-2f, 2f), c.y + m.R(-2f, 2f), m.R(0f, 360f), m.R(0.4f, 0.8f));
-            m.Scatter(Shrubs, 420, 5, 2.6f, 0.45f, 1.05f);
-            m.Scatter(new[] { "Boulder" }, 260, 5, 2.5f, 0.1f, 0.32f);
+            m.Scatter(Shrubs, 220, 5, 2.6f, 0.45f, 1.05f);
+            m.Scatter(new[] { "Boulder" }, 60, 5, 2.5f, 0.1f, 0.32f);
             m.Scatter(new[] { "Boulder", "BoulderBig" }, 30, 2, 3f, 0.6f, 1.1f);
             m.Scatter(Leafy, 40, 2, 4f, 0.65f, 0.95f);
 

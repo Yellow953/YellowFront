@@ -27,7 +27,7 @@ Transform:
   m_GameObject: {fileID: 521229272412656855}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.12, z: 0}
+  m_LocalPosition: {x: 0, y: 0.12, z: 0.1360383}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 521229272412656855}
-  m_Mesh: {fileID: 4300000, guid: 0ac61bf3c323e469693e9817382e5d0d, type: 2}
+  m_Mesh: {fileID: 4300000, guid: 3a24b4f0fab8d4595b4f525cbeff95dd, type: 2}
 --- !u!23 &1760080378735783126
 MeshRenderer:
   m_ObjectHideFlags: 0

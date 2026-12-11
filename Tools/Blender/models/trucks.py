@@ -20,6 +20,7 @@ def build(c):
     k = STYLE[c]
     german = c == 'german'
     lib.AO_DISTANCE = 0.45
+    lib.MUD = 1.15
     lib.PAINT.update({
         'paint': (k['paint'], 'noise', None), 'canvas': (k['canvas'], 'noise', None), 'dark': (0x1c1c1b, 'noise', None),
         'metal': (0x56534c, 'noise', None), 'tyre': (0x1b1a19, 'noise', None), 'glass': (0x2a3a40, 'noise', None),

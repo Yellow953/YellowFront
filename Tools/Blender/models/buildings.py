@@ -3,6 +3,7 @@
 Run: blender -b --python Tools/Blender/models/buildings.py [-- SovietHQ GermanDepot ...]   (no names = all eight)"""
 import math
 import os
+import random
 import sys
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
@@ -159,248 +160,352 @@ def german_hq():
     export([p], 'GermanHQ', 'Buildings', texture=2048)
 
 
-# ======================================================================================= BARRACKS
+# ======================================================================================= FIELD CAMPS
+# Barracks, motor pools and depots are front-line camps: trodden earth, canvas, timber, sandbags and camouflage nets.
+
+def camp_setup(soviet):
+    p = setup(soviet)
+    lib.PAINT.update({
+        'mud': (0x5a4c38, 'camo', ((0x63543d, 0x4d4231, 0x68603f), 0.9, False)),
+        'canvas': (0x7d7249 if soviet else 0x6d6c56, 'camo', ((0x877c52 if soviet else 0x76755f, 0x6f6541 if soviet else 0x62624e, 0x7d7249 if soviet else 0x6d6c56), 1.4, False)),
+        'planks': (0x6a5439, 'slats', (0.17, 0.17)), 'tarpaper': (0x3b3a35, 'panel', (1.1, 0.8)),
+        'scrim1': (0x4c5730, 'noise', None), 'scrim2': (0x66663a, 'noise', None), 'scrim3': (0x58462e, 'noise', None),
+        'sand': (0x8f825f, 'noise', None), 'ammo': (0x4d5236, 'slats', (0.09, 0.09)), 'crate': (0x7a6440, 'slats', (0.1, 0.1)),
+    })
+    return p
+
+
+def earth(p, w, d, seed):
+    """A ragged patch of churned ground the camp stands on."""
+    r = random.Random(seed)
+    n = 22
+    low, high = [], []
+    for i in range(n):
+        a = i * math.tau / n
+        c, s_ = math.cos(a), math.sin(a)
+        k = min(w / 2 / max(abs(c), 1e-3), d / 2 / max(abs(s_), 1e-3)) * r.uniform(0.9, 1.02)
+        low.append((c * k, s_ * k))
+        high.append((c * k * 0.86, s_ * k * 0.86))
+    p.loft('mud', low, 0.0, high, 0.09, bevel=0.0)
+
+
+def tent(p, x, z, w, d, h, yaw=0, mat='canvas', wall=0.55, mark=False):
+    """Ridge tent with low side walls, a sagging ridge, an open door flap at the front and guy ropes."""
+    with p.rot((x, 0, z), yaw=yaw):
+        hw = w / 2
+        sections = []
+        for i in range(5):
+            t = i / 4
+            sag = 0.12 * math.sin(math.pi * t) if 0 < i < 4 else 0.0
+            zz = z - d / 2 + d * t
+            sections.append((zz, [(x - hw, 0.05), (x - hw * 0.94, wall), (x, h - sag), (x + hw * 0.94, wall), (x + hw, 0.05)]))
+        p.skin(mat, sections)
+        front = z + d / 2 + 0.01
+        p.skin('dark', [(front, [(x - w * 0.17, 0.05), (x, h * 0.78), (x + w * 0.17, 0.05)]),
+                        (front + 0.02, [(x - w * 0.17, 0.05), (x, h * 0.78), (x + w * 0.17, 0.05)])])
+        p.hexa(mat, [(x + w * 0.17, 0.05, front), (x + w * 0.34, 0.05, front + 0.35), (x + 0.04, h * 0.78, front + 0.04), (x, h * 0.8, front)],
+               [(x + w * 0.19, 0.05, front), (x + w * 0.36, 0.05, front + 0.35), (x + 0.06, h * 0.78, front + 0.04), (x + 0.02, h * 0.8, front)])
+        p.tube('wood', [(x, h - 0.02, z - d / 2 - 0.12), (x, h - 0.02, z + d / 2 + 0.12)], 0.05, seg=5)
+        for zz in (z - d / 2, z, z + d / 2):
+            for s_ in (-1, 1):
+                p.tube('dark', [(x + s_ * hw * 0.94, wall, zz), (x + s_ * (hw + 0.55), 0.06, zz)], 0.012, seg=3)
+                p.box('wood', (0.07, 0.16, 0.07), (x + s_ * (hw + 0.55), 0.0, zz), bevel=0.0)
+        if mark:
+            slope = math.degrees(math.atan2(h - wall, hw * 0.94))
+            at = (x - hw * 0.47, (h + wall) / 2 + 0.03, z)
+            with p.rot(at, roll=-slope):
+                p.box('accent', (0.65, 0.04, 0.9), (at[0], at[1], at[2]), bevel=0.0)
+
+
+def hut(p, x, z, w, d, h, yaw=0, wall='planks', roof='tarpaper', rise=1.2):
+    with p.rot((x, 0, z), yaw=yaw):
+        p.box(wall, (w, h, d), (x, 0.08, z), bevel=0.03)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                p.box('wood', (0.2, h + 0.1, 0.2), (x + sx * w / 2, 0.08, z + sz * d / 2), bevel=0.02)
+        windows(p, '+z', x - w * 0.18, h * 0.55, z + d / 2, 2, w * 0.2, 0.6, 0.6)
+        windows(p, '+z', x + w * 0.33, h * 0.55, z + d / 2, 1, 1.0, 0.6, 0.6)
+        windows(p, '+x', x + w / 2, h * 0.55, z, 2, d * 0.4, 0.6, 0.6)
+        door(p, x + w * 0.14, z + d / 2, 0.9, 1.8, y=0.08, canopy=False)
+        gable_roof(p, x, h + 0.08, z, w, d, rise, mat=roof, along='x', over=0.4)
+        for i in range(int(w / 1.1)):  # battens holding the tar paper down
+            bx = x - w / 2 + 0.55 + i * 1.1
+            for sz in (-1, 1):
+                p.tube('wood', [(bx, h + 0.15, z + sz * (d / 2 + 0.35)), (bx, h + rise + 0.2, z)], 0.035, seg=3)
+
+
+def camo_net(p, x, z, w, d, h, seed, posts=True):
+    """A drooping net on poles, hung with scraps of dyed cloth."""
+    r = random.Random(seed)
+
+    def droop(u, v):
+        return h - 0.45 * math.sin(math.pi * u) * math.sin(math.pi * v) - 0.9 * max(0.0, abs(u - 0.5) * 2 - 0.82) * 2
+
+    for i in range(7):
+        for j in range(2):
+            t = i / 6
+            if j == 0:
+                p.tube('dark', [(x - w / 2 + w * t, droop(t, k / 6), z - d / 2 + d * k / 6) for k in range(7)], 0.012, seg=3)
+            else:
+                p.tube('dark', [(x - w / 2 + w * k / 6, droop(k / 6, t), z - d / 2 + d * t) for k in range(7)], 0.012, seg=3)
+    for _ in range(int(w * d * 8)):
+        u, v = r.random(), r.random()
+        cx, cy, cz = x - w / 2 + w * u, droop(u, v) + r.uniform(-0.02, 0.07), z - d / 2 + d * v
+        a, ra, rb = r.uniform(0, math.pi), r.uniform(0.2, 0.38), r.uniform(0.12, 0.26)
+        ca, sa = math.cos(a), math.sin(a)
+        pts = [(cx + ca * ra, cy, cz + sa * ra), (cx - sa * rb, cy + r.uniform(-0.05, 0.05), cz + ca * rb),
+               (cx - ca * ra, cy, cz - sa * ra), (cx + sa * rb, cy + r.uniform(-0.05, 0.05), cz - ca * rb)]
+        mat = r.choice(('scrim1', 'scrim1', 'scrim2', 'scrim3'))
+        p.hexa(mat, pts, [(px, py + 0.025, pz) for px, py, pz in pts])
+    if posts:
+        for sx in (-1, 0, 1):
+            for sz in (-1, 1):
+                p.tube('wood', [(x + sx * w * 0.46, 0.05, z + sz * d * 0.46), (x + sx * w * 0.46, h, z + sz * d * 0.46)], 0.07, seg=6)
+
+
+def tower(p, x, z, h=4.2):
+    """Wooden look-out with a railed platform and a plank roof."""
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            p.tube('wood', [(x + sx * 1.0, 0.05, z + sz * 1.0), (x + sx * 0.7, h, z + sz * 0.7)], 0.09, seg=6)
+            p.tube('wood', [(x + sx * 0.75, h, z + sz * 0.75), (x + sx * 0.75, h + 1.7, z + sz * 0.75)], 0.06, seg=5)
+        p.tube('wood', [(x + sx * 0.95, 0.4, z - 0.95), (x + sx * 0.8, h - 0.4, z + 0.8)], 0.05, seg=4)
+        p.tube('wood', [(x - 0.95, 0.4, z + sx * 0.95), (x + 0.8, h - 0.4, z + sx * 0.8)], 0.05, seg=4)
+    p.box('planks', (1.8, 0.14, 1.8), (x, h, z), bevel=0.0)
+    for s_ in (-1, 1):
+        p.box('planks', (1.8, 0.55, 0.07), (x, h + 0.14, z + s_ * 0.86), bevel=0.0)
+        p.box('planks', (0.07, 0.55, 1.8), (x + s_ * 0.86, h + 0.14, z), bevel=0.0)
+    hip_roof(p, x, h + 1.7, z, 1.9, 1.9, 0.6, top=0.15, mat='planks', over=0.15)
+
+
+def ammo_stack(p, x, z, nx, nz, rows, yaw=0, mat='ammo'):
+    with p.rot((x, 0, z), yaw=yaw):
+        for r_ in range(rows):
+            for i in range(nx - (r_ if nx > 2 else 0)):
+                for j in range(nz):
+                    cx = x + (i - (nx - 1 - (r_ if nx > 2 else 0)) / 2) * 0.86
+                    cz = z + (j - (nz - 1) / 2) * 0.46
+                    p.box(mat, (0.8, 0.3, 0.4), (cx, 0.09 + r_ * 0.31, cz), bevel=0.025)
+                    p.box('dark', (0.06, 0.32, 0.42), (cx - 0.28, 0.085 + r_ * 0.31, cz), bevel=0.0)
+                    p.box('dark', (0.06, 0.32, 0.42), (cx + 0.28, 0.085 + r_ * 0.31, cz), bevel=0.0)
+
+
+def jerrycans(p, x, z, n, rows=1, yaw=0):
+    with p.rot((x, 0, z), yaw=yaw):
+        for j in range(rows):
+            for i in range(n):
+                cx, cz = x + (i - (n - 1) / 2) * 0.24, z + j * 0.4
+                p.box('paint', (0.19, 0.46, 0.34), (cx, 0.09, cz), bevel=0.045)
+                p.box('dark', (0.06, 0.07, 0.2), (cx, 0.55, cz), bevel=0.0)
+
+
+def tarp_pile(p, x, z, rx, rz, h, seed, mat='canvas'):
+    r = random.Random(seed)
+    n = 12
+    rings = []
+    for k, (y, s_) in enumerate(((0.07, 1.0), (h * 0.55, 0.86), (h * 0.9, 0.55), (h, 0.15))):
+        rings.append([(x + math.cos(i * math.tau / n) * rx * s_ * r.uniform(0.85, 1.12), y,
+                       z + math.sin(i * math.tau / n) * rz * s_ * r.uniform(0.85, 1.12)) for i in range(n)])
+    for a, b in zip(rings, rings[1:]):
+        p.loft(mat, [(px, pz) for px, _, pz in a], a[0][1], [(px, pz) for px, _, pz in b], b[0][1], bevel=0.0)
+    for s_ in (-0.4, 0.4):  # lashing ropes
+        p.tube('dark', [(x + s_ * rx, 0.1, z - rz), (x + s_ * rx, h * 0.96, z), (x + s_ * rx, 0.1, z + rz)], 0.02, seg=4)
+
+
+def woodpile(p, x, z, n=5, length=1.5, yaw=0):
+    with p.rot((x, 0, z), yaw=yaw):
+        for k in range(3):
+            for j in range(n - k):
+                p.cyl('wood', 0.13, length, (x, 0.2 + k * 0.23, z + (j - (n - k - 1) / 2) * 0.28), axis='x', seg=7)
+
+
+def flag_pole(p, x, z, h):
+    flag(p, x, z, h, 1.5, 0.9)
+    for k in range(7):  # stones round the foot
+        a = k * math.tau / 7
+        p.box('sand', (0.22, 0.14, 0.22), (x + math.cos(a) * 0.3, 0.07, z + math.sin(a) * 0.3), bevel=0.05)
+
+
+def wire_posts(p, runs):
+    """Barbed wire on wooden stakes."""
+    for (x0, z0), (x1, z1) in runs:
+        ln = math.dist((x0, z0), (x1, z1))
+        n = max(1, round(ln / 1.7))
+        for i in range(n + 1):
+            x, z = x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n
+            p.tube('wood', [(x, 0.0, z), (x + 0.04, 1.0, z - 0.03)], 0.055, seg=5)
+        for i in range(n):
+            ax, az = x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n
+            bx, bz = x0 + (x1 - x0) * (i + 1) / n, z0 + (z1 - z0) * (i + 1) / n
+            for y in (0.45, 0.85):
+                p.tube('metal', [(ax, y, az), ((ax + bx) / 2, y - 0.09, (az + bz) / 2), (bx, y, bz)], 0.013, seg=3)
+            p.tube('metal', [(ax, 0.85, az), (bx, 0.4, bz)], 0.01, seg=3)
+
+
+# ---------------------------------------------------------------- barracks (10 x 10)
 
 def soviet_barracks():
-    p = setup(True)
-    pad(p, 9.8, 9.8)
-    cz = -0.8
-    walls(p, 0, cz, 8.6, 4.8, 3.0, 'log', y=0.3, plinth=False, cornice=False)
-    p.box('stone', (8.8, 0.3, 5.0), (0, 0.0, cz), bevel=0.0)  # foundation
-    for sx in (-1, 1):  # projecting log ends at the corners
-        for sz in (-1, 1):
-            for k in range(7):
-                p.box('log', (0.55, 0.3, 0.55), (sx * 4.3, 0.45 + k * 0.42, cz + sz * 2.4), bevel=0.02)
-    windows(p, '+z', 0, 1.7, cz + 2.4, 4, 2.0, 0.8, 1.0)
-    windows(p, '-z', 0, 1.7, cz - 2.4, 4, 2.0, 0.8, 1.0)
-    windows(p, '+x', 4.3, 1.7, cz, 2, 2.0, 0.8, 1.0)
-    for x in (-3.0, -1.0, 1.0, 3.0):  # carved shutters
-        for s in (-1, 1):
-            p.box('paint', (0.28, 1.0, 0.05), (x + s * 0.64, 1.65, cz + 2.45), bevel=0.0)
-    gable_roof(p, 0, 3.3, cz, 8.6, 4.8, 1.9, mat='tin', along='x', over=0.55)
-    p.box('accent', (9.8, 0.16, 0.5), (0, 5.2, cz), bevel=0.0)  # painted ridge cap
-    p.box('brick', (0.8, 2.6, 0.8), (-2.6, 4.2, cz - 0.6), bevel=0.0)  # stove chimney
-    p.box('trim', (1.0, 0.1, 1.0), (-2.6, 6.45, cz - 0.6), bevel=0.0)
-    door(p, 0.0, cz + 2.4, 1.1, 2.1, y=0.45, canopy=False)
-    p.box('plank', (2.8, 0.15, 1.6), (0, 0.3, cz + 3.3), bevel=0.0)  # porch deck
-    p.box('plank', (2.8, 0.12, 1.8), (0, 3.0, cz + 3.3), bevel=0.0)  # porch roof
-    for s in (-1, 1):
-        p.cyl('log', 0.09, 2.7, (s * 1.3, 1.5, cz + 4.05), seg=8)
-    flag(p, 3.6, 3.6, 6.2, 1.8, 1.0)
-    sandbag_nest(p, -3.5, 3.6)
-    for k in range(3):  # woodpile
-        for j in range(3 - k):
-            p.cyl('wood', 0.14, 1.4, (3.1 + j * 0.3 + k * 0.15, 0.4 + k * 0.26, cz - 3.4), axis='x', seg=7)
-    p.box('plank', (1.6, 0.6, 0.4), (-3.2, 0.0, cz - 3.5), bevel=0.0)  # bench
-    fence(p, 9.4, 9.4, front=False, h=1.1, y=0.1)
-    lamp_post(p, 2.6, 4.4, 2.6, y=0.1)
-    export([p], 'SovietBarracks', 'Buildings', texture=1536)
+    p = camp_setup(True)
+    earth(p, 10.0, 10.0, 3)
+    # log blockhouse dug in, with an earth-covered roof
+    hut(p, -0.4, -2.2, 6.6, 3.6, 2.2, wall='log', roof='planks', rise=1.1)
+    for sx in (-1, 1):
+        for k in range(5):
+            p.cyl('log', 0.17, 0.55, (-0.4 + sx * 3.4, 0.3 + k * 0.42, -0.45), axis='z', seg=7)
+    p.box('brick', (0.55, 1.5, 0.55), (-2.4, 2.7, -2.6), bevel=0.02)  # stove pipe
+    p.box('accent', (1.1, 0.06, 0.75), (1.4, 3.05, -1.55), bevel=0.0)
+    tent(p, 3.0, 2.0, 2.7, 3.6, 2.2, yaw=-6, mark=True)
+    sandbag_nest(p, -3.4, 3.2, yaw=-20)
+    woodpile(p, -3.9, 0.4, 5, 1.2)
+    ammo_stack(p, 0.2, 1.0, 2, 2, 2, yaw=12)
+    for dx, dz in ((-0.9, 2.6), (0.1, 3.0)):
+        drum(p, dx, dz, y=0.09, mat='rust', r=0.28, h=0.8)
+    flag_pole(p, -0.6, 4.2, 5.6)
+    wire_posts(p, [((-4.8, -4.8), (4.8, -4.8)), ((-4.8, -4.8), (-4.8, 1.8)), ((4.8, -4.8), (4.8, -0.8))])
+    export([p], 'SovietBarracks', 'Buildings', texture=2048)
 
 
 def german_barracks():
-    p = setup(False)
-    pad(p, 9.8, 9.8)
-    cz = -0.8
-    walls(p, 0, cz, 8.8, 5.0, 3.3, 'brick', y=0.1, plinth=True, cornice=True)
-    windows(p, '+z', 0, 1.6, cz + 2.5, 4, 2.0, 0.9, 1.2)
-    windows(p, '-z', 0, 1.6, cz - 2.5, 4, 2.0, 0.9, 1.2)
-    windows(p, '+x', 4.4, 1.6, cz, 2, 2.0, 0.9, 1.2)
-    windows(p, '-x', -4.4, 1.6, cz, 2, 2.0, 0.9, 1.2)
-    gable_roof(p, 0, 3.4, cz, 8.8, 5.0, 2.0, mat='roof', along='x', over=0.5)
-    p.box('accent', (9.8, 0.16, 0.5), (0, 5.48, cz), bevel=0.0)
-    for x in (-2.8, 0.0, 2.8):  # dormers
-        p.box('wall', (1.3, 1.2, 0.9), (x, 3.7, cz + 1.4), bevel=0.02)
-        p.box('glass', (0.8, 0.7, 0.04), (x, 3.9, cz + 1.88), bevel=0.0)
-        gable_roof(p, x, 4.9, cz + 1.4, 1.3, 0.9, 0.55, mat='roof', along='z', over=0.12)
-    for x in (-3.0, 3.0):
-        p.box('brick', (0.7, 2.2, 0.7), (x, 4.5, cz - 1.0), bevel=0.0)
-    door(p, 0, cz + 2.5, 1.2, 2.2, y=0.1, canopy=True)
-    p.box('wall', (3.0, 3.0, 1.6), (0, 0.1, cz + 3.3), bevel=0.02)  # covered entrance vestibule
-    p.box('dark', (1.2, 2.2, 0.1), (0, 0.1, cz + 4.12), bevel=0.0)
-    gable_roof(p, 0, 3.1, cz + 3.3, 3.0, 1.6, 1.0, mat='roof', along='z', over=0.2)
-    flag(p, 3.8, 3.8, 6.4, 1.8, 1.0)
-    sandbag_nest(p, -3.6, 3.7)
-    for x in (3.6, 4.2):
-        crate(p, x, -4.0, 0.7, y=0.1)
-    fence(p, 9.4, 9.4, front=False, h=1.1, y=0.1)
-    lamp_post(p, -2.4, 4.6, 2.8, y=0.1)
-    lamp_post(p, 2.4, 4.6, 2.8, y=0.1)
-    export([p], 'GermanBarracks', 'Buildings', texture=1536)
+    p = camp_setup(False)
+    earth(p, 10.0, 10.0, 5)
+    hut(p, -1.2, -2.6, 6.4, 3.4, 2.4, rise=1.15)
+    p.box('metal', (0.2, 1.3, 0.2), (-3.4, 3.1, -2.9), bevel=0.0)  # stove pipe
+    p.box('metal', (0.32, 0.08, 0.32), (-3.4, 4.4, -2.9), bevel=0.0)
+    tower(p, 3.6, -3.4)
+    tent(p, -2.9, 1.9, 2.6, 3.4, 2.1, yaw=8, mark=True)
+    tent(p, 2.9, 1.4, 2.6, 3.4, 2.1, yaw=-8)
+    sandbags(p, [(-1.3, 4.5), (1.3, 4.5)], rows=4, y=0.09)
+    sandbags(p, [(2.6, 4.6), (4.6, 4.1), (4.7, 3.0)], rows=3, y=0.09)
+    ammo_stack(p, 0.1, 0.5, 3, 1, 2, yaw=-8)
+    jerrycans(p, 0.4, 2.3, 5, yaw=14)
+    flag_pole(p, 0.2, 3.5, 5.6)
+    wire_posts(p, [((-4.8, -4.8), (2.0, -4.8)), ((-4.8, -4.8), (-4.8, 2.6)), ((4.8, -1.6), (4.8, 1.8))])
+    export([p], 'GermanBarracks', 'Buildings', texture=2048)
 
 
-# ======================================================================================= MOTOR POOL
+# ---------------------------------------------------------------- motor pool (12 x 14)
 
-def soviet_motorpool():
-    p = setup(True)
-    pad(p, 11.8, 13.8)
-    cz = -1.0
-    walls(p, 0, cz, 9.6, 10.4, 4.8, 'brick', y=0.1, plinth=True, cornice=True)
-    for x in (-3.1, 0.0, 3.1):  # three vehicle bays
-        p.box('dark', (2.7, 3.6, 0.2), (x, 0.1, cz + 5.1), bevel=0.0)
-        p.box('trim', (3.0, 0.3, 0.3), (x, 3.7, cz + 5.12), bevel=0.0)
-        for s in (-1, 1):
-            p.box('trim', (0.25, 3.7, 0.3), (x + s * 1.45, 0.1, cz + 5.12), bevel=0.0)
-        for k in range(12):  # sliding timber doors, half open
-            p.box('plank', (0.22, 3.4, 0.08), (x + 1.4 - k * 0.0 - (0.2 * (k % 12)) * 0.0 - 0.1, 0.15, cz + 5.3), bevel=0.0) if False else None
-        p.box('plank', (1.3, 3.4, 0.1), (x - 0.7 if x < 0 else x + 0.7, 0.15, cz + 5.32), bevel=0.0)
-    windows(p, '+x', 4.8, 2.6, cz, 3, 3.0, 1.2, 1.2)
-    windows(p, '-x', -4.8, 2.6, cz, 3, 3.0, 1.2, 1.2)
-    gable_roof(p, 0, 4.9, cz, 9.6, 10.4, 2.4, mat='tin', along='z', over=0.5)
-    p.box('accent', (0.5, 0.16, 10.8), (0, 7.3, cz), bevel=0.0)  # painted ridge
-    for z in (-3.0, 0.5):  # roof skylights
-        p.box('glass', (1.4, 0.1, 1.6), (-2.6, 5.75, z), bevel=0.0)
-        p.box('glass', (1.4, 0.1, 1.6), (2.6, 5.75, z), bevel=0.0)
-    # lean-to workshop on the side
-    p.box('plank', (2.6, 3.0, 5.0), (-5.0, 0.1, -3.4), bevel=0.02)
-    with p.rot((-5.0, 3.1, -3.4), roll=-10):
-        p.box('tin', (3.2, 0.12, 5.6), (-5.1, 3.1, -3.4), bevel=0.0)
-    # yard: fuel pump, drums, tyres, hoist, parked cart
-    p.box('paint', (0.5, 1.6, 0.5), (4.9, 0.1, 5.2), bevel=0.04)
-    p.box('glass', (0.35, 0.3, 0.06), (4.9, 1.1, 5.47), bevel=0.0)
+def workshop_yard(p, soviet):
+    """Shared clutter: gantry hoist with an engine hanging from it, drums, spare wheels, track links, work bench."""
+    for s_ in (-1, 1):
+        for dz in (-0.7, 0.7):
+            p.tube('wood' if soviet else 'metal', [(-2.8 + s_ * 1.4, 0.05, 4.6 + dz), (-2.8 + s_ * 1.4, 3.3, 4.6)], 0.1, seg=6)
+    p.box('wood' if soviet else 'metal', (3.1, 0.2, 0.2), (-2.8, 3.3, 4.6), bevel=0.02)
+    p.tube('dark', [(-2.8, 3.3, 4.6), (-2.8, 1.7, 4.6)], 0.025, seg=4)
+    p.box('rust', (0.9, 0.6, 0.65), (-2.8, 1.05, 4.6), bevel=0.1)
+    for i in range(4):
+        p.cyl('metal', 0.09, 0.22, (-3.1 + i * 0.2, 1.74, 4.6), seg=7)
     for i in range(3):
         for j in range(2):
-            drum(p, 4.6 + j * 0.65, 3.4 - i * 0.7, y=0.1, mat='paint', r=0.3, h=0.9)
+            drum(p, 4.3 + j * 0.7, 2.8 + i * 0.7, y=0.09, mat='paint' if i else 'rust', r=0.31, h=0.9)
     for k in range(4):
-        p.cyl('tyre', 0.42, 0.28, (-5.2, 0.24 + k * 0.28, 3.4), seg=14)
-    for s in (-1, 1):  # A-frame hoist
-        p.tube('metal', [(s * 1.2 - 3.0, 0.1, 5.6), (-3.0, 3.6, 5.6)], 0.09, seg=6)
-    p.tube('metal', [(-3.0, 3.6, 5.6), (-3.0, 3.0, 5.6)], 0.03, seg=4)
-    p.box('metal', (2.6, 0.12, 0.12), (-3.0, 3.55, 5.6), bevel=0.0)
-    flag(p, 5.4, 6.0, 7.0, 1.8, 1.0)
-    sandbag_nest(p, -5.0, 6.2)
-    crate(p, 3.0, 6.3, 0.9, y=0.1)
-    crate(p, 3.9, 6.5, 0.8, y=0.1)
-    fence(p, 11.4, 13.4, front=False, h=1.1, y=0.1)
-    lamp_post(p, 0, 6.4, 3.0, y=0.1)
-    export([p], 'SovietMotorPool', 'Buildings', texture=1536)
+        p.cyl('tyre', 0.45, 0.26, (-5.0, 0.22 + k * 0.26, 2.2), seg=14)
+        p.cyl('metal', 0.2, 0.27, (-5.0, 0.22 + k * 0.26, 2.2), seg=10)
+    for i in range(14):  # a length of spare track laid out
+        p.box('metal', (0.75, 0.1, 0.2), (3.0 + 0.012 * i * i, 0.09, 4.4 + i * 0.16), bevel=0.02)
+    p.box('planks', (1.9, 0.1, 0.8), (0.9, 0.85, 4.9), bevel=0.02)
+    for sx in (-0.85, 0.85):
+        p.box('wood', (0.1, 0.8, 0.7), (0.9 + sx, 0.09, 4.9), bevel=0.0)
+    for dx in (-0.5, 0.1, 0.55):
+        p.box('metal', (0.28, 0.16, 0.22), (0.9 + dx, 0.95, 4.9), bevel=0.03)
+
+
+def soviet_motorpool():
+    p = camp_setup(True)
+    earth(p, 12.0, 14.0, 7)
+    # open timber shed with a plank roof, closed at the back
+    for x in (-4.4, -1.5, 1.5, 4.4):
+        for z in (-6.0, -1.0):
+            p.box('log', (0.35, 3.5, 0.35), (x, 0.09, z), bevel=0.05)
+    p.box('log', (9.2, 3.2, 0.3), (0, 0.09, -6.1), bevel=0.02)
+    for s_ in (-1, 1):
+        p.box('planks', (0.18, 2.4, 3.4), (s_ * 4.5, 0.09, -4.3), bevel=0.02)
+    gable_roof(p, 0, 3.55, -3.5, 9.4, 5.8, 1.7, mat='planks', along='x', over=0.55)
+    p.box('accent', (1.3, 0.07, 0.8), (-2.4, 4.75, -2.0), bevel=0.0)
+    camo_net(p, 2.4, 0.9, 5.6, 4.0, 3.1, 11)
+    ammo_stack(p, 3.4, 0.2, 3, 2, 3)
+    tarp_pile(p, -2.6, -3.8, 1.3, 1.0, 1.4, 4)
+    woodpile(p, -4.9, -0.2, 6, 1.4, yaw=90)
+    workshop_yard(p, True)
+    flag_pole(p, 5.2, 6.2, 6.4)
+    sandbags(p, [(-5.7, 4.4), (-5.7, 6.7), (-3.8, 6.7)], rows=4, y=0.09)
+    wire_posts(p, [((-5.8, -6.8), (5.8, -6.8)), ((-5.8, -6.8), (-5.8, 0.8)), ((5.8, -6.8), (5.8, 1.6))])
+    export([p], 'SovietMotorPool', 'Buildings', texture=2048)
 
 
 def german_motorpool():
-    p = setup(False)
-    pad(p, 11.8, 13.8)
-    cz = -1.0
-    walls(p, 0, cz, 9.8, 10.6, 5.0, 'brick', y=0.1, plinth=True, cornice=True)
-    p.box('wall', (9.9, 0.7, 10.7), (0, 4.4, cz), bevel=0.0)  # rendered upper band
-    p.box('dark', (6.6, 4.0, 0.2), (0, 0.1, cz + 5.35), bevel=0.0)  # one big roll-up door
-    p.box('trim', (7.0, 0.3, 0.3), (0, 4.1, cz + 5.36), bevel=0.0)
-    for i in range(12):
-        p.box('metal', (6.4, 0.22, 0.06), (0, 0.4 + i * 0.28, cz + 5.45), bevel=0.0)
-    for s in (-1, 1):
-        p.box('trim', (0.3, 4.1, 0.3), (s * 3.4, 0.1, cz + 5.36), bevel=0.0)
-    windows(p, '+x', 4.9, 2.7, cz, 3, 3.0, 1.3, 1.4)
-    windows(p, '-x', -4.9, 2.7, cz, 3, 3.0, 1.3, 1.4)
-    windows(p, '+z', -4.1, 2.7, cz + 5.3, 1, 1.0, 1.0, 1.4)
-    windows(p, '+z', 4.1, 2.7, cz + 5.3, 1, 1.0, 1.0, 1.4)
-    # sawtooth roof with glazed north lights
-    for i in range(3):
-        z0 = cz - 3.4 + i * 3.4
-        p.prism('roof', [(z0, 5.0), (z0 + 3.4, 5.0), (z0 + 3.4, 6.7)], 10.2, bevel=0.0)
-        p.box('glass', (9.6, 1.5, 0.06), (0, 5.05, z0 + 3.38), bevel=0.0)
-    p.box('wall', (10.4, 0.5, 0.3), (0, 5.0, cz + 5.3), bevel=0.0)
-    # gantry crane in the yard
-    for s in (-1, 1):
-        p.tube('metal', [(s * 4.8, 0.1, 5.9), (s * 4.8, 4.8, 5.9)], 0.11, seg=6)
-        p.tube('metal', [(s * 4.8, 4.8, 5.9), (s * 4.8, 4.8, 3.4)], 0.09, seg=6) if False else None
-    p.box('metal', (10.0, 0.3, 0.3), (0, 4.7, 5.9), bevel=0.0)
-    p.box('metal', (0.5, 0.3, 0.4), (1.0, 4.3, 5.9), bevel=0.0)
-    p.tube('dark', [(1.0, 4.3, 5.9), (1.0, 2.3, 5.9)], 0.02, seg=4)
-    p.tube('metal', [(1.0, 2.3, 5.9), (1.25, 2.1, 5.9), (1.25, 1.9, 5.9), (0.75, 1.9, 5.9), (0.75, 2.1, 5.9)], 0.03, seg=5)
-    for i in range(4):
-        p.box('wall', (0.5, 0.3, 0.3), (-3.6, 4.55 - i * 0.0, 5.9), bevel=0.0) if False else None
-    # yard clutter
-    for i in range(3):
-        for j in range(2):
-            drum(p, 4.7 + j * 0.65, 2.0 - i * 0.7, y=0.1, mat='paint', r=0.3, h=0.9)
-    for k in range(5):
-        p.cyl('tyre', 0.42, 0.28, (-5.2, 0.24 + k * 0.28, 3.0), seg=14)
-    p.box('metal', (0.5, 0.5, 2.0), (-4.6, 0.1, 1.0), bevel=0.0)  # engine on a stand
-    p.box('paint', (1.4, 0.6, 1.0), (-4.7, 0.9, 1.0), bevel=0.04)
-    flag(p, 5.4, 6.2, 7.2, 1.8, 1.0)
-    p.box('accent', (3.0, 0.4, 0.06), (0, 4.5, cz + 5.55), bevel=0.0)
-    sandbag_nest(p, -5.0, 6.3)
-    fence(p, 11.4, 13.4, front=False, h=1.1, y=0.1)
-    lamp_post(p, -3.6, 6.4, 3.2, y=0.1)
-    lamp_post(p, 3.6, 6.4, 3.2, y=0.1)
-    export([p], 'GermanMotorPool', 'Buildings', texture=1536)
+    p = camp_setup(False)
+    earth(p, 12.0, 14.0, 9)
+    # corrugated hangar, open at the front
+    n = 16
+    arch = lambda w, h: [(w * math.cos(math.pi * i / n), 0.09 + h * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    for r_in, r_out in ((4.4, 4.55),):
+        shell = arch(r_out, 4.0) + list(reversed(arch(r_in, 3.85)))
+        p.skin('tin', [(-6.2, shell), (-0.8, shell)], bevel=0.0)
+    p.skin('planks', [(-6.2, arch(4.45, 3.9)), (-6.05, arch(4.45, 3.9))])
+    for z in (-6.0, -4.3, -2.6, -0.9):
+        p.tube('metal', arch_line(4.62, 4.07, z), 0.06, seg=5)
+    p.box('dark', (7.4, 0.06, 5.0), (0, 0.1, -3.5), bevel=0.0)  # oiled floor
+    p.box('accent', (1.5, 0.07, 1.0), (0, 4.14, -1.6), bevel=0.0)
+    tarp_pile(p, -2.7, -4.4, 1.3, 1.1, 1.5, 6)
+    ammo_stack(p, 2.8, -4.6, 3, 2, 3, mat='crate')
+    camo_net(p, 3.3, 1.2, 4.6, 3.6, 3.0, 21)
+    jerrycans(p, 3.2, 1.0, 8, rows=2)
+    ammo_stack(p, 3.9, 2.4, 2, 1, 2)
+    workshop_yard(p, False)
+    flag_pole(p, 5.2, 6.2, 6.4)
+    sandbags(p, [(-5.7, 4.4), (-5.7, 6.7), (-3.8, 6.7)], rows=4, y=0.09)
+    wire_posts(p, [((-5.8, -6.8), (5.8, -6.8)), ((-5.8, -6.8), (-5.8, 0.8)), ((5.8, -6.8), (5.8, -0.4))])
+    export([p], 'GermanMotorPool', 'Buildings', texture=2048)
 
 
-# ======================================================================================= DEPOT
+def arch_line(w, h, z, n=14):
+    return [(w * math.cos(math.pi * i / n), 0.09 + h * math.sin(math.pi * i / n), z) for i in range(n + 1)]
 
-def stack(p, x, z, nx, nz, rows, s=0.8, yaw=0.0, mat='crate', mark=True):
-    for r in range(rows):
-        for i in range(nx):
-            for j in range(nz):
-                cx, cz = x + (i - (nx - 1) / 2) * (s + 0.04), z + (j - (nz - 1) / 2) * (s + 0.04)
-                with p.rot((x, 0, z), yaw=yaw):
-                    p.box(mat, (s, s * 0.8, s), (cx, 0.1 + r * s * 0.8, cz), bevel=0.02)
-                    p.box('dark', (s * 1.02, 0.05, s * 1.02), (cx, 0.1 + r * s * 0.8 + s * 0.38, cz), bevel=0.0)
-    if mark:
-        with p.rot((x, 0, z), yaw=yaw):
-            p.box('accent', (0.4, 0.014, 0.3), (x, 0.1 + rows * s * 0.8 + 0.001, z), bevel=0.0)
 
+# ---------------------------------------------------------------- supply depot (8 x 8)
 
 def soviet_depot():
-    p = setup(True)
-    pad(p, 7.8, 7.8)
-    # camouflage net on poles over the stacks
-    for x, z in ((-3.2, -3.0), (3.2, -3.0), (-3.2, 1.0), (3.2, 1.0)):
-        p.tube('wood', [(x, 0.1, z), (x, 3.0, z)], 0.07, seg=6)
-    p.hexa('canvas', [(-3.4, 2.7, -3.2), (3.4, 2.7, -3.2), (3.4, 2.9, 1.2), (-3.4, 2.9, 1.2)], [(-3.4, 2.78, -3.2), (3.4, 2.78, -3.2), (3.4, 2.98, 1.2), (-3.4, 2.98, 1.2)])
-    for i in range(6):
-        p.tube('canvas', [(-3.4 + i * 1.36, 2.7, -3.2), (-3.4 + i * 1.36, 2.55, -3.2), (-3.2 + i * 1.36, 2.4, -3.2)], 0.04, seg=4)
-    stack(p, -2.0, -2.0, 3, 2, 3, 0.8, 0)
-    stack(p, 1.6, -2.2, 2, 3, 2, 0.8, 8)
-    stack(p, -2.4, 0.2, 2, 1, 2, 0.8, -6)
-    for i in range(3):  # fuel drums
-        for j in range(3):
-            drum(p, 1.0 + j * 0.7, 0.0 - i * 0.0 + 0.0, y=0.1, mat='paint', r=0.3, h=0.9) if i == 0 else None
+    p = camp_setup(True)
+    earth(p, 8.0, 8.0, 13)
+    camo_net(p, -1.2, -1.6, 5.0, 4.0, 2.7, 31)
+    ammo_stack(p, -2.2, -2.3, 3, 3, 3)
+    ammo_stack(p, 0.0, -1.6, 2, 3, 2, yaw=8, mat='crate')
+    tarp_pile(p, -2.0, -0.2, 1.1, 0.8, 1.1, 8)
     for i in range(4):
-        for j in range(2):
-            drum(p, 2.5 + j * 0.7, 0.4 + i * 0.7, y=0.1, mat='paint', r=0.3, h=0.9)
-    # tent and tarp pile
-    gable_roof(p, -2.2, 0.1, 3.0, 2.6, 2.0, 1.2, mat='canvas', along='x', over=0.1)
-    p.extrude if False else None
-    p.hexa('accent', [(0.2, 0.1, 2.2), (1.8, 0.1, 2.2), (1.7, 0.9, 3.0), (0.3, 0.9, 3.0)], [(0.2, 0.18, 2.2), (1.8, 0.18, 2.2), (1.7, 0.98, 3.0), (0.3, 0.98, 3.0)])
-    sandbags(p, [(-3.6, 3.5), (3.6, 3.5)], rows=3, y=0.1)
-    flag(p, 3.4, 3.2, 5.2, 1.6, 0.9)
-    lamp_post(p, -3.4, 3.4, 2.6, y=0.1)
-    fence(p, 7.6, 7.6, front=False, h=1.1, y=0.1)
+        for j in range(3):
+            drum(p, 1.9 + j * 0.65, -2.9 + i * 0.65, y=0.09, mat='paint' if (i + j) % 4 else 'rust', r=0.29, h=0.85)
+    tent(p, -2.1, 2.1, 2.2, 2.6, 1.8, yaw=14, mark=True)
+    ammo_stack(p, 1.0, 1.4, 3, 1, 2, yaw=-14)
+    for k, (x, z) in enumerate(((2.4, 1.0), (2.9, 1.6), (2.2, 1.8))):  # grain sacks
+        tarp_pile(p, x, z, 0.42, 0.34, 0.45 + 0.08 * k, k, mat='sand')
+    sandbags(p, [(-1.0, 3.6), (3.6, 3.6), (3.6, 1.6)], rows=3, y=0.09)
+    flag_pole(p, 3.0, 2.8, 4.6)
+    wire_posts(p, [((-3.8, -3.8), (3.8, -3.8)), ((-3.8, -3.8), (-3.8, 0.4))])
     export([p], 'SovietDepot', 'Buildings', texture=1536)
 
 
 def german_depot():
-    p = setup(False)
-    pad(p, 7.8, 7.8)
-    # corrugated Nissen-style hut
+    p = camp_setup(False)
+    earth(p, 8.0, 8.0, 15)
     n = 12
-    arch = lambda w, h: [(w * math.cos(math.pi * i / n), h * math.sin(math.pi * i / n)) for i in range(n + 1)]
-    p.skin('tin', [(-3.4, [(x, 0.1 + y) for x, y in arch(2.0, 2.0)]), (-3.35, [(x, 0.1 + y) for x, y in arch(2.0, 2.0)]),
-                   (0.6, [(x, 0.1 + y) for x, y in arch(2.0, 2.0)])], bevel=0.0)
-    p.skin('tin', [(0.6, [(x, 0.1 + y) for x, y in arch(2.0, 2.0)]), (0.62, [(x, 0.1 + y) for x, y in arch(1.98, 1.98)])], bevel=0.0)
-    p.box('dark', (1.4, 1.6, 0.1), (0, 0.1, 0.64), bevel=0.0)  # doorway
-    p.box('plank', (1.7, 0.1, 0.8), (0, 0.1, 1.0), bevel=0.0)
-    for i in range(7):
-        p.box('trim', (4.2, 0.07, 0.07), (0, 0.1 + 0.0, -3.0 + i * 0.6), bevel=0.0) if False else None
-    for z in (-2.6, -1.4, -0.2):
-        p.tube('metal', [(2.05 * math.cos(math.pi * j / 10), 0.1 + 2.07 * math.sin(math.pi * j / 10), z) for j in range(11)], 0.03, seg=4)
-    p.box('accent', (0.6, 0.016, 3.6), (0, 2.18, -1.4), bevel=0.0)  # roof stripe
-    # outside stacks: ammunition and jerrycans, pallets
-    stack(p, 2.4, 1.6, 2, 2, 3, 0.7, 6, mat='crate')
-    stack(p, -2.3, 2.6, 3, 1, 2, 0.7, -4, mat='crate')
+    arch = lambda w, h: [(-1.7 + w * math.cos(math.pi * i / n), 0.09 + h * math.sin(math.pi * i / n)) for i in range(n + 1)]
+    p.skin('tin', [(-3.4, arch(1.7, 1.9)), (0.2, arch(1.7, 1.9))], bevel=0.0)
+    p.box('dark', (1.2, 1.4, 0.06), (-1.7, 0.09, 0.23), bevel=0.0)
+    for z in (-3.1, -1.9, -0.7):
+        p.tube('metal', [(-1.7 + x_, y_, z) for x_, y_ in [(1.76 * math.cos(math.pi * j / 10), 0.09 + 1.96 * math.sin(math.pi * j / 10)) for j in range(11)]], 0.035, seg=4)
+    p.box('accent', (0.7, 0.06, 1.2), (-1.7, 1.99, -1.6), bevel=0.0)
+    camo_net(p, 1.7, -1.7, 3.8, 3.6, 2.5, 41)
+    ammo_stack(p, 1.7, -2.5, 3, 3, 3)
+    ammo_stack(p, 1.8, -0.7, 3, 2, 2, yaw=6, mat='crate')
     for i in range(3):
-        for j in range(4):
-            p.box('rust', (0.26, 0.4, 0.14), (2.8 - i * 0.3, 0.1, -1.2 + j * 0.22), bevel=0.03) if False else None
-    for i in range(4):
         for j in range(3):
-            drum(p, 2.5 + j * 0.62, -1.6 + i * 0.62, y=0.1, mat='paint', r=0.28, h=0.85)
-    for i in range(3):  # jerrycans
-        for j in range(5):
-            p.box('paint', (0.34, 0.5, 0.18), (-2.6 + j * 0.37, 0.1, 3.3 - i * 0.0 - 0.0), bevel=0.03) if i == 0 else None
-    p.hexa('canvas', [(2.3, 0.1, -3.4), (3.6, 0.1, -3.4), (3.5, 0.8, -2.6), (2.4, 0.8, -2.6)], [(2.3, 0.18, -3.4), (3.6, 0.18, -3.4), (3.5, 0.88, -2.6), (2.4, 0.88, -2.6)])
-    sandbags(p, [(-3.6, 3.6), (3.6, 3.6)], rows=3, y=0.1)
-    flag(p, -3.4, 3.2, 5.2, 1.6, 0.9, side=-1)
-    lamp_post(p, 3.4, 3.4, 2.8, y=0.1)
-    fence(p, 7.6, 7.6, front=False, h=1.1, y=0.1)
+            drum(p, -2.9 + j * 0.65, 1.4 + i * 0.65, y=0.09, mat='paint', r=0.29, h=0.85)
+    jerrycans(p, 0.1, 1.6, 7, rows=3, yaw=-8)
+    tarp_pile(p, 2.5, 1.6, 0.9, 1.1, 1.1, 18)
+    sandbags(p, [(-3.6, 3.6), (1.0, 3.6)], rows=3, y=0.09)
+    flag_pole(p, 3.0, 3.1, 4.6)
+    wire_posts(p, [((-3.8, -3.8), (3.8, -3.8)), ((3.8, -3.8), (3.8, 0.4))])
     export([p], 'GermanDepot', 'Buildings', texture=1536)
 
 

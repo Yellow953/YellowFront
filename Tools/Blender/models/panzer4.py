@@ -10,6 +10,7 @@ from parts import gun, tracks  # noqa: E402
 
 reset()
 lib.AO_DISTANCE = 0.5
+lib.MUD = 1.35
 lib.PAINT.update({
     'paint': (0xa38f5c, 'camo', ((0x5a6136, 0x75492f, 0xa38f5c), 0.85, False)), 'dark': (0x1b1b1a, 'noise', None), 'metal': (0x4e4c47, 'noise', None),
     'tyre': (0x1b1a18, 'noise', None), 'wood': (0x6a4b2a, 'slats', (0.12, 0.12)), 'glass': (0x2a3a40, 'noise', None),

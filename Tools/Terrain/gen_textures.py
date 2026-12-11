@@ -55,30 +55,30 @@ def grass(name, dark, mid, light, dry, dryamt, seed):
     patch = fbm(3.2, seed=seed + 1)
     blades = fbm(0.6, aniso=(0.25, 1.0), seed=seed + 2)  # fine vertical streaks like blades
     fine = fbm(1.0, seed=seed + 3)
-    t = 0.55 * base + 0.25 * blades + 0.2 * fine
+    t = 0.5 + (base - 0.5) * 0.65 + (blades - 0.5) * 0.12 + (fine - 0.5) * 0.1
     col = ramp(t, [(0.0, hexc(dark)), (0.5, hexc(mid)), (1.0, hexc(light))])
     d = np.clip((patch - (1 - dryamt)) * 5, 0, 1)[..., None]
     col = col * (1 - d) + np.array(hexc(dry)) * (0.8 + 0.4 * fine[..., None]) * d
-    col *= (0.88 + 0.24 * fine[..., None])
+    col *= (0.96 + 0.08 * fine[..., None])
     save(name, col, 0.5 * blades + 0.5 * fine)
 
 
-grass('Grass', 0x3a4a22, 0x4e602c, 0x64743a, 0x6f7238, 0.2, 10)
-grass('DryGrass', 0x55602e, 0x6e7238, 0x888848, 0x8c8248, 0.25, 20)
+grass('Grass', 0x3d4528, 0x4a532f, 0x576038, 0x5e5e38, 0.2, 10)
+grass('DryGrass', 0x515432, 0x60613a, 0x707044, 0x72683f, 0.25, 20)
 
 # bare earth with pebbles
 b = fbm(2.2, seed=30); s = fbm(0.8, seed=31)
 peb = (fbm(0.2, seed=32) > 0.86).astype(float)
-col = ramp(0.6 * b + 0.4 * s, [(0, hexc(0x2f241a)), (0.5, hexc(0x5b4631)), (1, hexc(0x8a6f4e))])
-col = col * (1 - 0.35 * peb[..., None]) + np.array(hexc(0xa49a88)) * 0.35 * peb[..., None]
+col = ramp(0.5 + (b - 0.5) * 0.8 + (s - 0.5) * 0.2, [(0, hexc(0x43392b)), (0.5, hexc(0x5a4e3b)), (1, hexc(0x72634b))])
+col = col * (1 - 0.1 * peb[..., None]) + np.array(hexc(0x8d8371)) * 0.1 * peb[..., None]
 save('Dirt', col, 0.6 * s + 0.4 * peb)
 
 # ripe wheat: rows + heads
 rows = 0.5 + 0.5 * np.sin(np.arange(N)[None, :] * 2 * np.pi / (N / 32))
 b = fbm(2.0, seed=40); s = fbm(0.7, aniso=(0.3, 1.0), seed=41)
 t = 0.5 * b + 0.3 * s + 0.2 * rows
-col = ramp(t, [(0, hexc(0x8a6a28)), (0.5, hexc(0xc29a45)), (1, hexc(0xe0c070))])
-col *= (0.82 + 0.3 * rows[..., None])
+col = ramp(t, [(0, hexc(0x7d6a36)), (0.5, hexc(0x9c8547)), (1, hexc(0xb59d5c))])
+col *= (0.9 + 0.16 * rows[..., None])
 save('Wheat', col, 0.5 * rows + 0.5 * s)
 
 # scorched / churned earth
@@ -88,7 +88,7 @@ save('Scorched', col, 0.5 * b + 0.5 * s)
 
 # mud (wet churned track)
 b = fbm(2.6, seed=60); s = fbm(1.0, seed=61)
-col = ramp(0.55 * b + 0.45 * s, [(0, hexc(0x1d1710)), (0.5, hexc(0x3b2e1f)), (1, hexc(0x5d4a33))])
+col = ramp(0.55 * b + 0.45 * s, [(0, hexc(0x362d20)), (0.5, hexc(0x463a29)), (1, hexc(0x584a35))])
 save('Mud', col, 0.7 * s + 0.3 * b)
 # grass tuft billboard (alpha cut-out)
 from PIL import ImageDraw
@@ -99,7 +99,7 @@ for i in range(46):
     tip = (x0 + rng.uniform(-60, 60), 256 - rng.uniform(90, 250))
     w = rng.uniform(5, 10)
     k = rng.uniform(0.8, 1.25)
-    d.polygon([(x0 - w / 2, 256), (x0 + w / 2, 256), tip], fill=(int(96 * k), int(116 * k), int(50 * k), 255))
+    d.polygon([(x0 - w / 2, 256), (x0 + w / 2, 256), tip], fill=(int(84 * k), int(96 * k), int(52 * k), 255))
 tuft.save(f'{OUT}/GrassTuft.png')
 
 # ---------------------------------------------------------------- winter (Moscow)
@@ -140,7 +140,7 @@ def rubble(name, stops, seed, count):
     img = Image.fromarray((base * 255).astype(np.uint8))
     height = Image.new('L', (N, N), 60)
     d, h = ImageDraw.Draw(img), ImageDraw.Draw(height)
-    colours = [(138, 84, 62), (122, 114, 100), (92, 86, 78), (160, 150, 132), (70, 64, 58)]
+    colours = [(112, 84, 68), (108, 100, 88), (92, 86, 78), (126, 118, 104), (82, 76, 68)]
     for i in range(count):
         x, y, size = r.uniform(0, N), r.uniform(0, N), r.uniform(5, 24)
         ang = r.uniform(0, 6.28)
@@ -148,13 +148,13 @@ def rubble(name, stops, seed, count):
                 y + np.sin(ang + k * 6.28 / 4 + r.uniform(-.5, .5)) * size * r.uniform(.4, 1.0)) for k in range(4)]
         c = colours[r.integers(len(colours))]
         k = r.uniform(0.7, 1.15)
-        d.polygon([(px + 4, py + 4) for px, py in pts], fill=(30, 26, 22))
+        d.polygon([(px + 2, py + 2) for px, py in pts], fill=(52, 46, 39))
         d.polygon(pts, fill=tuple(int(v * k) for v in c))
         h.polygon(pts, fill=int(150 + 90 * r.random()))
     save(name, np.asarray(img) / 255.0, np.asarray(height) / 255.0)
 
 
-rubble('Rubble', [(0, hexc(0x2f2a25)), (0.5, hexc(0x4d463d)), (1, hexc(0x6f665a))], 95, 2600)
-rubble('Dust', [(0, hexc(0x4a4036)), (0.5, hexc(0x6a5d4e)), (1, hexc(0x8b7c68))], 96, 500)
+rubble('Rubble', [(0, hexc(0x2f2a25)), (0.5, hexc(0x4d463d)), (1, hexc(0x6f665a))], 95, 900)
+rubble('Dust', [(0, hexc(0x4a4036)), (0.5, hexc(0x6a5d4e)), (1, hexc(0x8b7c68))], 96, 160)
 
 print('textures written to', os.path.abspath(OUT))

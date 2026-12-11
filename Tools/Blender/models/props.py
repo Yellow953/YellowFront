@@ -5,6 +5,10 @@ import os
 import random
 import sys
 
+import bmesh
+import bpy
+from mathutils import Matrix, Vector, noise
+
 sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 import lib  # noqa: E402
 from lib import Part, export, reset  # noqa: E402
@@ -18,7 +22,8 @@ def setup(ao=0.6):
         'bark': (0x4a3826, 'slats', (0.25, 0.25)), 'birchbark': (0xd9d4c6, 'noise', None),
         'needle': (0x33522c, 'camo', ((0x395a30, 0x2d4928, 0x3d5c33), 7.0, False)),
         'leaf': (0x55732f, 'camo', ((0x5d7c33, 0x4a682a, 0x637f36), 8.0, False)),
-        'rock': (0x6a665d, 'camo', ((0x726e65, 0x5f5c54, 0x69655b), 4.0, False)),
+        'rock': (0x6f695d, 'camo', ((0x77726a, 0x676155, 0x706858), 3.0, False)),
+        'moss': (0x55582f, 'camo', ((0x5e6535, 0x4c4f2c, 0x626038), 5.0, False)),
         'earth': (0x55582f, 'camo', ((0x5b5f33, 0x56492f, 0x4f5a2d), 3.5, False)),
         'grassy': (0x5b7a35, 'camo', ((0x6f8a3a, 0x4d6a2c, 0x7f9444), 1.1, False)),
         'brick': (0x84584a, 'panel', (0.3, 0.1)), 'plaster': (0xaaa28d, 'noise', None),
@@ -73,82 +78,44 @@ def birch(name, seed, h):
     export([p], name, 'Props', texture=1024)
 
 
-def boulder(name, seed, size):
-    p = setup(0.7)
-    r = random.Random(seed)
-    n = 8
-    rings = []
-    for k, (y, rad) in enumerate(((0.0, 0.8), (0.5, 1.0), (1.0, 0.85), (1.45, 0.45))):
-        ring = []
-        for i in range(n):
-            a = i * math.tau / n
-            q = rad * size * r.uniform(0.78, 1.15)
-            ring.append((math.sin(a) * q * 1.15, y * size))
-            ring[-1] = (math.sin(a) * q * 1.15, y * size, math.cos(a) * q)
-        rings.append(ring)
-    p.skin('rock', [(0.0, [(x, y) for x, y, _ in rings[0]])], 0.0) if False else None
-    # build with hexa-free approach: stack of lofts between rings
-    for a, b in zip(rings, rings[1:]):
-        for i in range(n):
-            j = (i + 1) % n
-            p.hexa('rock', [(a[i][0], a[i][1], a[i][2]), (a[j][0], a[j][1], a[j][2]), (a[j][0], a[j][1], a[j][2] * 0.999), (a[i][0], a[i][1], a[i][2] * 0.999)],
-                   [(b[i][0], b[i][1], b[i][2]), (b[j][0], b[j][1], b[j][2]), (b[j][0], b[j][1], b[j][2] * 0.999), (b[i][0], b[i][1], b[i][2] * 0.999)]) if False else None
-    for i in range(5):  # chunky clustered rocks read better than one lump
-        a = i * 1.3 + r.random()
-        d = r.uniform(0.0, 0.9) * size
-        s = r.uniform(0.5, 1.0) * size
-        with p.rot((math.sin(a) * d, 0, math.cos(a) * d), yaw=r.uniform(0, 180), roll=r.uniform(-12, 12)):
-            p.loft('rock', [(math.sin(a) * d - s, math.cos(a) * d - s * 0.8), (math.sin(a) * d + s, math.cos(a) * d - s * 0.9),
-                            (math.sin(a) * d + s * 0.9, math.cos(a) * d + s), (math.sin(a) * d - s * 0.8, math.cos(a) * d + s * 0.7)], 0.0,
-                   [(math.sin(a) * d - s * 0.6, math.cos(a) * d - s * 0.5), (math.sin(a) * d + s * 0.55, math.cos(a) * d - s * 0.55),
-                    (math.sin(a) * d + s * 0.5, math.cos(a) * d + s * 0.6), (math.sin(a) * d - s * 0.5, math.cos(a) * d + s * 0.45)], s * r.uniform(0.9, 1.6), bevel=0.12)
-    export([p], name, 'Props', texture=512)
-
-
 def broken_wall(p, x0, z0, x1, z1, h, seed, windows_n=3, base=1.0, mat='brick', thick=0.4):
     """A continuous plastered wall with window holes, snapped off along a ragged line that shows bare brick."""
     r = random.Random(seed)
     ln = math.hypot(x1 - x0, z1 - z0)
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     yaw = math.degrees(math.atan2(x1 - x0, z1 - z0))
-    n = max(6, int(ln / 0.3))
+    n = max(6, int(ln / 0.4))
     step = ln / n
     phase = r.uniform(0, 6)
     sill, head = 1.1, 2.35
+
+    corners = [max(0.7, min(h, h * (0.74 + 0.22 * math.sin(c * 2.1 + phase) + r.uniform(-0.2, 0.2))))
+               for c in range(int(ln / 1.3) + 2)]
+
+    def edge(u):  # straight snapped segments: small jags read as noise from the camera
+        c = u * (len(corners) - 2)
+        i = int(c)
+        return corners[i] + (corners[i + 1] - corners[i]) * (c - i)
+
+    def plaster_line(u):  # plaster has fallen away below the break
+        return max(0.4, edge(u) - 0.55 - 0.3 * math.sin(u * 9.0 + phase))
+
     with p.rot((cx, 0, cz), yaw=yaw):
-        columns = []  # (plaster/brick pieces) per slice; heights snap to courses so equal neighbours merge
         for i in range(n):
-            u = (i + 0.5) / n
-            # one or two broad breaks plus small brick-sized jags
-            hh = h * (0.74 + 0.26 * math.sin(u * 5.0 + phase) + 0.12 * math.sin(u * 13.0 + phase * 2)) + r.uniform(-0.1, 0.1)
-            hh = round(max(0.7, min(h, hh)) / 0.2) * 0.2
-            line = max(0.4, hh - 0.2 * (2 + int(2.0 + 1.6 * math.sin(u * 9.0 + phase))))  # plaster ends below the broken edge
-            line = round(line / 0.2) * 0.2
-            w = (u * windows_n) % 1.0
-            is_window = 0.3 < w < 0.7
-            spans = [(0.0, hh)]
-            if is_window:
-                spans = [(0.0, min(sill, hh))] + ([(head, hh)] if hh > head + 0.2 else [])
-            pieces = []
-            for a, b in spans:
-                if a < line:
-                    pieces.append(('plaster', thick, a, min(b, line)))
-                if b > line:
-                    pieces.append((mat, thick * 0.9, max(a, line), b))
-            if is_window and hh > sill:
-                pieces.append(('timber', thick * 1.25, sill - 0.05, sill + 0.05))
-            columns.append(pieces)
-        done = set()
-        for i, pieces in enumerate(columns):
-            for piece in pieces:
-                if (i, piece) in done:
-                    continue
-                k = i
-                while k < n and piece in columns[k]:
-                    done.add((k, piece))
-                    k += 1
-                m, t, a, b = piece
-                p.box(m, (t, b - a, (k - i) * step), (cx, a, cz - ln / 2 + (i + k) / 2 * step), bevel=0.0)
+            u0, u1 = i / n, (i + 1) / n
+            z0, z1 = cz - ln / 2 + i * step, cz - ln / 2 + (i + 1) * step
+            t0, t1, l0, l1 = edge(u0), edge(u1), plaster_line(u0), plaster_line(u1)
+            is_window = 0.3 < ((i + 0.5) / n * windows_n) % 1.0 < 0.7
+
+            def strip(m, th, lo0, lo1, hi0, hi1):
+                if hi0 - lo0 > 0.01 or hi1 - lo1 > 0.01:
+                    p.prism(m, [(z0, lo0), (z1, lo1), (z1, max(hi1, lo1 + 0.005)), (z0, max(hi0, lo0 + 0.005))], th, cx, bevel=0.0)
+
+            for a, b in ([(0.0, sill), (head, h)] if is_window else [(0.0, h)]):
+                strip('plaster', thick, min(a, l0), min(a, l1), min(b, l0), min(b, l1))
+                strip(mat, thick * 0.9, max(min(a, t0), l0), max(min(a, t1), l1), max(min(b, t0), l0), max(min(b, t1), l1))
+            if is_window and min(t0, t1) > sill:
+                p.box('timber', (thick * 1.25, 0.1, step), (cx, sill - 0.05, (z0 + z1) / 2), bevel=0.0)
         p.box('soot', (thick * 1.1, 0.45, ln), (cx, 0, cz), bevel=0.0)  # plinth
 
 
@@ -347,16 +314,61 @@ def lump(p, mat, x, y, z, rx, ry, rz, seed, rough=0.28, sub=2, floor=None):
     p._add(bm, mat, 0.0)
 
 
+def rock(p, x, z, rx, ry, rz, seed, sub):
+    """A weathered, fractured stone: a lumpy sphere sheared flat along a few random planes, moss on its upper faces."""
+    r = random.Random(seed)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1.0)
+    cuts = []
+    for _ in range(9):
+        n = Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-0.25, 1))).normalized()
+        cuts.append((n, r.uniform(0.68, 0.9)))
+    shift = Vector((seed * 1.3, seed * 0.7, seed * 2.1))
+    for v in bm.verts:
+        k = 1.0 + 0.32 * noise.noise(v.co * 1.4 + shift)
+        co = v.co * k
+        for n, d in cuts:
+            over = co.dot(n) - d
+            if over > 0:
+                co -= n * over * 0.94
+        co *= 1.0 + 0.06 * noise.noise(co * 5.5 + shift)
+        v.co = Vector((co.x * rx, co.y * rz, max(co.z * ry, -ry * 0.45)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    moss = bm.copy()
+    bmesh.ops.delete(moss, geom=[f for f in moss.faces if f.normal.z < 0.72 or noise.noise(f.calc_center_median() * 1.1 + shift) < 0.02], context='FACES')
+    for v in moss.verts:
+        v.co.z += 0.012 * ry
+    bmesh.ops.delete(moss, geom=[v for v in moss.verts if not v.link_faces], context='VERTS')
+    move = Matrix.Translation(lib.pt(x, ry * 0.42, z))
+    for mesh, mat in ((bm, 'rock'), (moss, 'moss')):
+        if not mesh.faces:
+            mesh.free()
+            continue
+        bmesh.ops.transform(mesh, matrix=move, verts=mesh.verts)
+        before = len(p.pieces)
+        if mat == 'moss':  # an open skin: keep its normals as they are (recalculating could turn it inside out)
+            me = bpy.data.meshes.new('piece')
+            mesh.to_mesh(me)
+            mesh.free()
+            me.materials.append(lib.material('moss'))
+            ob = bpy.data.objects.new('piece', me)
+            bpy.context.scene.collection.objects.link(ob)
+            p.pieces.append(ob)
+        else:
+            p._add(mesh, mat)
+        assert len(p.pieces) == before + 1
+
+
 def boulder(name, seed, size):
     p = setup(0.7)
     r = random.Random(seed)
-    lump(p, 'rock', 0, size * 0.55, 0, size * 1.1, size * 0.8, size * 0.95, seed, 0.3, 2, floor=0.5)
+    rock(p, 0, 0, size * 1.15, size * 0.85, size, seed, 4)
     for i in range(4):
         a = i * 1.7 + r.random()
-        d = size * r.uniform(0.7, 1.2)
-        s = size * r.uniform(0.35, 0.6)
-        lump(p, 'rock', math.sin(a) * d, s * 0.45, math.cos(a) * d, s * 1.1, s * 0.8, s, seed + i + 1, 0.3, 1, floor=0.4)
-    export([p], name, 'Props', texture=512)
+        d = size * r.uniform(0.85, 1.35)
+        s = size * r.uniform(0.25, 0.5)
+        rock(p, math.sin(a) * d, math.cos(a) * d, s * 1.15, s * 0.8, s, seed * 11 + i, 2 if size < 2 else 3)
+    export([p], name, 'Props', texture=1024)
 
 
 def birch(name, seed, h):

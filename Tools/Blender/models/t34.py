@@ -11,6 +11,7 @@ from parts import gun, mg, antenna  # noqa: E402
 
 reset()
 lib.AO_DISTANCE = 0.5
+lib.MUD = 1.35
 lib.PAINT.update({
     'paint': (0x4d5a33, 'noise', None), 'dark': (0x1d1d1a, 'noise', None), 'metal': (0x55524a, 'noise', None),
     'tyre': (0x1c1b19, 'noise', None), 'wood': (0x6a4b2a, 'slats', (0.12, 0.12)), 'glass': (0x2a3a40, 'noise', None),

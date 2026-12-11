@@ -20,7 +20,7 @@ def setup(extra=None):
     lib.PAINT.update({
         'ochre': (0xb08a56, 'noise', None), 'cream': (0xc2b698, 'noise', None), 'sage': (0x8d9580, 'noise', None),
         'rose': (0xa87c6c, 'noise', None), 'grey': (0x8c8a84, 'noise', None), 'stone': (0xb3a88f, 'panel', (0.9, 0.45)),
-        'roof': (0x474b50, 'slats', (0.3, 0.3)), 'redroof': (0x74463a, 'slats', (0.3, 0.3)), 'snow': (0xd9dee6, 'noise', None),
+        'roof': (0x474b50, 'noise', None), 'redroof': (0x74463a, 'noise', None), 'snow': (0xd9dee6, 'noise', None),
         'frame': (0xd8d2c0, 'noise', None), 'iron': (0x2b2c2c, 'noise', None), 'tram': (0x7c3128, 'noise', None),
         'bronze': (0x4d6256, 'noise', None), 'green': (0x3f6b50, 'noise', None), 'gilt': (0xc9a43c, 'noise', None),
         'red': (0x9c2f26, 'noise', None), 'azure': (0x2e5d86, 'noise', None),
@@ -63,7 +63,7 @@ def tenement(name, w, d, floors, wall, roof='roof', snow=False, seed=1):
     mat = 'snow' if snow else roof
     p.box('stone', (w + 0.5, 0.35, d + 0.5), (0, top, 0), bevel=0.03)
     p.loft(mat, [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], top + 0.3,
-           [(-w * 0.34, -d * 0.1), (w * 0.34, -d * 0.1), (w * 0.34, d * 0.1), (-w * 0.34, d * 0.1)], 2.1, bevel=0.05)
+           [(-w * 0.34, -d * 0.1), (w * 0.34, -d * 0.1), (w * 0.34, d * 0.1), (-w * 0.34, d * 0.1)], top + 2.2, bevel=0.05)
     for i in range(3):
         x = -w * 0.3 + i * w * 0.3 + r.uniform(-0.4, 0.4)
         z = r.choice((-1, 1)) * d * 0.17
@@ -93,27 +93,36 @@ def shelled(name, w, d, floors, wall, seed, snow=False):
         bays = max(2, int(ln / 2.3))
         phase = r.uniform(0, 6)
         with p.rot((cx, 0, cz), yaw=yaw):
+            corners = [max(1.4, min(h + 0.4, h * k * (0.74 + 0.22 * math.sin(c * 2.3 + phase) + r.uniform(-0.2, 0.2))))
+                       for c in range(int(ln / 1.7) + 2)]
+
+            def edge(u):
+                c = u * (len(corners) - 2)
+                i = int(c)
+                return corners[i] + (corners[i + 1] - corners[i]) * (c - i)
+
             for s in range(n):
-                u = (s + 0.5) / n
-                z = cz - ln / 2 + u * ln
-                top = h * k * (0.72 + 0.3 * math.sin(u * 4.0 + phase) + 0.14 * math.sin(u * 11.0 + phase * 2)) + r.uniform(-0.3, 0.3)
-                top = max(1.4, min(h + 0.4, top))
-                window = 0.28 < (u * bays) % 1.0 < 0.72
-                if not window:
-                    p.box(wall, (0.45, top, step), (cx, 0, z), bevel=0.0)
-                    if top < h - 0.3:
-                        p.box('brick', (0.4, 0.3, step), (cx, top, z), bevel=0.0)
-                    continue
-                y = 0.0
-                for f in range(floors):
-                    sill, head = f * FLOOR + 1.2, f * FLOOR + 2.8
-                    if top > y:
-                        p.box(wall, (0.45, min(sill, top) - y, step), (cx, y, z), bevel=0.0)
-                    if top > sill:
-                        p.box('soot', (0.56, 0.12, step), (cx, sill, z), bevel=0.0)
-                    y = head
-                if top > y:
-                    p.box(wall, (0.45, top - y, step), (cx, y, z), bevel=0.0)
+                z0, z1 = cz - ln / 2 + s * step, cz - ln / 2 + (s + 1) * step
+                t0, t1 = edge(s / n), edge((s + 1) / n)
+
+                def strip(mat, thick, a, b):  # the part of this slice between heights a and b, under the broken edge
+                    a0, a1, b0, b1 = min(a, t0), min(a, t1), min(b, t0), min(b, t1)
+                    if b0 - a0 > 0.01 or b1 - a1 > 0.01:
+                        p.prism(mat, [(z0, a0), (z1, a1), (z1, max(b1, a1 + 0.005)), (z0, max(b0, a0 + 0.005))], thick, cx, bevel=0.0)
+
+                if not 0.28 < ((s + 0.5) / n * bays) % 1.0 < 0.72:
+                    strip(wall, 0.45, 0.0, h + 1.0)
+                else:
+                    y = 0.0
+                    for f in range(floors):
+                        sill, head = f * FLOOR + 1.2, f * FLOOR + 2.8
+                        strip(wall, 0.45, y, sill)
+                        if min(t0, t1) > sill:
+                            p.box('soot', (0.56, 0.12, step), (cx, sill, (z0 + z1) / 2), bevel=0.0)
+                        y = head
+                    strip(wall, 0.45, y, h + 1.0)
+                if max(t0, t1) < h - 0.3:  # bare brick along the break
+                    p.prism('rubble', [(z0, t0), (z1, t1), (z1, t1 + 0.07), (z0, t0 + 0.07)], 0.4, cx, bevel=0.0)
     for f in range(1, floors):  # sagging floor slabs and joists
         for k in range(3):
             x, z = r.uniform(-hw * 0.7, hw * 0.7), r.choice((-1, 1)) * (hd - 1.1)
@@ -194,7 +203,7 @@ def brandenburg(name):
         p.box('stone', (6.0, 5.4, 6.0), (x, 0, 0), bevel=0.08)
         p.box('frame', (6.6, 0.4, 6.6), (x, 5.4, 0), bevel=0.04)
         p.loft('roof', [(x - 3.1, -3.1), (x + 3.1, -3.1), (x + 3.1, 3.1), (x - 3.1, 3.1)], 5.8,
-               [(x - 1.2, -0.2), (x + 1.2, -0.2), (x + 1.2, 0.2), (x - 1.2, 0.2)], 1.6, bevel=0.04)
+               [(x - 1.2, -0.2), (x + 1.2, -0.2), (x + 1.2, 0.2), (x - 1.2, 0.2)], 7.4, bevel=0.04)
         for z in (-3.02, 3.02):
             for dx in (-1.6, 0, 1.6):
                 p.box('soot', (0.8, 2.8, 0.14), (x + dx, 0.8, z), bevel=0.0)
@@ -249,7 +258,7 @@ def chimney(name):
     for y in (5.0, 11.0, 17.2):
         p.lathe('iron', [(0, 0), (0, 1.75 - y * 0.036), (0.3, 1.74 - y * 0.036), (0.3, 0)], (0, y, 0), seg=14, axis='y')
     p.box('brick', (9, 5, 7), (5.8, 0, 0), bevel=0.05)
-    p.loft('roof', [(1.3, -3.7), (10.3, -3.7), (10.3, 3.7), (1.3, 3.7)], 5.0, [(1.3, -0.2), (10.3, -0.2), (10.3, 0.2), (1.3, 0.2)], 2.0, bevel=0.04)
+    p.loft('roof', [(1.3, -3.7), (10.3, -3.7), (10.3, 3.7), (1.3, 3.7)], 5.0, [(1.3, -0.2), (10.3, -0.2), (10.3, 0.2), (1.3, 0.2)], 7.0, bevel=0.04)
     for x in (3.0, 5.8, 8.6):
         p.box('glass', (1.3, 2.2, 0.14), (x, 1.4, 3.52), bevel=0.0)
     export([p], name, 'Props', texture=1024)

@@ -17,6 +17,9 @@ view = args[2] if len(args) > 2 else 'front'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=fbx)
 scene = bpy.context.scene
+for o in list(scene.objects):  # YF_HIDE="bodyAim,bodyB" leaves alternative poses out of the picture
+    if o.name in os.environ.get('YF_HIDE', '').split(','):
+        bpy.data.objects.remove(o)
 corners = [o.matrix_world @ Vector(c) for o in scene.objects if o.type == 'MESH' for c in o.bound_box]
 lo = Vector([min(c[i] for c in corners) for i in range(3)])
 hi = Vector([max(c[i] for c in corners) for i in range(3)])

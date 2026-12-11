@@ -67,7 +67,13 @@ def moving(prefix, origin, limit=1):
     return None
 
 
+# Field wear for vehicles: set after reset() to the height (metres) the mud reaches; 0 leaves a model clean.
+MUD = 0.0
+
+
 def reset():
+    global MUD
+    MUD = 0.0
     MOVING.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -117,6 +123,8 @@ class Part:
     def __init__(self, name, origin=(0, 0, 0), place=None):
         """origin = pivot; place = where that pivot ends up (turret pivots must be at z = 0: recoil moves z)."""
         self.name, self.origin, self.place, self.pieces = name, origin, place or origin, []
+        self.parent = None    # name of the part this one hangs from in the game (a shin from a thigh)
+        self.bake_offset = 0  # moved this far sideways while baking, so alternative poses do not shade each other
 
     def _add(self, bm, mat, bevel=0.0):
         # a bevel triples a piece's triangles and cannot be seen on thin parts
@@ -461,6 +469,15 @@ def _painter(image, name):
     if tinted:
         dirt = mul(dirt, 0.4)
     colour = [lerp(c, mul(c, k), dirt) for c, k in zip(colour, (0.62, 0.55, 0.42))]
+    if MUD and not tinted:
+        # caked mud low down with a ragged edge, a film of road dust on flat tops, dark runs down the sides, chipped edges
+        caked = mul(op('SUBTRACT', 1.0, op('DIVIDE', add(z, mul(add(noise(3.2), -0.5), 1.3)), MUD), clamp=True), 1.7)
+        caked = op('MINIMUM', caked, 0.92)
+        colour = [lerp(c, m_, caked) for c, m_ in zip(colour, (0.34, 0.27, 0.18))]
+        dust = mul(step(up, 0.7), ramp(noise(1.7), 0.4, 0.68), 0.42)
+        colour = [lerp(c, m_, dust) for c, m_ in zip(colour, (0.56, 0.48, 0.33))]
+        runs = mul(ramp(noise(1.0, 7.0, 7.0, 0.5), 0.55, 0.72), wall, 0.45)
+        colour = [lerp(c, m_, runs) for c, m_ in zip(colour, (0.2, 0.14, 0.09))]
     if pattern == 'slab':
         oil = mul(ramp(noise(1.3), 0.63, 0.72), top)
         colour = [lerp(c, 0.3, mul(oil, 0.45)) for c in colour]
@@ -475,6 +492,9 @@ def _painter(image, name):
     edge = mul(op('SUBTRACT', 1.0, dot.outputs['Value']), 4.0)
     edge = mul(op('MINIMUM', edge, 1.0), ramp(ao.outputs['AO'], 0.55, 0.85), 0.24)
 
+    if MUD and not tinted:
+        chips = mul(step(op('SUBTRACT', 1.0, dot.outputs['Value']), 0.06), step(noise(11), 0.56))
+        colour = [lerp(c, m_, mul(chips, 0.85)) for c, m_ in zip(colour, (0.17, 0.11, 0.08))]
     rgb = new('ShaderNodeCombineColor')
     for i, c in enumerate(colour):
         value = add(mul(c, tone, shade), edge)
@@ -550,11 +570,21 @@ def _unwrap_and_bake(objs, size, clean, painted):
 def export(parts, name, folder='Units', texture=1024, scale=1.0, muzzle=None, clean=False, painted=True):
     """Bakes the model and writes Assets/_Project/Models/<folder>/<name>.fbx plus <name>_painted.png next to it.
     muzzle: where shots leave the gun (game coordinates, turret facing forward) - exported as an empty."""
-    objs = [p.build() for p in list(parts) + [m for m in MOVING.values() if m.pieces]]
-    for o in objs:
+    everything = list(parts) + [m for m in MOVING.values() if m.pieces]
+    objs = [p.build() for p in everything]
+    for p, o in zip(everything, objs):
         o.data.transform(Matrix.Scale(scale, 4))
         o.location *= scale
+        o.location.x += p.bake_offset
     image, used = _unwrap_and_bake(objs, texture, clean, painted)
+    for p, o in zip(everything, objs):
+        o.location.x -= p.bake_offset
+    named = {p.name: o for p, o in zip(everything, objs)}
+    for p, o in zip(everything, objs):
+        if p.parent:
+            local = o.location - named[p.parent].location
+            o.parent = named[p.parent]
+            o.location = local
 
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'Assets', '_Project', 'Models', folder))
     os.makedirs(root, exist_ok=True)

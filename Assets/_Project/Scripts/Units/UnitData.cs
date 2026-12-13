@@ -27,20 +27,15 @@ namespace YellowFront.Units
         public float attackInterval = 1f;
         public float attackRange = 18f;
 
-        [Header("Supply (0 capacity = unlimited)")]
-        public float ammoCapacity = 0f;      // rounds
-        public float ammoSupplyCost = 0f;    // supply points for a full refill
-        public float fuelCapacity = 0f;      // metres of travel
-        public float fuelSupplyCost = 0f;    // supply points for a full refill
-        [Tooltip("Supply trucks resupply friendly units within this range (0 = not a supply source)")]
-        public float supplyRange = 0f;
-        public float supplyRate = 0f;        // supply points per second the truck can hand out
+        [Header("Work")]
+        public bool isBuilder;       // a dozer: constructs and repairs buildings
+        public float cargo;          // > 0 = supply truck, supplies carried per trip
 
         [Header("Movement & Senses")]
         public float moveSpeed = 5f;
         public float sightRange = 28f;
 
-        public bool IsSupplyTruck => supplyRange > 0f;
+        public bool IsSupplyTruck => cargo > 0f;
         public bool CanAttack => damage > 0f;
     }
 }

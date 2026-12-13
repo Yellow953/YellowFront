@@ -84,7 +84,7 @@ namespace YellowFront.EditorTools
             float flat = 1f;
             flat = Mathf.Min(flat, Smooth(28f, 55f, Dist(x, z, PlayerHq)));
             flat = Mathf.Min(flat, Smooth(28f, 55f, Dist(x, z, EnemyHq)));
-            foreach (var s in Def.sectors)
+            foreach (var s in Def.supplies)
                 flat = Mathf.Min(flat, Smooth(s.radius + 4f, s.radius + 26f, Dist(x, z, s.pos)));
             flat = Mathf.Min(flat, Smooth(5f, 16f, DistToRoad(x, z)));
 
@@ -162,7 +162,7 @@ namespace YellowFront.EditorTools
                     float yard = Mathf.Min(Dist(x, z, PlayerHq), Dist(x, z, EnemyHq));
                     Blend(w, 2, (1f - Smooth(16f, 30f, yard + 8f * (Mathf.PerlinNoise(x * 0.12f, z * 0.12f) - 0.5f))) * (0.65f + 0.35f * Mathf.PerlinNoise(x * 0.2f, z * 0.2f)));
                     Blend(w, 5, (1f - Smooth(14f, 24f, yard)) * Smooth(0.55f, 0.75f, Mathf.PerlinNoise(x * 0.14f + 3f, z * 0.14f)) * 0.7f);
-                    foreach (var s in Def.sectors)
+                    foreach (var s in Def.supplies)
                         Blend(w, 2, (1f - Smooth(s.radius * 0.5f, s.radius * 1.1f, Dist(x, z, s.pos))) * 0.4f);
 
                     float burn = 0f;
@@ -241,16 +241,16 @@ namespace YellowFront.EditorTools
                     float px = x + R(-1.6f, 1.6f), pz = z + R(-1.6f, 1.6f);
                     if (Garden(px, pz) < 0.9f || !Open(px, pz, Def.roadWidth + 3f)) continue;
                     if (Physics.CheckSphere(Ground(new Vector3(px, 0f, pz)) + Vector3.up * 2f, 1.9f, ~(1 << Terrain.gameObject.layer))) continue;
-                    if (NearSector(px, pz)) continue;
+                    if (NearSupply(px, pz, 8f)) continue;
                     if (R() < 0.45f) Put(trees[Rng.Next(trees.Length)], px, pz, R(0f, 360f), R(0.55f, 0.85f));
                     else Put(shrubs[Rng.Next(shrubs.Length)], px, pz, R(0f, 360f), R(0.5f, 1f));
                 }
         }
 
-        bool NearSector(float x, float z)
+        public bool NearSupply(float x, float z, float gap)
         {
-            foreach (var s in Def.sectors)
-                if (Dist(x, z, s.pos) < s.radius * 0.7f) return true;
+            foreach (var s in Def.supplies)
+                if (Dist(x, z, s.pos) < gap) return true;
             return false;
         }
 
@@ -268,7 +268,7 @@ namespace YellowFront.EditorTools
             float yard = Mathf.Min(Dist(x, z, PlayerHq), Dist(x, z, EnemyHq));
             float mud = 1f - Smooth(Def.roadWidth - 0.3f, Def.roadWidth + 1.5f, road + ragged * 2.6f);
             mud = Mathf.Max(mud, 1f - Smooth(13f, 24f, yard + ragged * 14f));
-            foreach (var s in Def.sectors)
+            foreach (var s in Def.supplies)
                 mud = Mathf.Max(mud, 0.8f * (1f - Smooth(s.radius * 0.2f, s.radius * 0.8f, Dist(x, z, s.pos) + ragged * 12f)));
 
             float water = 0f, burn = 0f;
@@ -570,7 +570,7 @@ namespace YellowFront.EditorTools
 
         /// <summary>True where small decoration would not be in the way: off the roads and out of the base yards.</summary>
         public bool Open(float x, float z, float roadGap = 4.5f) =>
-            DistToRoad(x, z) > roadGap && Dist(x, z, PlayerHq) > 24f && Dist(x, z, EnemyHq) > 24f;
+            DistToRoad(x, z) > roadGap && Dist(x, z, PlayerHq) > 24f && Dist(x, z, EnemyHq) > 24f && !NearSupply(x, z, 6f);
 
         /// <summary>Clumps of bushes, stones and tufts of rubble over the whole play area.</summary>
         public void Scatter(string[] props, int clumps, int perClump, float spread, float minScale, float maxScale, float extent = 150f)

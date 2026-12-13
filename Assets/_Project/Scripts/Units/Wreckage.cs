@@ -46,7 +46,7 @@ namespace YellowFront.Units
 
             if (!victim.TryGetComponent<Unit>(out var unit)) return;
             var model = victim.transform.Find("Model");
-            bool infantry = unit.Data.fuelCapacity <= 0f;
+            bool infantry = unit.Data.armor == ArmorType.Infantry;
             if (!infantry) Fx.Play("Explosion", pos + Vector3.up, Quaternion.identity);
             if (model == null) return;
 

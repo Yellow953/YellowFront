@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using YellowFront.Buildings;
+using YellowFront.Economy;
 using YellowFront.Units;
 
 namespace YellowFront.Core
@@ -103,11 +104,16 @@ namespace YellowFront.Core
         {
             if (!additive) ClearSelection();
             var rect = Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+            var boxed = new List<Selectable>();
             foreach (var s in Selectable.All)
             {
                 if (s.TeamId != playerTeam || s.GetComponent<Building>() != null) continue;
-                if (rect.Overlaps(ScreenRect(s))) Select(s);
+                if (rect.Overlaps(ScreenRect(s))) boxed.Add(s);
             }
+            // a box over the army leaves the dozers and trucks at their work
+            bool Fighter(Selectable s) => s.TryGetComponent<Unit>(out var u) && u.Data.CanAttack;
+            if (boxed.Exists(Fighter)) boxed.RemoveAll(s => !Fighter(s));
+            foreach (var s in boxed) Select(s);
         }
 
         /// <summary>The part of the screen a unit's body covers, so dragging over any of a tank picks it up.</summary>
@@ -153,6 +159,7 @@ namespace YellowFront.Core
             for (int i = 0; i < count; i++)
             {
                 Vector3 offset = new((i % cols - (cols - 1) / 2f) * spacing, 0f, (i / cols - (cols - 1) / 2f) * spacing);
+                movers[i].GetComponent<IWorker>()?.Release();
                 movers[i].GetComponent<UnitCombat>().OrderAttackMove(hit.point + offset);
             }
         }
@@ -173,7 +180,25 @@ namespace YellowFront.Core
                 }
             }
 
-            if (Physics.Raycast(ray, out var hit, 1000f, groundMask)) OrderTo(hit.point);
+            if (!Physics.Raycast(ray, out var hit, 1000f, groundMask)) return;
+            if (Physics.Raycast(ray, out var thingHit, 1000f, selectableMask) && OrderWork(thingHit.collider)) return;
+            OrderTo(hit.point);
+        }
+
+        /// <summary>Dozers sent to a site or a damaged building, trucks to a pile or a depot. Other units just walk over.</summary>
+        bool OrderWork(Collider clicked)
+        {
+            var building = clicked.GetComponentInParent<Building>();
+            var pile = clicked.GetComponentInParent<SupplyPile>();
+            if (building != null && building.Team != playerTeam) building = null;
+            if (building == null && pile == null) return false;
+            bool any = false;
+            foreach (var s in selected)
+            {
+                if (building != null && building.NeedsWork && s.TryGetComponent<Builder>(out var builder)) { builder.Assign(building); any = true; }
+                else if (s.TryGetComponent<SupplyHauler>(out var hauler) && (pile != null || building.Data.isDropOff)) { hauler.Resume(pile); any = true; }
+            }
+            return any;
         }
 
         /// <summary>Units move to the point (grid spread); buildings set their rally point there.</summary>
@@ -193,6 +218,7 @@ namespace YellowFront.Core
             for (int i = 0; i < count; i++)
             {
                 Vector3 offset = new((i % cols - (cols - 1) / 2f) * spacing, 0f, (i / cols - (cols - 1) / 2f) * spacing);
+                movers[i].GetComponent<IWorker>()?.Release();
                 var combat = movers[i].GetComponent<UnitCombat>();
                 if (combat != null) combat.OrderMove(point + offset);
                 else movers[i].GetComponent<UnitMover>()?.MoveTo(point + offset);

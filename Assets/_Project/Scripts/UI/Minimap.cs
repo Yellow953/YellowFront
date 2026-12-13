@@ -10,7 +10,7 @@ using YellowFront.Units;
 namespace YellowFront.UI
 {
     /// <summary>
-    /// Command-bar radar: a top-down photo of the battlefield with fog, sectors, units and the camera's view.
+    /// Command-bar radar: a top-down photo of the battlefield with fog, supply piles, units and the camera's view.
     /// Left-click (or drag) moves the camera there; right-click orders the selection there.
     /// </summary>
     [RequireComponent(typeof(UnityEngine.UI.RawImage))]
@@ -99,12 +99,8 @@ namespace YellowFront.UI
                     pixels[y * Res + x] = new Color32((byte)Mathf.Min(255f, c.r * k), (byte)Mathf.Min(255f, c.g * k), (byte)Mathf.Min(255f, c.b * k), 255);
                 }
 
-            foreach (var s in Sector.All)
-            {
-                var colour = s.Owner == team ? new Color32(80, 255, 90, 255) : s.Owner >= 0 ? new Color32(255, 60, 40, 255) : new Color32(230, 230, 230, 255);
-                Circle(s.transform.position, s.radius, colour);
-                Dot(s.transform.position, 2, colour);
-            }
+            foreach (var pile in SupplyPile.All)
+                Dot(pile.transform.position, 3, new Color32(255, 205, 60, 255));
             foreach (var t in Targetable.All)
             {
                 if (t.Team != team && t.Hidden) continue;

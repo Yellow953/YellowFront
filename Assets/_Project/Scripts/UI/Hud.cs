@@ -26,8 +26,10 @@ namespace YellowFront.UI
         static readonly Color Accent = new(0.85f, 0.7f, 0.3f);
 
         int team;
-        TMP_Text manpowerText, materielText, supplyText, sectorText, timeText, warningText, hintText, titleText, infoText;
-        RectTransform selPanel, prodRow, queueRow;
+        TMP_Text suppliesText, manpowerText, timeText, warningText, hintText, titleText, infoText;
+        RectTransform selPanel, prodRow, queueRow, buildGrid;
+        TMP_Text buildNote;
+        readonly List<Builder> crew = new();
 
         class BuildButton { public UnityEngine.UI.Button Btn; public TMP_Text Label; public BuildingData Data; }
         class ProdButton { public UnityEngine.UI.Button Btn; public TMP_Text Label; public UnitData Unit; }
@@ -38,6 +40,7 @@ namespace YellowFront.UI
         readonly List<TMP_Text> queueLabels = new();
 
         Building current;
+        GameObject cancelButton;
         int selectionHash = int.MinValue;
         float nextTick;
 
@@ -61,32 +64,20 @@ namespace YellowFront.UI
         void Refresh()
         {
             var eco = EconomyManager.Instance;
-            var inc = eco.IncomePerSecond(team);
-            manpowerText.text = $"Manpower  <b>{eco.Manpower(team)}</b>  <size=70%><color=#9fd69f>+{inc.x:0.0}/s</color></size>";
-            materielText.text = $"Materiel  <b>{eco.Materiel(team)}</b>  <size=70%><color=#9fd69f>+{inc.y:0.0}/s</color></size>";
-            string supplyColor = eco.Supply(team) < 20 ? "#ff8a80" : "#ffffff";
-            supplyText.text = $"Supply  <b><color={supplyColor}>{eco.Supply(team)}</color></b>  <size=70%><color=#9fd69f>+{inc.z:0.0}/s</color></size>";
+            var inc = eco.PassiveIncome(team);
+            string trickle = inc.x > 0f ? $"  <size=70%><color=#9fd69f>+{inc.x:0.0}/s</color></size>" : "";
+            suppliesText.text = $"Supplies  <b>{eco.Supplies(team)}</b>{trickle}";
+            manpowerText.text = $"Manpower  <b>{eco.Manpower(team)}</b>  <size=70%><color=#9fd69f>+{inc.y:0.0}/s</color></size>";
 
-            // Warn when the army is running dry
-            int noAmmo = 0, noFuel = 0;
-            foreach (var u in Unit.All)
-            {
-                if (u.Team != team) continue;
-                var s = u.GetComponent<UnitSupply>();
-                if (s == null) continue;
-                if (!s.HasAmmo) noAmmo++;
-                if (!s.HasFuel) noFuel++;
-            }
-            warningText.gameObject.SetActive(noAmmo + noFuel > 0);
-            if (noAmmo + noFuel > 0)
-            {
-                string w = (noAmmo > 0 ? $"{noAmmo} out of ammo" : "") + (noAmmo > 0 && noFuel > 0 ? ", " : "") + (noFuel > 0 ? $"{noFuel} out of fuel" : "");
-                warningText.text = $"Supply warning: {w}. Move them near the HQ, a Supply Depot or a Supply Truck.";
-            }
-
-            int owned = 0;
-            foreach (var s in Sector.All) if (s.Owner == team) owned++;
-            sectorText.text = $"Sectors  <b>{owned}/{Sector.All.Count}</b>";
+            // Warn when nothing is bringing supplies in
+            bool depot = false, truck = false;
+            foreach (var b in Building.All) depot |= b.Team == team && b.Data.isDropOff;
+            foreach (var u in Unit.All) truck |= u.Team == team && u.Data.IsSupplyTruck;
+            string warning = !depot ? "Build a Supply Depot with a dozer to bring in supplies."
+                : !truck ? "No supply trucks. Train one at the Supply Depot."
+                : SupplyPile.All.Count == 0 ? "All supply piles are used up." : "";
+            warningText.gameObject.SetActive(warning.Length > 0);
+            warningText.text = warning;
 
             if (MatchManager.Instance != null)
             {
@@ -94,8 +85,13 @@ namespace YellowFront.UI
                 timeText.text = $"Time  <b>{sec / 60}:{sec % 60:00}</b>";
             }
 
+            crew.Clear();
+            foreach (var s in selection.Selected)
+                if (s.TryGetComponent<Builder>(out var builder)) crew.Add(builder);
+            buildGrid.gameObject.SetActive(crew.Count > 0);
+            buildNote.gameObject.SetActive(crew.Count == 0);
             foreach (var b in buildButtons)
-                b.Btn.interactable = eco.CanAfford(team, b.Data.cost);
+                b.Btn.interactable = eco.CanAfford(team, b.Data.cost) && (b.Data.maxCount == 0 || Building.Count(team, b.Data) < b.Data.maxCount);
 
             var abilities = Abilities.Instance;
             if (abilities != null)
@@ -141,9 +137,11 @@ namespace YellowFront.UI
             if (current != null)
             {
                 titleText.text = $"<b>{current.Data.displayName}</b>   <size=70%>HP {current.Health.Current:0}/{current.Health.Max:0}</size>";
-                infoText.text = current.IsConstructed
-                    ? "Right-click ground to set rally point"
-                    : $"<color=#ffb74d>Under construction  {current.ConstructionProgress * 100f:0}%</color>";
+                infoText.text = !current.IsConstructed
+                    ? $"<color=#ffb74d>Under construction  {current.ConstructionProgress * 100f:0}%</color>   Needs a dozer: select one and right-click the site"
+                    : current.Data.produces.Count > 0 ? "Right-click ground to set rally point" : Describe(current.Data);
+                cancelButton.SetActive(!current.IsConstructed);
+                prodRow.gameObject.SetActive(current.IsConstructed);
                 foreach (var p in prodButtons)
                     p.Btn.interactable = current.IsConstructed && current.Queue.Count < Building.MaxQueue && eco.CanAfford(team, p.Unit.cost);
                 if (queueLabels.Count != current.Queue.Count) RebuildQueueRow();
@@ -158,14 +156,11 @@ namespace YellowFront.UI
             {
                 var counts = new SortedDictionary<string, int>();
                 Unit single = null;
-                int lowAmmo = 0, lowFuel = 0;
                 foreach (var s in sel)
                 {
                     var u = s.GetComponent<Unit>();
                     if (u == null) continue;
                     single = u;
-                    var us = u.GetComponent<UnitSupply>();
-                    if (us != null) { if (!us.HasAmmo) lowAmmo++; if (!us.HasFuel) lowFuel++; }
                     counts[u.Data.displayName] = counts.TryGetValue(u.Data.displayName, out int n) ? n + 1 : 1;
                 }
                 titleText.text = $"<b>{sel.Count} selected</b>";
@@ -174,13 +169,21 @@ namespace YellowFront.UI
                 if (sel.Count == 1 && single != null)
                 {
                     sb.Append($"HP {single.Health.Current:0}/{single.Health.Max:0}");
-                    var us = single.GetComponent<UnitSupply>();
-                    if (us != null && us.UsesAmmo) sb.Append($"   Ammo {us.Ammo:0}/{single.Data.ammoCapacity:0}");
-                    if (us != null && us.UsesFuel) sb.Append($"   Fuel {us.Fuel:0}/{single.Data.fuelCapacity:0}");
+                    if (single.TryGetComponent<SupplyHauler>(out var hauler))
+                        sb.Append(hauler.Active ? $"   Cargo {hauler.Load:0}" : "   Stopped: right-click a supply pile or depot");
+                    if (single.TryGetComponent<Builder>(out var builder))
+                        sb.Append(builder.IsIdle ? "   Idle" : builder.IsWorking ? "   Building" : "   Driving to site");
                 }
-                else if (lowAmmo + lowFuel > 0) sb.Append($"<color=#ffb74d>{lowAmmo} no ammo, {lowFuel} no fuel</color>");
                 infoText.text = sb.ToString();
             }
+        }
+
+        static string Describe(BuildingData d)
+        {
+            if (d.isHQ) return "";
+            if (d.manpowerPerSecond > 0f && d.suppliesPerSecond <= 0f) return $"Provides {d.manpowerPerSecond:0.0} manpower per second";
+            if (d.deliveryBonus > 0f) return $"Truck loads are worth +{d.deliveryBonus * 100f:0}%, plus {d.suppliesPerSecond:0.0} supplies per second";
+            return "";
         }
 
         void RebuildSelectionPanel(IReadOnlyList<Selectable> sel)
@@ -194,6 +197,7 @@ namespace YellowFront.UI
             queueLabels.Clear();
             prodRow.gameObject.SetActive(current != null);
             queueRow.gameObject.SetActive(current != null);
+            cancelButton.SetActive(false);
             if (current == null) return;
 
             current.QueueChanged -= RebuildQueueRow; // avoid double subscription
@@ -284,10 +288,8 @@ namespace YellowFront.UI
             hlg.childAlignment = TextAnchor.MiddleLeft;
             hlg.childControlWidth = true; hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false; hlg.childForceExpandHeight = false;
-            manpowerText = TopText(top, "Manpower", 330);
-            materielText = TopText(top, "Materiel", 330);
-            supplyText = TopText(top, "Supply", 330);
-            sectorText = TopText(top, "Sectors", 200);
+            suppliesText = TopText(top, "Supplies", 360);
+            manpowerText = TopText(top, "Manpower", 360);
             timeText = TopText(top, "Time", 160);
 
             // Command bar across the bottom: radar | selection and production | construction
@@ -315,17 +317,30 @@ namespace YellowFront.UI
             header.rectTransform.offsetMin = new Vector2(14, -34); header.rectTransform.offsetMax = new Vector2(0, -6);
             var grid = NewRect("Grid", bm);
             grid.anchorMin = Vector2.zero; grid.anchorMax = Vector2.one;
-            grid.offsetMin = new Vector2(10, 10); grid.offsetMax = new Vector2(-10, -40);
+            grid.offsetMin = new Vector2(8, 8); grid.offsetMax = new Vector2(-8, -38);
+            buildGrid = grid;
             var cells = grid.gameObject.AddComponent<UnityEngine.UI.GridLayoutGroup>();
-            cells.cellSize = new Vector2(132, 186);
-            cells.spacing = new Vector2(7, 7);
+            cells.cellSize = new Vector2(204, 60);
+            cells.spacing = new Vector2(6, 4);
+            buildNote = NewText(bm, "Note", "Select a Dozer to build.\nTrain more at your headquarters.", 18, TextAlignmentOptions.Center, new Color(0.75f, 0.78f, 0.8f));
+            buildNote.rectTransform.anchorMin = Vector2.zero; buildNote.rectTransform.anchorMax = Vector2.one;
+            buildNote.rectTransform.offsetMin = new Vector2(10, 10); buildNote.rectTransform.offsetMax = new Vector2(-10, -38);
             var faction = GameContext.Instance.FactionOf(team);
             foreach (var d in buildMenu)
             {
                 if (d == null || d.isHQ || d.faction != faction) continue;
                 var data = d;
-                var btn = IconButton(grid, d.displayName, d.icon, $"<b>{d.displayName}</b>\n<size=85%>{d.cost}</size>", 132f, 186f, out var label);
-                btn.onClick.AddListener(() => BuildPlacer.Instance.Begin(data));
+                var btn = NewButton(grid, d.displayName, out var label, 204f, 60f);
+                label.text = $"<b>{d.displayName}</b>\n<size=85%>{d.cost}</size>";
+                label.fontSize = 15;
+                label.alignment = TextAlignmentOptions.Left;
+                label.margin = new Vector4(64, 0, 2, 0);
+                var pic = NewRect("Icon", btn.transform);
+                pic.anchorMin = Vector2.zero; pic.anchorMax = new Vector2(0, 1); pic.pivot = new Vector2(0, 0.5f);
+                pic.offsetMin = new Vector2(4, 4); pic.offsetMax = new Vector2(58, -4);
+                var img = pic.gameObject.AddComponent<UnityEngine.UI.Image>();
+                img.sprite = d.icon; img.preserveAspect = true; img.raycastTarget = false;
+                btn.onClick.AddListener(() => BuildPlacer.Instance.Begin(data, crew));
                 buildButtons.Add(new BuildButton { Btn = btn, Label = label, Data = d });
             }
 
@@ -360,6 +375,13 @@ namespace YellowFront.UI
             AddLayout(infoText.rectTransform, 22f);
             prodRow = NewRow(selPanel, "ProductionRow", 124f);
             queueRow = NewRow(selPanel, "QueueRow", 28f);
+            var cancel = NewButton(selPanel, "CancelBuild", out var cancelLabel, 260f, 40f);
+            cancelLabel.text = "Cancel construction (refund)";
+            cancelLabel.fontSize = 17;
+            cancel.onClick.AddListener(() => { if (current != null) current.CancelConstruction(); });
+            cancelButton = cancel.gameObject;
+            AddLayout((RectTransform)cancel.transform, 40f);
+            cancelButton.SetActive(false);
             selPanel.gameObject.SetActive(false);
 
             // Supply warning (under the top bar)

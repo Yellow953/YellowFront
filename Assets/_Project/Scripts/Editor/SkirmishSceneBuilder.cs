@@ -28,7 +28,7 @@ namespace YellowFront.EditorTools
         const string BuildingPrefabDir = "Assets/_Project/Prefabs/Buildings";
         const string ModelRoot = "Assets/_Project/Models";
 
-        enum Body { Infantry, Tank, Truck }
+        enum Body { Infantry, Tank, Truck, Dozer }
 
         [MenuItem("YellowFront/Build All Battlefields")]
         public static void Build() => Build(null);
@@ -49,48 +49,59 @@ namespace YellowFront.EditorTools
 
             // Unit types (placeholder numbers, tuned in the data assets)
             var rifleman = MakeUnit("SovietRifleman", "Rifleman", Faction.USSR, Body.Infantry,
-                hp: 60, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 6, interval: 1.0f, range: 18, speed: 5, sight: 28, cost: new Cost(30, 0), buildTime: 4f, ammo: 40, ammoCost: 6);
+                hp: 60, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 6, interval: 1.0f, range: 18, speed: 5, sight: 28, cost: new Cost(30, 0), buildTime: 4f);
             var t34 = MakeUnit("SovietT34", "T-34", Faction.USSR, Body.Tank,
-                hp: 400, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 45, interval: 3.0f, range: 30, speed: 7, sight: 38, cost: new Cost(60, 120), buildTime: 12f, fuel: 800, fuelCost: 20);
+                hp: 400, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 45, interval: 3.0f, range: 30, speed: 7, sight: 38, cost: new Cost(60, 350), buildTime: 12f);
             var grenadier = MakeUnit("GermanGrenadier", "Grenadier", Faction.Germany, Body.Infantry,
-                hp: 65, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 7, interval: 1.1f, range: 18, speed: 5, sight: 28, cost: new Cost(30, 0), buildTime: 4f, ammo: 40, ammoCost: 6);
+                hp: 65, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 7, interval: 1.1f, range: 18, speed: 5, sight: 28, cost: new Cost(30, 0), buildTime: 4f);
             var panzer = MakeUnit("GermanPanzerIV", "Panzer IV", Faction.Germany, Body.Tank,
-                hp: 450, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 50, interval: 3.2f, range: 32, speed: 6.5f, sight: 38, cost: new Cost(60, 130), buildTime: 12.5f, fuel: 750, fuelCost: 20);
+                hp: 450, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 50, interval: 3.2f, range: 32, speed: 6.5f, sight: 38, cost: new Cost(60, 380), buildTime: 12.5f);
 
             var sovTruck = MakeUnit("SovietTruck", "Supply Truck", Faction.USSR, Body.Truck,
-                hp: 120, armor: ArmorType.LightArmor, radius: 1.2f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 8, sight: 25,
-                cost: new Cost(20, 40), buildTime: 8f, fuel: 1000, fuelCost: 25, supplyRange: 16, supplyRate: 4);
+                hp: 150, armor: ArmorType.LightArmor, radius: 1.2f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 8, sight: 25,
+                cost: new Cost(10, 120), buildTime: 8f, cargo: 30);
             var gerTruck = MakeUnit("GermanTruck", "Supply Truck", Faction.Germany, Body.Truck,
-                hp: 120, armor: ArmorType.LightArmor, radius: 1.2f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 8, sight: 25,
-                cost: new Cost(20, 40), buildTime: 8f, fuel: 1000, fuelCost: 25, supplyRange: 16, supplyRate: 4);
+                hp: 150, armor: ArmorType.LightArmor, radius: 1.2f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 8, sight: 25,
+                cost: new Cost(10, 120), buildTime: 8f, cargo: 30);
+            var sovDozer = MakeUnit("SovietDozer", "Dozer", Faction.USSR, Body.Dozer,
+                hp: 220, armor: ArmorType.LightArmor, radius: 1.4f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 6, sight: 28,
+                cost: new Cost(20, 200), buildTime: 8f, builder: true);
+            var gerDozer = MakeUnit("GermanDozer", "Dozer", Faction.Germany, Body.Dozer,
+                hp: 220, armor: ArmorType.LightArmor, radius: 1.4f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 6, sight: 28,
+                cost: new Cost(20, 200), buildTime: 8f, builder: true);
 
             // Buildings
-            var sovHQ = MakeBuilding("SovietHQ", "Kremlin", Faction.USSR, new Vector2(22, 20), 2000, new Cost(0, 0), true, rifleman);
-            var sovBarracks = MakeBuilding("SovietBarracks", "Barracks", Faction.USSR, new Vector2(10, 10), 800, new Cost(50, 100), false, rifleman);
-            var sovMotor = MakeBuilding("SovietMotorPool", "Motor Pool", Faction.USSR, new Vector2(12, 14), 1000, new Cost(0, 200), false, t34, sovTruck);
-            var gerHQ = MakeBuilding("GermanHQ", "Reichstag", Faction.Germany, new Vector2(22, 20), 2000, new Cost(0, 0), true, grenadier);
-            var gerBarracks = MakeBuilding("GermanBarracks", "Barracks", Faction.Germany, new Vector2(10, 10), 800, new Cost(50, 100), false, grenadier);
-            var gerMotor = MakeBuilding("GermanMotorPool", "Motor Pool", Faction.Germany, new Vector2(12, 14), 1000, new Cost(0, 200), false, panzer, gerTruck);
+            var sovHQ = MakeBuilding("SovietHQ", "Kremlin", Faction.USSR, new Vector2(22, 20), 2000, new Cost(0, 0), true, sovDozer);
+            var sovBarracks = MakeBuilding("SovietBarracks", "Barracks", Faction.USSR, new Vector2(10, 10), 800, new Cost(0, 200), false, rifleman);
+            var sovMotor = MakeBuilding("SovietMotorPool", "War Factory", Faction.USSR, new Vector2(12, 14), 1000, new Cost(0, 500), false, t34);
+            var sovDepot = MakeBuilding("SovietDepot", "Supply Depot", Faction.USSR, new Vector2(8, 8), 700, new Cost(0, 300), false, sovTruck);
+            var sovHouse = MakeBuilding("SovietHouse", "House", Faction.USSR, new Vector2(6, 6), 350, new Cost(0, 150), false);
+            var sovPlant = MakeBuilding("SovietPlant", "Processing Plant", Faction.USSR, new Vector2(10, 10), 800, new Cost(0, 400), false);
+            var gerHQ = MakeBuilding("GermanHQ", "Reichstag", Faction.Germany, new Vector2(22, 20), 2000, new Cost(0, 0), true, gerDozer);
+            var gerBarracks = MakeBuilding("GermanBarracks", "Barracks", Faction.Germany, new Vector2(10, 10), 800, new Cost(0, 200), false, grenadier);
+            var gerMotor = MakeBuilding("GermanMotorPool", "War Factory", Faction.Germany, new Vector2(12, 14), 1000, new Cost(0, 500), false, panzer);
+            var gerDepot = MakeBuilding("GermanDepot", "Supply Depot", Faction.Germany, new Vector2(8, 8), 700, new Cost(0, 300), false, gerTruck);
+            var gerHouse = MakeBuilding("GermanHouse", "House", Faction.Germany, new Vector2(6, 6), 350, new Cost(0, 150), false);
+            var gerPlant = MakeBuilding("GermanPlant", "Processing Plant", Faction.Germany, new Vector2(10, 10), 800, new Cost(0, 400), false);
+            foreach (var hqData in new[] { sovHQ, gerHQ }) { hqData.buildTime = 0f; hqData.manpowerPerSecond = 0.6f; hqData.suppliesPerSecond = 1f; }
+            foreach (var bd in new[] { sovBarracks, gerBarracks }) bd.buildTime = 20f;
+            foreach (var bd in new[] { sovMotor, gerMotor }) bd.buildTime = 30f;
+            foreach (var bd in new[] { sovDepot, gerDepot }) { bd.buildTime = 15f; bd.isDropOff = true; }
+            sovDepot.freeUnit = sovTruck; gerDepot.freeUnit = gerTruck;
+            foreach (var bd in new[] { sovHouse, gerHouse }) { bd.buildTime = 10f; bd.manpowerPerSecond = 0.7f; bd.maxCount = 8; }
+            foreach (var bd in new[] { sovPlant, gerPlant }) { bd.buildTime = 25f; bd.suppliesPerSecond = 2.5f; bd.deliveryBonus = 0.25f; bd.maxCount = 2; }
 
-            var sovDepot = MakeBuilding("SovietDepot", "Supply Depot", Faction.USSR, new Vector2(8, 8), 500, new Cost(0, 60), false);
-            var gerDepot = MakeBuilding("GermanDepot", "Supply Depot", Faction.Germany, new Vector2(8, 8), 500, new Cost(0, 60), false);
-            sovHQ.buildTime = 0f; gerHQ.buildTime = 0f;
-            sovBarracks.buildTime = 20f; gerBarracks.buildTime = 20f;
-            sovMotor.buildTime = 30f; gerMotor.buildTime = 30f;
-            sovDepot.buildTime = 12f; gerDepot.buildTime = 12f;
-            foreach (var bd in new[] { sovHQ, sovBarracks, sovMotor, sovDepot, gerHQ, gerBarracks, gerMotor, gerDepot }) EditorUtility.SetDirty(bd);
-            foreach (var hqData in new[] { sovHQ, gerHQ }) { hqData.supplyRange = 32f; hqData.supplyRate = 10f; EditorUtility.SetDirty(hqData); }
-            foreach (var depot in new[] { sovDepot, gerDepot }) { depot.supplyRange = 30f; depot.supplyRate = 6f; depot.allowNearOwnedSector = true; EditorUtility.SetDirty(depot); }
+            var units = new[] { rifleman, grenadier, t34, panzer, sovTruck, gerTruck, sovDozer, gerDozer };
+            var buildings = new[] { sovHQ, sovHouse, sovDepot, sovBarracks, sovMotor, sovPlant, gerHQ, gerHouse, gerDepot, gerBarracks, gerMotor, gerPlant };
+            foreach (var bd in buildings) EditorUtility.SetDirty(bd);
 
-            IconBaker.Bake(new[] { rifleman, grenadier, t34, panzer, sovTruck, gerTruck },
-                           new[] { sovHQ, sovBarracks, sovMotor, sovDepot, gerHQ, gerBarracks, gerMotor, gerDepot });
+            IconBaker.Bake(units, buildings);
+            var pilePrefab = BuildPilePrefab();
 
             // Opening a new scene unloads assets nothing references yet, which would null these variables.
-            var keep = new Object[]
-            {
-                matTeam0, matTeam1, unlitTeam0, unlitTeam1, unlitNeutral, rifleman, grenadier, t34, panzer, sovTruck, gerTruck,
-                sovHQ, sovBarracks, sovMotor, sovDepot, gerHQ, gerBarracks, gerMotor, gerDepot,
-            };
+            var keep = new System.Collections.Generic.List<Object> { matTeam0, matTeam1, unlitTeam0, unlitTeam1, unlitNeutral, pilePrefab };
+            keep.AddRange(units);
+            keep.AddRange(buildings);
             foreach (var o in keep) o.hideFlags |= HideFlags.DontUnloadUnusedAsset;
 
             Foliage.Build();
@@ -128,7 +139,6 @@ namespace YellowFront.EditorTools
             cso.ApplyModifiedPropertiesWithoutUndo();
 
             new GameObject("EconomyManager").AddComponent<EconomyManager>();
-            new GameObject("SupplyManager").AddComponent<SupplyManager>();
 
             var placer = new GameObject("BuildPlacer").AddComponent<BuildPlacer>();
             var pso = new SerializedObject(placer);
@@ -146,7 +156,7 @@ namespace YellowFront.EditorTools
             // HUD
             var hud = new GameObject("Hud").AddComponent<Hud>();
             var hso = new SerializedObject(hud);
-            SetObjArray(hso.FindProperty("buildMenu"), sovHQ, sovBarracks, sovMotor, sovDepot, gerHQ, gerBarracks, gerMotor, gerDepot);
+            SetObjArray(hso.FindProperty("buildMenu"), System.Array.ConvertAll(buildings, b => (Object)b));
             hso.FindProperty("selection").objectReferenceValue = sel;
             hso.ApplyModifiedPropertiesWithoutUndo();
 
@@ -156,6 +166,8 @@ namespace YellowFront.EditorTools
             aso.FindProperty("barracks").objectReferenceValue = sovBarracks;
             aso.FindProperty("motorPool").objectReferenceValue = sovMotor;
             aso.FindProperty("supplyDepot").objectReferenceValue = sovDepot;
+            aso.FindProperty("house").objectReferenceValue = sovHouse;
+            aso.FindProperty("plant").objectReferenceValue = sovPlant;
             aso.ApplyModifiedPropertiesWithoutUndo();
 
             // Commander abilities, weather and ambient sound
@@ -188,8 +200,8 @@ namespace YellowFront.EditorTools
             var mso = new SerializedObject(setup);
             var nations = mso.FindProperty("nations");
             nations.arraySize = 2;
-            SetNation(nations.GetArrayElementAtIndex(0), Faction.Germany, gerHQ, gerBarracks, gerMotor, gerDepot, grenadier, panzer, matTeam0, unlitTeam0);
-            SetNation(nations.GetArrayElementAtIndex(1), Faction.USSR, sovHQ, sovBarracks, sovMotor, sovDepot, rifleman, t34, matTeam1, unlitTeam1);
+            SetNation(nations.GetArrayElementAtIndex(0), Faction.Germany, gerHQ, gerBarracks, gerMotor, gerDepot, gerHouse, gerPlant, grenadier, panzer, gerDozer, matTeam0, unlitTeam0);
+            SetNation(nations.GetArrayElementAtIndex(1), Faction.USSR, sovHQ, sovBarracks, sovMotor, sovDepot, sovHouse, sovPlant, rifleman, t34, sovDozer, matTeam1, unlitTeam1);
             mso.FindProperty("context").objectReferenceValue = ctx;
             mso.FindProperty("ai").objectReferenceValue = ai;
             mso.FindProperty("abilities").objectReferenceValue = abilities;
@@ -199,9 +211,17 @@ namespace YellowFront.EditorTools
             mso.FindProperty("enemyArmy").vector3Value = new Vector3(0f, 0f, 62f);
             mso.ApplyModifiedPropertiesWithoutUndo();
 
-            // Sectors
-            var secParent = new GameObject("Sectors").transform;
-            foreach (var s in map.sectors) MakeSector(s.name, s.pos, s.radius, s.mp, s.mat, s.owner, secParent, unlitNeutral);
+            // Supply piles
+            var piles = new GameObject("Supplies").transform;
+            foreach (var def in map.supplies)
+            {
+                var pile = (GameObject)PrefabUtility.InstantiatePrefab(pilePrefab, piles);
+                pile.name = "Supplies_" + def.name.Replace(" ", "");
+                var pos = def.pos;
+                if (Terrain.activeTerrain != null) pos.y = Terrain.activeTerrain.SampleHeight(pos);
+                pile.transform.position = pos;
+                pile.GetComponent<SupplyPile>().capacity = def.amount;
+            }
 
             EditorSceneManager.SaveScene(scene, ScenePath(map));
             }
@@ -217,17 +237,50 @@ namespace YellowFront.EditorTools
         }
 
         static void SetNation(SerializedProperty p, Faction faction, BuildingData hq, BuildingData barracks, BuildingData motorPool,
-                              BuildingData depot, UnitData infantry, UnitData tank, Material paint, Material unlit)
+                              BuildingData depot, BuildingData house, BuildingData plant, UnitData infantry, UnitData tank, UnitData dozer,
+                              Material paint, Material unlit)
         {
             p.FindPropertyRelative("faction").enumValueIndex = (int)faction;
             p.FindPropertyRelative("hq").objectReferenceValue = hq;
             p.FindPropertyRelative("barracks").objectReferenceValue = barracks;
             p.FindPropertyRelative("motorPool").objectReferenceValue = motorPool;
             p.FindPropertyRelative("supplyDepot").objectReferenceValue = depot;
+            p.FindPropertyRelative("house").objectReferenceValue = house;
+            p.FindPropertyRelative("plant").objectReferenceValue = plant;
             p.FindPropertyRelative("infantry").objectReferenceValue = infantry;
             p.FindPropertyRelative("tank").objectReferenceValue = tank;
+            p.FindPropertyRelative("dozer").objectReferenceValue = dozer;
             p.FindPropertyRelative("paint").objectReferenceValue = paint;
             p.FindPropertyRelative("unlit").objectReferenceValue = unlit;
+        }
+
+        static GameObject BuildPilePrefab()
+        {
+            var root = new GameObject("SupplyPile");
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+            var model = FindModel("Props", "SupplyPile");
+            if (model != null) AttachModel(visual.gameObject, model, out _);
+            else
+            {
+                var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                box.transform.SetParent(visual, false);
+                box.transform.localPosition = new Vector3(0f, 1f, 0f);
+                box.transform.localScale = new Vector3(5f, 2f, 5f);
+                box.GetComponent<MeshRenderer>().sharedMaterial = GetMat("SupplyCrate", new Color(0.8f, 0.7f, 0.25f));
+            }
+            var obstacle = root.AddComponent<NavMeshObstacle>();
+            obstacle.shape = NavMeshObstacleShape.Box;
+            obstacle.center = new Vector3(0f, 1f, 0f);
+            obstacle.size = new Vector3(SupplyPile.Radius * 1.6f, 2f, SupplyPile.Radius * 1.6f);
+            obstacle.carving = true;
+            var pile = root.AddComponent<SupplyPile>();
+            var so = new SerializedObject(pile);
+            so.FindProperty("visual").objectReferenceValue = visual;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, "Assets/_Project/Prefabs/Buildings/SupplyPile.prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
         }
 
         static void BuildMenuScene()
@@ -247,7 +300,7 @@ namespace YellowFront.EditorTools
 
         static UnitData MakeUnit(string id, string displayName, Faction faction, Body body, float hp, ArmorType armor, float radius,
                                  DamageType dtype, float dmg, float interval, float range, float speed, float sight, Cost cost, float buildTime,
-                                 float ammo = 0f, float ammoCost = 0f, float fuel = 0f, float fuelCost = 0f, float supplyRange = 0f, float supplyRate = 0f)
+                                 float cargo = 0f, bool builder = false)
         {
             string dataPath = $"{DataDir}/{id}.asset";
             var data = AssetDatabase.LoadAssetAtPath<UnitData>(dataPath);
@@ -261,8 +314,7 @@ namespace YellowFront.EditorTools
             data.damageType = dtype; data.damage = dmg; data.attackInterval = interval; data.attackRange = range;
             data.moveSpeed = speed; data.sightRange = sight;
             data.cost = cost; data.buildTime = buildTime;
-            data.ammoCapacity = ammo; data.ammoSupplyCost = ammoCost; data.fuelCapacity = fuel; data.fuelSupplyCost = fuelCost;
-            data.supplyRange = supplyRange; data.supplyRate = supplyRate;
+            data.cargo = cargo; data.isBuilder = builder;
 
             data.prefab = BuildPrefab(id, data, body);
             EditorUtility.SetDirty(data);
@@ -336,7 +388,7 @@ namespace YellowFront.EditorTools
                 teamRenderers.Add(body.GetComponent<MeshRenderer>());
                 height = 2f;
             }
-            else if (bodyType == Body.Truck)
+            else if (bodyType == Body.Truck || bodyType == Body.Dozer)
             {
                 var bed = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 bed.name = "Bed";
@@ -439,7 +491,8 @@ namespace YellowFront.EditorTools
             root.AddComponent<Health>();
             root.AddComponent<Targetable>();
             var unit = root.AddComponent<Unit>();
-            root.AddComponent<UnitSupply>();
+            if (data.isBuilder) root.AddComponent<Builder>();
+            if (data.IsSupplyTruck) root.AddComponent<SupplyHauler>();
             var combat = root.AddComponent<UnitCombat>();
 
             var rso = new SerializedObject(root.GetComponent<Selectable>());
@@ -470,44 +523,6 @@ namespace YellowFront.EditorTools
             for (int i = 0; i < objs.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = objs[i];
         }
 
-        static void SpawnBuilding(BuildingData d, int team, Material teamMat, Vector3 pos, Transform parent)
-        {
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(d.prefab, parent);
-            go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(team == 0 ? Vector3.forward : Vector3.back));
-            go.GetComponent<Selectable>().TeamId = team;
-            go.GetComponent<Building>().ApplyTeamMaterial(teamMat);
-        }
-
-        static void MakeSector(string name, Vector3 pos, float radius, float mp, float mat, int owner, Transform parent, Material neutral)
-        {
-            var root = new GameObject("Sector_" + name.Replace(" ", ""));
-            root.transform.SetParent(parent);
-            root.transform.position = pos;
-
-            var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pole.name = "Pole";
-            Object.DestroyImmediate(pole.GetComponent<Collider>());
-            pole.transform.SetParent(root.transform, false);
-            pole.transform.localPosition = new Vector3(0f, 3.5f, 0f);
-            pole.transform.localScale = new Vector3(0.25f, 3.5f, 0.25f);
-            pole.GetComponent<MeshRenderer>().sharedMaterial = GetMat("Pole", new Color(0.2f, 0.2f, 0.2f));
-
-            var flag = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            flag.name = "Flag";
-            Object.DestroyImmediate(flag.GetComponent<Collider>());
-            flag.transform.SetParent(root.transform, false);
-            flag.transform.localPosition = new Vector3(1.2f, 6f, 0f);
-            flag.transform.localScale = new Vector3(2.2f, 1.3f, 0.1f);
-            flag.GetComponent<MeshRenderer>().sharedMaterial = neutral;
-
-            var s = root.AddComponent<Sector>();
-            s.displayName = name; s.radius = radius; s.manpowerPerSecond = mp; s.materielPerSecond = mat; s.startOwner = owner;
-            var sso = new SerializedObject(s);
-            sso.FindProperty("flag").objectReferenceValue = flag.GetComponent<Renderer>();
-            sso.FindProperty("flagTransform").objectReferenceValue = flag.transform;
-            sso.ApplyModifiedPropertiesWithoutUndo();
-        }
-
         static BuildingData MakeBuilding(string id, string displayName, Faction faction, Vector2 footprint, float hp, Cost cost, bool isHQ, params UnitData[] produces)
         {
             string dataPath = $"{BuildingDataDir}/{id}.asset";
@@ -520,7 +535,8 @@ namespace YellowFront.EditorTools
                 AssetDatabase.CreateAsset(data, dataPath);
             }
             data.displayName = displayName; data.faction = faction; data.footprint = footprint; data.maxHealth = hp;
-            data.cost = cost; data.isHQ = isHQ; data.visionRange = isHQ ? 45f : 35f; data.produces = new System.Collections.Generic.List<UnitData>(produces);
+            data.cost = cost; data.isHQ = isHQ; data.maxCount = 0; data.isDropOff = false; data.freeUnit = null;
+            data.manpowerPerSecond = 0f; data.suppliesPerSecond = 0f; data.deliveryBonus = 0f; data.visionRange = isHQ ? 45f : 35f; data.produces = new System.Collections.Generic.List<UnitData>(produces);
 
             var root = new GameObject(id);
             float height = isHQ ? 4.5f : 3.5f;
@@ -599,7 +615,10 @@ namespace YellowFront.EditorTools
             rso.FindProperty("selectionIndicator").objectReferenceValue = ring;
             rso.ApplyModifiedPropertiesWithoutUndo();
 
+            var scaffold = isHQ ? null : MakeScaffold(root.transform, footprint, height);
             var bso = new SerializedObject(building);
+            bso.FindProperty("scaffold").objectReferenceValue = scaffold;
+            bso.FindProperty("height").floatValue = height;
             bso.FindProperty("data").objectReferenceValue = data;
             bso.FindProperty("spawnPoint").objectReferenceValue = spawn;
             bso.FindProperty("visual").objectReferenceValue = buildVisual;
@@ -610,6 +629,52 @@ namespace YellowFront.EditorTools
             Object.DestroyImmediate(root);
             EditorUtility.SetDirty(data);
             return data;
+        }
+
+        /// <summary>Timber scaffolding round a building site: posts, two tiers of rails and braces, planks to stand on.</summary>
+        static GameObject MakeScaffold(Transform parent, Vector2 footprint, float height)
+        {
+            var wood = GetMat("ScaffoldWood", new Color(0.48f, 0.34f, 0.18f));
+            var plank = GetMat("ScaffoldPlank", new Color(0.66f, 0.52f, 0.3f));
+            var root = new GameObject("Scaffold").transform;
+            root.SetParent(parent, false);
+
+            void Beam(Vector3 a, Vector3 b, float thick, Material mat)
+            {
+                var beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                beam.name = "Beam";
+                Object.DestroyImmediate(beam.GetComponent<Collider>());
+                beam.transform.SetParent(root, false);
+                beam.transform.localPosition = (a + b) * 0.5f;
+                beam.transform.localRotation = Quaternion.LookRotation(b - a);
+                beam.transform.localScale = new Vector3(thick, thick, (b - a).magnitude);
+                beam.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            }
+
+            float hx = footprint.x * 0.5f, hz = footprint.y * 0.5f;
+            float top = Mathf.Clamp(height * 0.85f, 2.6f, 5.5f);
+            var corners = new[] { new Vector3(-hx, 0f, -hz), new Vector3(hx, 0f, -hz), new Vector3(hx, 0f, hz), new Vector3(-hx, 0f, hz) };
+            for (int side = 0; side < 4; side++)
+            {
+                Vector3 a = corners[side], b = corners[(side + 1) % 4];
+                int bays = Mathf.Max(2, Mathf.RoundToInt((b - a).magnitude / 3f));
+                for (int i = 0; i < bays; i++)
+                {
+                    Vector3 p = Vector3.Lerp(a, b, i / (float)bays), q = Vector3.Lerp(a, b, (i + 1) / (float)bays);
+                    Beam(p + Vector3.down * 0.5f, p + Vector3.up * (top + 0.5f), 0.18f, wood);
+                    foreach (float y in new[] { top * 0.5f, top })
+                    {
+                        Beam(p + Vector3.up * y, q + Vector3.up * y, 0.13f, wood);
+                        var inward = -new Vector3(p.x + q.x, 0f, p.z + q.z).normalized * 0.3f;
+                        Beam(p + inward + Vector3.up * (y + 0.09f), q + inward + Vector3.up * (y + 0.09f), 0.09f, plank);
+                        Beam(p + inward * 1.8f + Vector3.up * (y + 0.09f), q + inward * 1.8f + Vector3.up * (y + 0.09f), 0.09f, plank);
+                    }
+                    if (i % 2 == side % 2) Beam(p, q + Vector3.up * top * 0.5f, 0.1f, wood);
+                    else Beam(p + Vector3.up * top * 0.5f, q + Vector3.up * top, 0.1f, wood);
+                }
+            }
+            root.gameObject.SetActive(false);
+            return root.gameObject;
         }
 
         /// <summary>A thin flat circle outline under a selected unit or building.</summary>

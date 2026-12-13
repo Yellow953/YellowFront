@@ -4,23 +4,26 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using YellowFront.Core;
 using YellowFront.Economy;
+using YellowFront.Units;
 
 namespace YellowFront.Buildings
 {
-    /// <summary>Ghost-preview building placement. Buildings must be near your HQ and not overlap other buildings.</summary>
+    /// <summary>Ghost-preview building placement. The selected dozers then go and build it.</summary>
     public class BuildPlacer : MonoBehaviour
     {
         public static BuildPlacer Instance { get; private set; }
 
         [SerializeField] Camera cam;
         [SerializeField] LayerMask groundMask = ~0;
-        [SerializeField] float hqBuildRadius = 55f;
         [SerializeField] float gridSize = 2f;
         [SerializeField] float mapHalfExtent = 190f;
 
         BuildingData data;
+        readonly System.Collections.Generic.List<Builder> builders = new();
         GameObject ghost;
-        Renderer ghostRenderer;
+        Renderer padRenderer;
+        Renderer[] modelRenderers;
+        MaterialPropertyBlock tint;
         Vector3 pos;
 
         public bool IsPlacing => data != null;
@@ -35,21 +38,39 @@ namespace YellowFront.Buildings
             if (cam == null) cam = Camera.main;
         }
 
-        public void Begin(BuildingData d)
+        public void Begin(BuildingData d, System.Collections.Generic.IEnumerable<Builder> crew)
         {
             Cancel();
+            builders.AddRange(crew);
             data = d;
-            ghost = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            ghost.name = "PlacementGhost";
-            Destroy(ghost.GetComponent<Collider>());
-            ghost.transform.localScale = new Vector3(d.footprint.x, 3f, d.footprint.y);
-            ghostRenderer = ghost.GetComponent<MeshRenderer>();
+            MakeGhost(d);
+        }
+
+        /// <summary>The building itself, tinted, standing on a pad that marks the ground it needs.</summary>
+        void MakeGhost(BuildingData d)
+        {
+            ghost = new GameObject("PlacementGhost");
+
+            var pad = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(pad.GetComponent<Collider>());
+            pad.transform.SetParent(ghost.transform, false);
+            pad.transform.localPosition = new Vector3(0f, 0.15f, 0f);
+            pad.transform.localScale = new Vector3(d.footprint.x, 0.1f, d.footprint.y);
+            padRenderer = pad.GetComponent<MeshRenderer>();
+
+            var model = Instantiate(d.prefab.transform.Find("Visual").gameObject, ghost.transform);
+            foreach (var c in model.GetComponentsInChildren<Collider>()) Destroy(c);
+            modelRenderers = model.GetComponentsInChildren<Renderer>();
+            var paint = GameContext.Instance.TeamMaterial(GameContext.Instance.PlayerTeam);
+            TeamMaterials.Apply(modelRenderers, paint);
+            tint = new MaterialPropertyBlock();
             ghost.SetActive(false);
         }
 
         public void Cancel()
         {
             data = null;
+            builders.Clear();
             if (ghost != null) Destroy(ghost);
             ghost = null;
         }
@@ -80,18 +101,22 @@ namespace YellowFront.Buildings
 
             pos = Snap(hit.point);
             ghost.SetActive(true);
-            ghost.transform.position = pos + Vector3.up * 1.5f;
+            ghost.transform.position = new Vector3(pos.x, Building.GroundHeight(pos), pos.z);
             ghost.transform.rotation = Quaternion.LookRotation(team == 0 ? Vector3.forward : Vector3.back);
             bool valid = IsValid(data, pos, team, out string reason);
             Reason = reason;
             var ctx = GameContext.Instance;
-            ghostRenderer.sharedMaterial = valid ? ctx.ghostValid : ctx.ghostInvalid;
+            padRenderer.sharedMaterial = valid ? ctx.ghostValid : ctx.ghostInvalid;
+            tint.SetColor("_BaseColor", valid ? new Color(0.65f, 1f, 0.65f) : new Color(1f, 0.4f, 0.35f));
+            foreach (var r in modelRenderers) r.SetPropertyBlock(tint);
 
             if (mouse.leftButton.wasPressedThisFrame && valid)
             {
                 if (EconomyManager.Instance.TrySpend(team, data.cost))
                 {
-                    Building.Spawn(data, team, pos);
+                    var site = Building.Spawn(data, team, pos);
+                    foreach (var builder in builders)
+                        if (builder != null) builder.Assign(site);
                     LastActionFrame = Time.frameCount;
                     Cancel();
                 }
@@ -106,32 +131,9 @@ namespace YellowFront.Buildings
             if (!EconomyManager.Instance.CanAfford(team, d.cost)) { reason = "Not enough resources"; return false; }
             if (Mathf.Abs(p.x) > mapHalfExtent || Mathf.Abs(p.z) > mapHalfExtent) { reason = "Outside the map"; return false; }
 
-            if (!d.isHQ)
-            {
-                Building hq = null;
-                foreach (var b in Building.All)
-                    if (b.Team == team && b.Data.isHQ) { hq = b; break; }
-                if (hq == null) { reason = "No HQ"; return false; }
-                Vector3 off = hq.transform.position - p; off.y = 0f;
-                bool nearHq = off.magnitude <= hqBuildRadius;
-
-                bool nearSector = false;
-                if (d.allowNearOwnedSector)
-                {
-                    foreach (var s in Sector.All)
-                    {
-                        if (s.Owner != team) continue;
-                        Vector3 so = s.transform.position - p; so.y = 0f;
-                        if (so.magnitude <= s.radius + 12f) { nearSector = true; break; }
-                    }
-                }
-
-                if (!nearHq && !nearSector)
-                {
-                    reason = d.allowNearOwnedSector ? "Too far from HQ or an owned sector" : "Too far from HQ";
-                    return false;
-                }
-            }
+            if (d.maxCount > 0 && Building.Count(team, d) >= d.maxCount) { reason = $"No more than {d.maxCount}"; return false; }
+            var fog = FogOfWar.Instance;
+            if (team == GameContext.Instance.PlayerTeam && fog != null && fog.FogEnabled && !fog.IsExplored(p)) { reason = "Unexplored ground"; return false; }
 
             foreach (var b in Building.All)
             {
@@ -139,6 +141,12 @@ namespace YellowFront.Buildings
                 float halfX = (d.footprint.x + b.Data.footprint.x) * 0.5f + 2f;
                 float halfZ = (d.footprint.y + b.Data.footprint.y) * 0.5f + 2f;
                 if (Mathf.Abs(o.x) < halfX && Mathf.Abs(o.z) < halfZ) { reason = "Blocked by another building"; return false; }
+            }
+            foreach (var pile in SupplyPile.All)
+            {
+                var o = pile.transform.position - p;
+                if (Mathf.Abs(o.x) < d.footprint.x * 0.5f + SupplyPile.Radius + 1f && Mathf.Abs(o.z) < d.footprint.y * 0.5f + SupplyPile.Radius + 1f)
+                { reason = "Too close to the supply pile"; return false; }
             }
 
             var grid = MapGrid.Instance;

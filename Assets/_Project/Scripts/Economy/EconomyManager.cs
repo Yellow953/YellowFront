@@ -1,23 +1,23 @@
 using UnityEngine;
+using YellowFront.Buildings;
 
 namespace YellowFront.Economy
 {
-    /// <summary>Per-team Manpower and Materiel. Income comes from a small base trickle plus owned sectors.</summary>
+    /// <summary>
+    /// Per-team Supplies and Manpower. Supplies are hauled by trucks from supply piles to a depot (processing plants
+    /// raise the value of each load and add a small trickle). Manpower comes from the headquarters and from houses.
+    /// </summary>
     public class EconomyManager : MonoBehaviour
     {
         public static EconomyManager Instance { get; private set; }
 
         [SerializeField] int teamCount = 2;
-        [SerializeField] int startManpower = 300;
-        [SerializeField] int startMateriel = 200;
-        [SerializeField] int startSupply = 150;
-        [SerializeField] float baseManpowerPerSecond = 0.5f;
-        [SerializeField] float baseMaterielPerSecond = 0.25f;
-        [SerializeField] float baseSupplyPerSecond = 0.5f;
+        [SerializeField] int startSupplies = 800;
+        [SerializeField] int startManpower = 200;
 
-        float[] manpower, materiel, supply;
+        float[] manpower, supplies, handicap;
 
-        /// <summary>The income setting of this match; sectors apply it too.</summary>
+        /// <summary>The income setting of this match.</summary>
         public float IncomeScale { get; private set; } = 1f;
 
         void Awake()
@@ -26,60 +26,59 @@ namespace YellowFront.Economy
             IncomeScale = YellowFront.Core.MatchSettings.IncomeScale;
             float stock = YellowFront.Core.MatchSettings.ResourceScale;
             manpower = new float[teamCount];
-            materiel = new float[teamCount];
-            supply = new float[teamCount];
-            for (int i = 0; i < teamCount; i++) { manpower[i] = startManpower * stock; materiel[i] = startMateriel * stock; supply[i] = startSupply * stock; }
+            supplies = new float[teamCount];
+            handicap = new float[teamCount];
+            for (int i = 0; i < teamCount; i++) { manpower[i] = startManpower * stock; supplies[i] = startSupplies * stock; handicap[i] = 1f; }
         }
 
         void Update()
         {
             for (int t = 0; t < teamCount; t++)
             {
-                manpower[t] += baseManpowerPerSecond * IncomeScale * Time.deltaTime;
-                materiel[t] += baseMaterielPerSecond * IncomeScale * Time.deltaTime;
-                supply[t] += baseSupplyPerSecond * IncomeScale * Time.deltaTime;
+                var inc = PassiveIncome(t) * Time.deltaTime;
+                supplies[t] += inc.x;
+                manpower[t] += inc.y;
             }
         }
 
         public int Manpower(int team) => Mathf.FloorToInt(manpower[team]);
-        public int Materiel(int team) => Mathf.FloorToInt(materiel[team]);
-        public int Supply(int team) => Mathf.FloorToInt(supply[team]);
+        public int Supplies(int team) => Mathf.FloorToInt(supplies[team]);
 
-        /// <summary>Takes up to <paramref name="amount"/> supply from the stockpile and returns how much was actually granted.</summary>
-        public float TakeSupply(int team, float amount)
+        /// <summary>Multiplies everything a team earns (AI difficulty).</summary>
+        public void SetHandicap(int team, float scale) => handicap[team] = scale;
+
+        /// <summary>Income per second that needs no hauling: x = Supplies, y = Manpower.</summary>
+        public Vector2 PassiveIncome(int team)
         {
-            float got = Mathf.Min(amount, supply[team]);
-            supply[team] -= got;
-            return got;
+            var inc = Vector2.zero;
+            foreach (var b in Building.All)
+                if (b.Team == team && b.IsConstructed) inc += new Vector2(b.Data.suppliesPerSecond, b.Data.manpowerPerSecond);
+            return inc * (IncomeScale * handicap[team]);
         }
 
-        public bool CanAfford(int team, Cost c) => manpower[team] >= c.manpower && materiel[team] >= c.materiel;
+        /// <summary>A truck unloading at a depot.</summary>
+        public void Deliver(int team, float load)
+        {
+            float bonus = 0f;
+            foreach (var b in Building.All)
+                if (b.Team == team && b.IsConstructed) bonus += b.Data.deliveryBonus;
+            supplies[team] += load * (1f + bonus) * IncomeScale * handicap[team];
+        }
+
+        public bool CanAfford(int team, Cost c) => manpower[team] >= c.manpower && supplies[team] >= c.supplies;
 
         public bool TrySpend(int team, Cost c)
         {
             if (!CanAfford(team, c)) return false;
             manpower[team] -= c.manpower;
-            materiel[team] -= c.materiel;
+            supplies[team] -= c.supplies;
             return true;
         }
 
-        public void Refund(int team, Cost c) => AddIncome(team, c.manpower, c.materiel);
-
-        public void AddIncome(int team, float mp, float mat, float sup = 0f)
+        public void Refund(int team, Cost c)
         {
-            if (team < 0 || team >= teamCount) return;
-            manpower[team] += mp;
-            materiel[team] += mat;
-            supply[team] += sup;
-        }
-
-        /// <summary>Current income per second for a team: x = Manpower, y = Materiel, z = Supply (base + sectors).</summary>
-        public Vector3 IncomePerSecond(int team)
-        {
-            var inc = new Vector3(baseManpowerPerSecond, baseMaterielPerSecond, baseSupplyPerSecond);
-            foreach (var s in Sector.All)
-                if (s.Owner == team) inc += new Vector3(s.manpowerPerSecond, s.materielPerSecond, s.supplyPerSecond);
-            return inc * IncomeScale;
+            manpower[team] += c.manpower;
+            supplies[team] += c.supplies;
         }
     }
 }

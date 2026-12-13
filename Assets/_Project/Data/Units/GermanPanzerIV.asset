@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
-  m_ObjectHideFlags: 32
+  m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -18,7 +18,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 54c2c0b30f9924822b1958466ca5da81, type: 3}
   cost:
     manpower: 60
-    materiel: 130
+    supplies: 380
   buildTime: 12.5
   maxHealth: 450
   armor: 2
@@ -27,11 +27,7 @@ MonoBehaviour:
   damage: 50
   attackInterval: 3.2
   attackRange: 32
-  ammoCapacity: 0
-  ammoSupplyCost: 0
-  fuelCapacity: 750
-  fuelSupplyCost: 20
-  supplyRange: 0
-  supplyRate: 0
+  isBuilder: 0
+  cargo: 0
   moveSpeed: 6.5
   sightRange: 38

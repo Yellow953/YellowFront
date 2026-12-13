@@ -23,13 +23,13 @@ namespace YellowFront.EditorTools
                 new[] { new Vector2(0, -78), new Vector2(-45, -72) },
                 new[] { new Vector2(0, 88), new Vector2(45, 82) },
             },
-            sectors = new SectorDef[]
+            supplies = new SupplyDef[]
             {
-                new() { name = "German Rail Yard", pos = new Vector3(-45f, 0f, -72f), radius = 16f, mp = 0.4f, mat = 0.3f, owner = 0 },
-                new() { name = "Soviet Rail Yard", pos = new Vector3(45f, 0f, 82f), radius = 16f, mp = 0.4f, mat = 0.3f, owner = 1 },
-                new() { name = "Teploye Village", pos = new Vector3(-70f, 0f, -2f), radius = 18f, mp = 0.8f, mat = 0.1f, owner = -1 },
-                new() { name = "Ponyri Works", pos = new Vector3(70f, 0f, -2f), radius = 18f, mp = 0.1f, mat = 0.8f, owner = -1 },
-                new() { name = "Hill 252", pos = new Vector3(0f, 0f, 5f), radius = 20f, mp = 0.4f, mat = 0.4f, owner = -1 },
+                new() { name = "German Rail Yard", pos = new Vector3(-36f, 0f, -65f), radius = 12f, amount = 9000f, home = true },
+                new() { name = "Soviet Rail Yard", pos = new Vector3(36f, 0f, 73f), radius = 12f, amount = 9000f, home = true },
+                new() { name = "Teploye Village", pos = new Vector3(-56f, 0f, -3f), radius = 14f, amount = 12000f },
+                new() { name = "Ponyri Works", pos = new Vector3(70f, 0f, 1f), radius = 14f, amount = 12000f },
+                new() { name = "Hill 252", pos = new Vector3(-11f, 0f, 9f), radius = 16f, amount = 12000f },
             },
             fields = new Vector4[]
             {
@@ -144,7 +144,7 @@ namespace YellowFront.EditorTools
             m.Wreck("SovietT34", 31f, 6f, 250f, false);
             m.Wreck("GermanTruck", -34f, -22f, 70f, false);
             m.Wreck("SovietTruck", 12f, 62f, 200f, true);
-            m.Wreck("GermanPanzerIV", -56f, -4f, 100f, false);
+            m.Wreck("GermanPanzerIV", -46f, -15f, 100f, false);
             m.Wreck("SovietT34", 52f, -40f, 310f, true);
             m.Fire(-24f, 16f, 0.6f);
             m.Fire(24f, -6f, 0.6f);

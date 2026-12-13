@@ -20,8 +20,8 @@ namespace YellowFront.Core
 
         public static readonly Info[] All =
         {
-            new() { name = "Artillery", tip = "Barrage on an explored spot", cost = new Cost(0, 110), cooldown = 75f, needsTarget = true },
-            new() { name = "Recon", tip = "Reveal an area for 15 s", cost = new Cost(0, 35), cooldown = 45f, needsTarget = true },
+            new() { name = "Artillery", tip = "Barrage on an explored spot", cost = new Cost(0, 300), cooldown = 75f, needsTarget = true },
+            new() { name = "Recon", tip = "Reveal an area for 15 s", cost = new Cost(0, 100), cooldown = 45f, needsTarget = true },
             new() { name = "Reserves", tip = "5 infantry arrive at HQ", cost = new Cost(110, 0), cooldown = 100f, needsTarget = false },
         };
 

@@ -17,8 +17,8 @@ namespace YellowFront.Core
         public class Nation
         {
             public Faction faction;
-            public BuildingData hq, barracks, motorPool, supplyDepot;
-            public UnitData infantry, tank;
+            public BuildingData hq, barracks, motorPool, supplyDepot, house, plant;
+            public UnitData infantry, tank, dozer;
             public Material paint, unlit;
         }
 
@@ -36,7 +36,7 @@ namespace YellowFront.Core
             teams = new[] { nations[side], nations[1 - side] };
             context.Configure(new[] { teams[0].faction, teams[1].faction },
                               new[] { teams[0].paint, teams[1].paint }, new[] { teams[0].unlit, teams[1].unlit });
-            ai.Configure(teams[1].barracks, teams[1].motorPool, teams[1].supplyDepot);
+            ai.Configure(teams[1].barracks, teams[1].motorPool, teams[1].supplyDepot, teams[1].house, teams[1].plant);
             abilities.Configure(new[] { teams[0].infantry, teams[1].infantry });
         }
 
@@ -50,6 +50,7 @@ namespace YellowFront.Core
         {
             Building.Spawn(teams[team].hq, team, hq, false);
             var rotation = Quaternion.LookRotation(Vector3.forward * facing);
+            UnitSpawner.Spawn(teams[team].dozer, team, hq + new Vector3(16f, 0f, 8f * facing), rotation);
             // a large army stands in wider ranks, so it does not spill back into the headquarters
             int ranks = MatchSettings.StartInfantry > 8 ? 8 : 4;
             for (int i = 0; i < MatchSettings.StartInfantry; i++)

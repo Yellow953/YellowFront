@@ -22,7 +22,6 @@ namespace YellowFront.Core
         [SerializeField] float cellSize = 2f;
         [SerializeField, Range(0f, 1f)] float unexploredAlpha = 0.74f;
         [SerializeField, Range(0f, 1f)] float exploredAlpha = 0.32f;
-        [SerializeField] float sectorVisionBonus = 6f;
         [SerializeField] float updateInterval = 0.1f;
 
         int n;
@@ -128,8 +127,6 @@ namespace YellowFront.Core
             int player = GameContext.Instance.PlayerTeam;
             foreach (var t in Targetable.All)
                 if (t.Team == player) Stamp(t.transform.position, t.VisionRange);
-            foreach (var s in Sector.All)
-                if (s.Owner == player) Stamp(s.transform.position, s.radius + sectorVisionBonus);
             reveals.RemoveAll(r => r.until < Time.time);
             foreach (var r in reveals) StampCircle(r.pos, r.radius);
         }

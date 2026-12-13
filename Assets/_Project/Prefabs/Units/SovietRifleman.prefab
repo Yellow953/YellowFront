@@ -197,7 +197,6 @@ GameObject:
   - component: {fileID: 2194966610667304687}
   - component: {fileID: 9127057749074269996}
   - component: {fileID: 992407284976325111}
-  - component: {fileID: 3690581144680380191}
   - component: {fileID: 4893962340847993805}
   m_Layer: 0
   m_Name: SovietRifleman
@@ -346,18 +345,6 @@ MonoBehaviour:
   - {fileID: 808834827795421579}
   - {fileID: 6948520647569188327}
   - {fileID: 1897573466139134565}
---- !u!114 &3690581144680380191
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2669246532570850308}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8a571fcf0034347f3b459e01d5afe245, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitSupply
 --- !u!114 &4893962340847993805
 MonoBehaviour:
   m_ObjectHideFlags: 0

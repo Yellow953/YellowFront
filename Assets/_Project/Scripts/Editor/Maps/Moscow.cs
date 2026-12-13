@@ -16,7 +16,7 @@ namespace YellowFront.EditorTools
             tagline = "December 1941  -  the frozen gates of the capital",
             roads = City.Streets(),
             roadWidth = 3.4f,
-            sectors = City.Sectors("Southern Station", "Northern Station", "Arbat Market", "Dynamo Works", "Red Square"),
+            supplies = City.Supplies("Southern Station", "Northern Station", "Arbat Market", "Dynamo Works", "Red Square"),
             craters = new Vector2[]
             {
                 new(-18, -26), new(14, -52), new(26, 18), new(-30, 34), new(8, -12), new(-12, 50), new(52, -18), new(-56, 20),

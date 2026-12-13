@@ -34,8 +34,6 @@ namespace YellowFront.Units
         float nextAttack, nextScan, nextRepath, tracerOffTime;
         float provokedUntil, stalled;
 
-        UnitSupply supply;
-
         UnitData Data => unit.Data;
         public bool IsIdle => order == Order.None && target == null;
 
@@ -43,7 +41,6 @@ namespace YellowFront.Units
         {
             unit = GetComponent<Unit>();
             mover = GetComponent<UnitMover>();
-            supply = GetComponent<UnitSupply>();
             agent = GetComponent<NavMeshAgent>();
             agent.speed = Data.moveSpeed;
             agent.radius = Data.radius;
@@ -72,7 +69,6 @@ namespace YellowFront.Units
         void Retaliate(Unit attacker)
         {
             if (!Data.CanAttack || order == Order.Move || order == Order.Attack) return;
-            if (supply != null && !supply.HasAmmo) return;
             if (!attacker.TryGetComponent<Targetable>(out var enemy)) return;
             // already trading fire with another unit: finish that fight first
             if (TargetValid(target) && target != enemy && !target.IsBuilding
@@ -165,8 +161,6 @@ namespace YellowFront.Units
                 if (order == Order.AttackMove && !engaged && mover.HasArrived) order = Order.None;
                 return;
             }
-
-            if (supply != null && !supply.HasAmmo) return; // out of ammo: hold position, do not chase
 
             float dist = EdgeDistance(target);
             bool clearShot = HasLineOfSight(target);
@@ -267,7 +261,6 @@ namespace YellowFront.Units
 
         void Fire()
         {
-            if (supply != null && !supply.TryUseAmmo()) return;
             nextAttack = Time.time + Data.attackInterval;
             LastShotTime = Time.time;
             float dmg = Data.damage * DamageTable.Multiplier(Data.damageType, target.Armor) * unit.DamageBonus;

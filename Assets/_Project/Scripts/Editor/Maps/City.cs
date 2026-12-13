@@ -56,8 +56,8 @@ namespace YellowFront.EditorTools
                     if (m.R() > 0.17f || !Clear(m, p, 3.4f) || m.DistToRoad(p.x, p.y) < rw + 4.5f) continue;
                     m.Put("GardenWall", p.x, p.y, m.R() < 0.5f ? 0f : 90f);
                 }
-            foreach (var s in m.Def.sectors)
-                if (s.owner < 0) m.Solid("Fountain", s.pos.x + 7f, s.pos.z - 6f, 0f, new Vector3(4.6f, 1f, 4.6f), 0f, false);
+            foreach (var s in m.Def.supplies)
+                if (!s.home) m.Solid("Fountain", s.pos.x + 7f, s.pos.z - 6f, 0f, new Vector3(4.6f, 1f, 4.6f), 0f, false);
         }
 
         static bool Clear(MapBuilder m, Vector2 p, float radius)
@@ -65,6 +65,7 @@ namespace YellowFront.EditorTools
             var v = new Vector3(p.x, 0f, p.y);
             if (Vector3.Distance(v, MapBuilder.PlayerHq) < 30f || Vector3.Distance(v, MapBuilder.EnemyHq) < 30f) return false;
             if (m.DistToRoad(p.x, p.y) < m.Def.roadWidth + 1.2f) return false;
+            if (m.NearSupply(p.x, p.y, 7f + radius)) return false;
             Physics.SyncTransforms();
             return !Physics.CheckSphere(m.Ground(v) + Vector3.up * (radius + 0.3f), radius, ~(1 << m.Terrain.gameObject.layer));
         }
@@ -116,19 +117,19 @@ namespace YellowFront.EditorTools
                 for (int j = -1; j <= 1; j++)
                     if (m.DistToRoad(x + i * halfW, z + j * halfD) < m.Def.roadWidth + 2.5f) return false;
             float reach = Mathf.Max(halfW, halfD);
-            foreach (var s in m.Def.sectors)
+            foreach (var s in m.Def.supplies)
                 if (Vector2.Distance(new Vector2(x, z), new Vector2(s.pos.x, s.pos.z)) < s.radius * 0.8f + reach) return false;
             var p = new Vector3(x, 0f, z);
             return Vector3.Distance(p, MapBuilder.PlayerHq) > 38f + reach && Vector3.Distance(p, MapBuilder.EnemyHq) > 38f + reach;
         }
 
-        public static SectorDef[] Sectors(string south, string north, string west, string east, string centre) => new SectorDef[]
+        public static SupplyDef[] Supplies(string south, string north, string west, string east, string centre) => new SupplyDef[]
         {
-            new() { name = south, pos = new Vector3(-45f, 0f, -72f), radius = 16f, mp = 0.4f, mat = 0.3f, owner = 0 },
-            new() { name = north, pos = new Vector3(45f, 0f, 82f), radius = 16f, mp = 0.4f, mat = 0.3f, owner = 1 },
-            new() { name = west, pos = new Vector3(-66f, 0f, 2f), radius = 17f, mp = 0.8f, mat = 0.1f, owner = -1 },
-            new() { name = east, pos = new Vector3(66f, 0f, 2f), radius = 17f, mp = 0.1f, mat = 0.8f, owner = -1 },
-            new() { name = centre, pos = new Vector3(0f, 0f, 5f), radius = 20f, mp = 0.4f, mat = 0.4f, owner = -1 },
+            new() { name = south, pos = new Vector3(-34f, 0f, -58f), radius = 12f, amount = 9000f, home = true },
+            new() { name = north, pos = new Vector3(34f, 0f, 68f), radius = 12f, amount = 9000f, home = true },
+            new() { name = west, pos = new Vector3(-66f, 0f, 13f), radius = 14f, amount = 12000f },
+            new() { name = east, pos = new Vector3(66f, 0f, -9f), radius = 14f, amount = 12000f },
+            new() { name = centre, pos = new Vector3(-12f, 0f, 14f), radius = 16f, amount = 12000f },
         };
 
         /// <summary>A grid of streets: two avenues, three cross streets and the approaches to both bases.</summary>

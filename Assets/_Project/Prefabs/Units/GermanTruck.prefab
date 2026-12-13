@@ -244,7 +244,7 @@ GameObject:
   - component: {fileID: 3144342612200768977}
   - component: {fileID: 7349693343523330031}
   - component: {fileID: 7551299518792645986}
-  - component: {fileID: 9011690075761682817}
+  - component: {fileID: 187763363829994465}
   - component: {fileID: 799529889787212190}
   m_Layer: 0
   m_Name: GermanTruck
@@ -374,7 +374,7 @@ MonoBehaviour:
   data: {fileID: 11400000, guid: 9d0252fa648dc4309a26ea9e3caea5a9, type: 2}
   teamRenderers:
   - {fileID: 6051092432354248855}
---- !u!114 &9011690075761682817
+--- !u!114 &187763363829994465
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -383,9 +383,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 2739536226586826835}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8a571fcf0034347f3b459e01d5afe245, type: 3}
+  m_Script: {fileID: 11500000, guid: b16b1bf46159142dba3904ca0fb45744, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitSupply
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.SupplyHauler
 --- !u!114 &799529889787212190
 MonoBehaviour:
   m_ObjectHideFlags: 0

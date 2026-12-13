@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
-  m_ObjectHideFlags: 32
+  m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -18,13 +18,17 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 09612ae751fd64bbe9dbd79b4364de8e, type: 3}
   cost:
     manpower: 0
-    materiel: 60
-  maxHealth: 500
-  buildTime: 12
+    supplies: 300
+  maxHealth: 700
+  buildTime: 15
   footprint: {x: 8, y: 8}
   visionRange: 35
   isHQ: 0
-  supplyRange: 30
-  supplyRate: 6
-  allowNearOwnedSector: 1
-  produces: []
+  maxCount: 0
+  isDropOff: 1
+  manpowerPerSecond: 0
+  suppliesPerSecond: 0
+  deliveryBonus: 0
+  freeUnit: {fileID: 11400000, guid: 8c6261140797442ffa2f6c822b48c387, type: 2}
+  produces:
+  - {fileID: 11400000, guid: 8c6261140797442ffa2f6c822b48c387, type: 2}

@@ -277,7 +277,6 @@ GameObject:
   - component: {fileID: 1588291331737258405}
   - component: {fileID: 1036774940634685909}
   - component: {fileID: 2781058436250737887}
-  - component: {fileID: 3631527863660740580}
   - component: {fileID: 245776644532881511}
   m_Layer: 0
   m_Name: SovietT34
@@ -408,18 +407,6 @@ MonoBehaviour:
   teamRenderers:
   - {fileID: 3154727637876856117}
   - {fileID: 4765639518500805924}
---- !u!114 &3631527863660740580
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8006302969031917469}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8a571fcf0034347f3b459e01d5afe245, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitSupply
 --- !u!114 &245776644532881511
 MonoBehaviour:
   m_ObjectHideFlags: 0

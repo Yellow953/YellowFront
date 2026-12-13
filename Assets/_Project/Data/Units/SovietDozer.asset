@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3464883405829407ab8b8e05c24a4c0e, type: 3}
+  m_Name: SovietDozer
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitData
+  displayName: Dozer
+  faction: 0
+  prefab: {fileID: 4771553355086700629, guid: 3eba02624f01f474e87966433476706f, type: 3}
+  icon: {fileID: 21300000, guid: 6f494ea911858404eb1c0a21b063cfed, type: 3}
+  cost:
+    manpower: 20
+    supplies: 200
+  buildTime: 8
+  maxHealth: 220
+  armor: 1
+  radius: 1.4
+  damageType: 0
+  damage: 0
+  attackInterval: 1
+  attackRange: 0
+  isBuilder: 1
+  cargo: 0
+  moveSpeed: 6
+  sightRange: 28

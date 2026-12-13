@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace YellowFront.EditorTools
 {
-    public struct SectorDef { public string name; public Vector3 pos; public float radius, mp, mat; public int owner; }
+    /// <summary>A supply pile: where it lies, how much ground is kept level and clear around it, and what it holds.</summary>
+    public struct SupplyDef { public string name; public Vector3 pos; public float radius, amount; public bool home; }
 
     /// <summary>Everything that makes one battlefield different from another.</summary>
     public sealed class MapDef
@@ -12,7 +13,7 @@ namespace YellowFront.EditorTools
         public Vector2[][] roads;
         public float roadWidth = 2.6f;      // half width of the paved / trodden strip
         public bool tyreRuts = true;
-        public SectorDef[] sectors;
+        public SupplyDef[] supplies;
         public Vector4[] fields = Array.Empty<Vector4>();   // x, z, width, depth
         public Vector2[] craters = Array.Empty<Vector2>();
         public bool urban;                   // paved streets, pavements and garden plots instead of open country

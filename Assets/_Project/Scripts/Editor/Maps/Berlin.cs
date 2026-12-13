@@ -16,7 +16,7 @@ namespace YellowFront.EditorTools
             roads = City.Streets(),
             roadWidth = 3.6f,
             tyreRuts = false,
-            sectors = City.Sectors("Anhalt Station", "Stettin Station", "Zoo Flak Tower", "Spree Works", "Pariser Platz"),
+            supplies = City.Supplies("Anhalt Station", "Stettin Station", "Zoo Flak Tower", "Spree Works", "Pariser Platz"),
             craters = new Vector2[]
             {
                 new(-18, -26), new(14, -52), new(26, 18), new(-30, 34), new(8, -12), new(-12, 50), new(52, -18), new(-56, 20),

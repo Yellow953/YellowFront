@@ -14,16 +14,19 @@ namespace YellowFront.Buildings
         public Sprite icon;
         public Cost cost;
         public float maxHealth = 1000f;
-        [Tooltip("Seconds to construct after placement (0 = ready immediately, e.g. the starting HQ)")]
+        [Tooltip("Seconds a dozer needs to construct it")]
         public float buildTime = 20f;
         public Vector2 footprint = new(10f, 10f);
         public float visionRange = 35f;
         public bool isHQ;
-        [Header("Supply")]
-        public float supplyRange = 0f;   // > 0 = resupply point
-        public float supplyRate = 0f;    // supply points per second
-        [Tooltip("May also be built near an owned sector, not only near the HQ")]
-        public bool allowNearOwnedSector;
+        [Tooltip("0 = no limit")]
+        public int maxCount;
+        [Header("Economy")]
+        public bool isDropOff;               // supply trucks unload here
+        public float manpowerPerSecond;
+        public float suppliesPerSecond;
+        public float deliveryBonus;          // added value of every truck load, 0.25 = +25%
+        public UnitData freeUnit;            // arrives when construction finishes
         public List<UnitData> produces = new();
     }
 }

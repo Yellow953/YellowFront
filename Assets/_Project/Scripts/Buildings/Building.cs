@@ -23,7 +23,9 @@ namespace YellowFront.Buildings
         [SerializeField] BuildingData data;
         [SerializeField] Renderer[] teamRenderers;
         [SerializeField] Transform spawnPoint;
-        [SerializeField] Transform visual; // scaled up while under construction
+        [SerializeField] Transform visual;   // rises out of the ground while under construction
+        [SerializeField] GameObject scaffold; // stands round the site until the building is finished
+        [SerializeField] float height = 4f;
 
         readonly List<QueueItem> queue = new();
         Selectable selectable;
@@ -51,15 +53,74 @@ namespace YellowFront.Buildings
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
 
-        /// <param name="underConstruction">New buildings take BuildingData.buildTime to finish; pass false for instant ones.</param>
+        /// <param name="underConstruction">A new site stands unfinished until a dozer has worked on it; pass false for instant ones.</param>
         public static Building Spawn(BuildingData d, int team, Vector3 pos, bool underConstruction = true)
         {
+            pos.y = GroundHeight(pos);
             var go = Instantiate(d.prefab, pos, Quaternion.LookRotation(team == 0 ? Vector3.forward : Vector3.back));
             go.GetComponent<Selectable>().TeamId = team;
             var b = go.GetComponent<Building>();
             if (GameContext.Instance != null) b.ApplyTeamMaterial(GameContext.Instance.TeamMaterial(team));
             if (underConstruction) b.BeginConstruction();
             return b;
+        }
+
+        /// <summary>Height of the battlefield under a point: not all of it is as flat as the bases.</summary>
+        public static float GroundHeight(Vector3 p) =>
+            Terrain.activeTerrain != null ? Terrain.activeTerrain.SampleHeight(p) + Terrain.activeTerrain.transform.position.y : p.y;
+
+        public static int Count(int team, BuildingData d)
+        {
+            int n = 0;
+            foreach (var b in All) if (b.Team == team && b.data == d) n++;
+            return n;
+        }
+
+        /// <summary>Unfinished or damaged: something for a dozer to do.</summary>
+        public bool NeedsWork => !IsConstructed || Health.Current < Health.Max - 0.5f;
+
+        /// <summary>Distance on the ground from a point to the edge of the footprint.</summary>
+        public float EdgeDistance(Vector3 p)
+        {
+            float dx = Mathf.Abs(p.x - transform.position.x) - data.footprint.x * 0.5f;
+            float dz = Mathf.Abs(p.z - transform.position.z) - data.footprint.y * 0.5f;
+            return new Vector2(Mathf.Max(0f, dx), Mathf.Max(0f, dz)).magnitude;
+        }
+
+        /// <summary>A spot just outside the walls on the side nearest to the caller.</summary>
+        public Vector3 Approach(Vector3 from)
+        {
+            var c = transform.position;
+            float hx = data.footprint.x * 0.5f + 2f, hz = data.footprint.y * 0.5f + 2f;
+            var p = new Vector3(Mathf.Clamp(from.x, c.x - hx, c.x + hx), c.y, Mathf.Clamp(from.z, c.z - hz, c.z + hz));
+            if (Mathf.Abs(p.x - c.x) < hx && Mathf.Abs(p.z - c.z) < hz) p.z = c.z + (from.z < c.z ? -hz : hz);
+            return p;
+        }
+
+        /// <summary>A dozer at work: advances construction, or repairs a finished building.</summary>
+        public void Work(float seconds)
+        {
+            if (IsConstructed) { Health.Heal(data.maxHealth * 0.02f * seconds); return; }
+            built += seconds;
+            Health.Heal(data.maxHealth * 0.8f * seconds / data.buildTime);
+            if (built >= data.buildTime) Finish();
+            else SetVisualHeight(built / data.buildTime);
+        }
+
+        void Finish()
+        {
+            IsConstructed = true;
+            SetVisualHeight(1f);
+            if (Team == GameContext.Instance.PlayerTeam) Sfx.PlayUI(SfxKind.BuildDone);
+            if (data.freeUnit != null) UnitSpawner.Spawn(data.freeUnit, Team, spawnPoint.position, spawnPoint.rotation);
+        }
+
+        /// <summary>Scraps an unfinished building and returns its full price.</summary>
+        public void CancelConstruction()
+        {
+            if (IsConstructed) return;
+            EconomyManager.Instance.Refund(Team, data.cost);
+            Destroy(gameObject);
         }
 
         public void ApplyTeamMaterial(Material m)
@@ -78,7 +139,8 @@ namespace YellowFront.Buildings
 
         void SetVisualHeight(float progress)
         {
-            if (visual != null) visual.localScale = new Vector3(1f, Mathf.Lerp(0.15f, 1f, progress), 1f);
+            if (scaffold != null) scaffold.SetActive(!IsConstructed);
+            if (visual != null) visual.localPosition = Vector3.down * (height * 0.85f * (1f - progress));
         }
 
         public bool Enqueue(UnitData unit)
@@ -104,28 +166,14 @@ namespace YellowFront.Buildings
 
         void Update()
         {
-            if (!IsConstructed)
-            {
-                built += Time.deltaTime;
-                Health.Heal(data.maxHealth * 0.8f * Time.deltaTime / data.buildTime);
-                if (built >= data.buildTime)
-                {
-                    IsConstructed = true;
-                    if (Team == GameContext.Instance.PlayerTeam) Sfx.PlayUI(SfxKind.BuildDone);
-                    SetVisualHeight(1f);
-                }
-                else SetVisualHeight(built / data.buildTime);
-                return;
-            }
-
-            if (queue.Count == 0) return;
+            if (!IsConstructed || queue.Count == 0) return;
             var item = queue[0];
             item.Remaining -= Time.deltaTime;
             if (item.Remaining > 0f) return;
 
             queue.RemoveAt(0);
             var unit = UnitSpawner.Spawn(item.Unit, Team, spawnPoint.position, spawnPoint.rotation);
-            unit.GetComponent<UnitCombat>().OrderMove(RallyPoint);
+            if (!unit.TryGetComponent<SupplyHauler>(out _)) unit.GetComponent<UnitCombat>().OrderMove(RallyPoint);
             QueueChanged?.Invoke();
         }
     }

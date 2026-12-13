@@ -9,8 +9,8 @@ namespace YellowFront.AI
 {
     /// <summary>
     /// Skirmish AI. It plays by the same rules as the player: same costs, same placement validation, same queues.
-    /// Loop: build order (Barracks -> Motor Pool -> more), keep production queues busy, send small squads to capture
-    /// sectors, defend the HQ, and attack the enemy HQ in waves that grow over time.
+    /// Loop: keep a dozer working through the build order (house, depot, barracks, war factory, more), keep the trucks
+    /// hauling and the production queues busy, defend the HQ, and attack the enemy HQ in waves that grow over time.
     /// It respects fog of war: it only reacts to enemies seen by its own units/buildings, remembers enemy buildings
     /// it has found, and until it finds the enemy base it assumes it sits opposite its own HQ.
     /// </summary>
@@ -20,20 +20,22 @@ namespace YellowFront.AI
         [SerializeField] BuildingData barracks;
         [SerializeField] BuildingData motorPool;
         [SerializeField] BuildingData supplyDepot;
+        [SerializeField] BuildingData house;
+        [SerializeField] BuildingData plant;
         [Header("Tuning")]
         [SerializeField] float startDelay = 45f;
         [SerializeField] float thinkInterval = 1.5f;
         [SerializeField] int maxBarracks = 2;
         [SerializeField] int maxMotorPools = 2;
-        [SerializeField] int maxDepots = 3;
-        [SerializeField] int captureSquadSize = 3;
-        [SerializeField] int maxCaptureSquads = 2;
+        [SerializeField] int maxHouses = 6;
+        [SerializeField] int maxPlants = 1;
+        [SerializeField] int dozers = 1;
+        [SerializeField] int trucksPerDepot = 3;
         [SerializeField] int firstWaveSize = 10;
         [SerializeField] int waveGrowth = 3;
         [SerializeField] int maxWaveSize = 30;
         [SerializeField] float defendRadius = 45f;
 
-        readonly Dictionary<Sector, List<Unit>> captors = new();
         readonly List<Building> knownEnemyBuildings = new();
         readonly List<(Vector3 pos, float range)> eyes = new();
         float nextThink;
@@ -47,9 +49,9 @@ namespace YellowFront.AI
 
         float incomeBonus; // Hard gets +20% income, Easy -30%; Normal plays the exact same economy as the player
 
-        public void Configure(BuildingData barracksData, BuildingData motorPoolData, BuildingData depotData)
+        public void Configure(BuildingData barracksData, BuildingData motorPoolData, BuildingData depotData, BuildingData houseData, BuildingData plantData)
         {
-            barracks = barracksData; motorPool = motorPoolData; supplyDepot = depotData;
+            barracks = barracksData; motorPool = motorPoolData; supplyDepot = depotData; house = houseData; plant = plantData;
         }
 
         void ApplyDifficulty()
@@ -58,12 +60,12 @@ namespace YellowFront.AI
             switch (Difficulty.Current)
             {
                 case AIDifficulty.Easy:
-                    startDelay = 120f; thinkInterval = 3f; maxBarracks = 1; maxMotorPools = 1; maxDepots = 1;
-                    maxCaptureSquads = 1; firstWaveSize = 18; waveGrowth = 1; maxWaveSize = 24; incomeBonus = -0.3f; waveInterval = 260f;
+                    startDelay = 120f; thinkInterval = 3f; maxBarracks = 1; maxMotorPools = 1; maxHouses = 3; maxPlants = 0; trucksPerDepot = 2;
+                    firstWaveSize = 18; waveGrowth = 1; maxWaveSize = 24; incomeBonus = -0.3f; waveInterval = 260f;
                     break;
                 case AIDifficulty.Hard:
-                    startDelay = 25f; thinkInterval = 1f; maxBarracks = 3; maxMotorPools = 2; maxDepots = 4;
-                    maxCaptureSquads = 3; firstWaveSize = 8; waveGrowth = 4; maxWaveSize = 40; incomeBonus = 0.6f; waveInterval = 80f;
+                    startDelay = 25f; thinkInterval = 1f; maxBarracks = 3; maxMotorPools = 2; maxHouses = 8; maxPlants = 2; dozers = 2; trucksPerDepot = 4;
+                    firstWaveSize = 8; waveGrowth = 4; maxWaveSize = 40; incomeBonus = 0.6f; waveInterval = 80f;
                     break;
             }
         }
@@ -71,25 +73,20 @@ namespace YellowFront.AI
         void Start()
         {
             ApplyDifficulty();
+            EconomyManager.Instance.SetHandicap(team, 1f + incomeBonus);
             waveSize = firstWaveSize;
-            nextThink = Time.time + startDelay;
             lastWaveAt = Time.time + startDelay;
         }
 
         void Update()
         {
-            if (incomeBonus != 0f)
-            {
-                var inc = EconomyManager.Instance.IncomePerSecond(team) * (incomeBonus * Time.deltaTime);
-                EconomyManager.Instance.AddIncome(team, inc.x, inc.y, inc.z);
-            }
             if (Time.time < nextThink) return;
             nextThink = Time.time + thinkInterval;
             var hq = FindOwn(b => b.Data.isHQ);
             if (hq == null) return; // lost the HQ
             UpdateKnowledge();
             ManageBuildings(hq);
-            ManageProduction();
+            ManageProduction(hq);
             ManageUnits(hq);
             ManageAbilities();
         }
@@ -134,44 +131,69 @@ namespace YellowFront.AI
 
         void ManageBuildings(Building hq)
         {
-            int nBarracks = CountOwn(barracks), nMotor = CountOwn(motorPool), nDepot = CountOwn(supplyDepot);
-            Sector depotSector = nDepot > 0 ? SectorNeedingDepot() : null;
             wanted = null;
-            if (nBarracks == 0) wanted = barracks;
+            var builders = new List<Builder>();
+            foreach (var u in Unit.All)
+                if (u.Team == team && u.TryGetComponent<Builder>(out var b)) builders.Add(b);
+
+            // finish what was started before starting anything new
+            foreach (var site in Building.All)
+            {
+                if (site.Team != team || !site.NeedsWork || builders.Exists(b => b.Job == site)) continue;
+                var free = builders.Find(b => b.IsIdle);
+                if (free != null) free.Assign(site);
+            }
+
+            int nBarracks = CountOwn(barracks), nMotor = CountOwn(motorPool), nDepot = CountOwn(supplyDepot), nHouse = CountOwn(house);
+            var pile = PileNeedingDepot(hq.transform.position, nDepot);
+            if (nDepot == 0) wanted = supplyDepot;
+            else if (nHouse == 0) wanted = house;
+            else if (nBarracks == 0) wanted = barracks;
+            else if (nHouse < Mathf.Min(2, maxHouses)) wanted = house;
             else if (nMotor == 0) wanted = motorPool;
-            else if (nDepot == 0) wanted = supplyDepot;
+            else if (pile != null) wanted = supplyDepot;
+            else if (nHouse < maxHouses / 2 + 1) wanted = house;
             else if (nBarracks < maxBarracks) wanted = barracks;
+            else if (CountOwn(plant) < maxPlants) wanted = plant;
             else if (nMotor < maxMotorPools) wanted = motorPool;
-            else if (nDepot < maxDepots && depotSector != null) wanted = supplyDepot;
+            else if (nHouse < maxHouses) wanted = house;
             if (wanted == null) return;
 
+            var idle = builders.Find(b => b.IsIdle);
             var eco = EconomyManager.Instance;
-            if (!eco.CanAfford(team, wanted.cost)) return;
+            if (idle == null || !eco.CanAfford(team, wanted.cost)) return;
 
             Vector3 pos;
-            bool found = (wanted == supplyDepot && nDepot > 0)
-                ? TryFindSiteNear(wanted, depotSector.transform.position, 6f, 18f, out pos)
+            bool found = wanted == supplyDepot && pile != null
+                ? TryFindSiteNear(wanted, pile.transform.position, 10f, 26f, out pos) || TryFindSite(wanted, hq, out pos)
                 : TryFindSite(wanted, hq, out pos);
             if (found && eco.TrySpend(team, wanted.cost))
-                Building.Spawn(wanted, team, pos);
+                idle.Assign(Building.Spawn(wanted, team, pos));
         }
 
-        // An owned sector with no friendly depot nearby: forward supply points keep the army fed.
-        Sector SectorNeedingDepot()
+        // The first depot goes by the pile nearest home. Another follows once that one is running low.
+        SupplyPile PileNeedingDepot(Vector3 home, int depots)
         {
-            foreach (var s in Sector.All)
+            float stock = 0f;
+            foreach (var p in SupplyPile.All)
+                if (HasDepotNear(p.transform.position)) stock += p.Remaining;
+            if (depots > 0 && (stock > 2500f || depots >= 3)) return null;
+
+            SupplyPile best = null;
+            float bestDistance = float.MaxValue;
+            foreach (var p in SupplyPile.All)
             {
-                if (s.Owner != team) continue;
-                bool covered = false;
-                foreach (var b in Building.All)
-                {
-                    if (b.Team != team || b.Data != supplyDepot) continue;
-                    Vector3 d = b.transform.position - s.transform.position; d.y = 0f;
-                    if (d.magnitude < 40f) { covered = true; break; }
-                }
-                if (!covered) return s;
+                float d = Vector3.Distance(home, p.transform.position);
+                if (d < bestDistance && !HasDepotNear(p.transform.position)) { best = p; bestDistance = d; }
             }
-            return null;
+            return best;
+        }
+
+        bool HasDepotNear(Vector3 p)
+        {
+            foreach (var b in Building.All)
+                if (b.Team == team && b.Data == supplyDepot && Vector3.Distance(b.transform.position, p) < 40f) return true;
+            return false;
         }
 
         bool TryFindSiteNear(BuildingData d, Vector3 center, float rMin, float rMax, out Vector3 site)
@@ -197,7 +219,7 @@ namespace YellowFront.AI
             var placer = BuildPlacer.Instance;
             Vector3 front = team == 0 ? Vector3.forward : Vector3.back;
             Vector3 c = hq.transform.position;
-            for (float r = 24f; r <= 44f; r += 8f)
+            for (float r = 22f; r <= 62f; r += 8f)
             {
                 for (int a = 0; a < 360; a += 30)
                 {
@@ -217,65 +239,55 @@ namespace YellowFront.AI
 
         // ---------- production ----------
 
-        void ManageProduction()
+        void ManageProduction(Building hq)
         {
             var eco = EconomyManager.Instance;
-            int heavyMpReserve = 0; // Manpower being saved for heavy units (tanks) so cheap infantry cannot starve them
 
-            // Pass 1: heavy producers (units that cost Materiel)
+            // dozers and trucks first: without them there is no economy to save for
+            if (CountUnits(u => u.isBuilder) < dozers) Train(hq);
+            int depots = CountOwn(supplyDepot);
+            if (CountUnits(u => u.IsSupplyTruck) < depots * trucksPerDepot)
+                foreach (var b in Building.All)
+                    if (b.Team == team && b.Data == supplyDepot) Train(b);
+
+            int tankManpower = 0; // Manpower being saved for tanks so cheap infantry cannot starve them
             foreach (var b in Building.All)
             {
-                if (b.Team != team || b.Data.produces.Count == 0 || b.Queue.Count >= 2) continue;
-                var unit = ChooseUnit(b);
-                if (unit.cost.materiel <= 0) continue;
-                if (unit.IsSupplyTruck && eco.CanAfford(team, unit.cost)) b.Enqueue(unit); // trucks are essential: skip the savings reserve
-                else if (CanSpendKeepingReserve(eco, unit.cost, 0)) b.Enqueue(unit);
-                else if (eco.Materiel(team) >= unit.cost.materiel) heavyMpReserve += unit.cost.manpower;
+                if (b.Team != team || b.Data != motorPool || !b.IsConstructed || b.Queue.Count >= 2) continue;
+                var tank = b.Data.produces[0];
+                if (CanSpendKeepingReserve(eco, tank.cost, 0)) b.Enqueue(tank);
+                else tankManpower += tank.cost.manpower;
             }
-
-            // Pass 2: cheap producers, leaving Manpower for the heavy units above
             foreach (var b in Building.All)
             {
-                if (b.Team != team || b.Data.produces.Count == 0 || b.Queue.Count >= 2) continue;
-                var unit = ChooseUnit(b);
-                if (unit.cost.materiel > 0) continue;
-                if (CanSpendKeepingReserve(eco, unit.cost, heavyMpReserve)) b.Enqueue(unit);
+                if (b.Team != team || b.Data != barracks || b.Queue.Count >= 2) continue;
+                var infantry = b.Data.produces[0];
+                if (CanSpendKeepingReserve(eco, infantry.cost, tankManpower)) b.Enqueue(infantry);
             }
         }
 
-        // Mostly the main unit, but keep roughly one supply truck per 10 combat units.
-        UnitData ChooseUnit(Building b)
+        static void Train(Building b)
         {
-            UnitData truck = null, main = null;
-            foreach (var u in b.Data.produces)
-            {
-                if (u.IsSupplyTruck) truck = u;
-                else if (main == null) main = u;
-            }
-            if (truck == null) return main != null ? main : b.Data.produces[0];
+            if (b.IsConstructed && b.Queue.Count == 0 && b.Data.produces.Count > 0) b.Enqueue(b.Data.produces[0]);
+        }
 
-            int trucks = 0, combat = 0;
-            foreach (var u in Unit.All)
-            {
-                if (u.Team != team) continue;
-                if (u.Data.IsSupplyTruck) trucks++; else combat++;
-            }
-            foreach (var building in Building.All)
-            {
-                if (building.Team != team) continue;
-                foreach (var q in building.Queue) if (q.Unit.IsSupplyTruck) trucks++;
-            }
-            int wantedTrucks = Mathf.Min(4, 1 + combat / 10);
-            return trucks < wantedTrucks ? truck : (main != null ? main : truck);
+        int CountUnits(System.Predicate<UnitData> match)
+        {
+            int n = 0;
+            foreach (var u in Unit.All) if (u.Team == team && match(u.Data)) n++;
+            foreach (var b in Building.All)
+                if (b.Team == team)
+                    foreach (var q in b.Queue) if (match(q.Unit)) n++;
+            return n;
         }
 
         // Do not starve the next building: only keep a reserve in resources the unit actually spends.
         bool CanSpendKeepingReserve(EconomyManager eco, Cost c, int extraMpReserve)
         {
             int reserveMp = (wanted != null ? wanted.cost.manpower : 0) + extraMpReserve;
-            int reserveMat = wanted != null ? wanted.cost.materiel : 0;
+            int reserveSupplies = wanted != null ? wanted.cost.supplies : 0;
             if (c.manpower > 0 && eco.Manpower(team) < c.manpower + reserveMp) return false;
-            if (c.materiel > 0 && eco.Materiel(team) < c.materiel + reserveMat) return false;
+            if (c.supplies > 0 && eco.Supplies(team) < c.supplies + reserveSupplies) return false;
             return eco.CanAfford(team, c);
         }
 
@@ -283,27 +295,13 @@ namespace YellowFront.AI
 
         void ManageUnits(Building hq)
         {
-            // Own units, split into idle and busy
+            // fighting units with nothing to do
             var idle = new List<Unit>();
             foreach (var u in Unit.All)
             {
-                if (u.Team != team) continue;
+                if (u.Team != team || !u.Data.CanAttack) continue;
                 var combat = u.GetComponent<UnitCombat>();
                 if (combat != null && combat.IsIdle) idle.Add(u);
-            }
-
-            // 0. Units that ran out of ammo fall back to the nearest supply point
-            foreach (var u in Unit.All)
-            {
-                if (u.Team != team) continue;
-                var s = u.GetComponent<UnitSupply>();
-                if (s == null || s.HasAmmo || !s.HasFuel) continue;
-                if (TryNearestSupplyPoint(u.transform.position, out var sp, out float range) &&
-                    Vector3.Distance(u.transform.position, sp) > range * 0.7f)
-                {
-                    u.GetComponent<UnitCombat>().OrderMove(sp, 30f);
-                    idle.Remove(u);
-                }
             }
 
             // 1. Defend the HQ
@@ -321,108 +319,19 @@ namespace YellowFront.AI
                 return;
             }
 
-            // 2. Capture squads
-            PruneCaptors();
-            var assigned = new HashSet<Unit>();
-            foreach (var list in captors.Values) foreach (var u in list) assigned.Add(u);
-            idle.RemoveAll(u => assigned.Contains(u));
-
-            if (captors.Count < maxCaptureSquads)
-            {
-                var sector = PickSector(hq.transform.position);
-                if (sector != null)
-                {
-                    var infantry = idle.FindAll(u => u.Data.armor == ArmorType.Infantry);
-                    if (infantry.Count >= 2)
-                    {
-                        infantry.Sort((a, b) => Vector3.Distance(a.transform.position, sector.transform.position)
-                            .CompareTo(Vector3.Distance(b.transform.position, sector.transform.position)));
-                        var squad = new List<Unit>();
-                        for (int i = 0; i < infantry.Count && i < captureSquadSize; i++)
-                        {
-                            infantry[i].GetComponent<UnitCombat>().OrderAttackMove(sector.transform.position);
-                            squad.Add(infantry[i]);
-                            idle.Remove(infantry[i]);
-                        }
-                        captors[sector] = squad;
-                    }
-                }
-            }
-
-            // 3. Attack wave
-            int idleCombat = idle.FindAll(u => u.Data.CanAttack).Count;
+            // 2. Attack wave
+            if (Time.timeSinceLevelLoad < startDelay) return;
+            int ready = idle.Count;
             // A full wave goes at once; after a long lull a smaller one goes anyway, so the pressure never stops.
-            bool overdue = Time.time - lastWaveAt > waveInterval && idleCombat >= Mathf.Max(6, firstWaveSize - 3);
-            if ((idleCombat >= waveSize || overdue) && (!HasTruckProducer() || OwnTruckCount() > 0 || overdue))
+            bool overdue = Time.time - lastWaveAt > waveInterval && ready >= Mathf.Max(6, firstWaveSize - 3);
+            if (ready >= waveSize || overdue)
             {
-                Vector3 dest;
-                if (!TryEnemyBase(out dest)) return;
+                if (!TryEnemyBase(out var dest)) return;
                 foreach (var u in idle) u.GetComponent<UnitCombat>().OrderAttackMove(dest);
                 WavesSent++;
                 lastWaveAt = Time.time;
                 waveSize = Mathf.Min(maxWaveSize, waveSize + waveGrowth);
             }
-        }
-
-        bool TryNearestSupplyPoint(Vector3 from, out Vector3 pos, out float range)
-        {
-            float best = float.MaxValue;
-            pos = default; range = 0f;
-            foreach (var b in Building.All)
-            {
-                if (b.Team != team || b.Data.supplyRange <= 0f) continue;
-                float d = Vector3.Distance(from, b.transform.position);
-                if (d < best) { best = d; pos = b.transform.position; range = b.Data.supplyRange; }
-            }
-            foreach (var u in Unit.All)
-            {
-                if (u.Team != team || !u.Data.IsSupplyTruck) continue;
-                float d = Vector3.Distance(from, u.transform.position);
-                if (d < best) { best = d; pos = u.transform.position; range = u.Data.supplyRange; }
-            }
-            return best < float.MaxValue;
-        }
-
-        bool HasTruckProducer()
-        {
-            foreach (var b in Building.All)
-            {
-                if (b.Team != team) continue;
-                foreach (var u in b.Data.produces) if (u.IsSupplyTruck) return true;
-            }
-            return false;
-        }
-
-        int OwnTruckCount()
-        {
-            int n = 0;
-            foreach (var u in Unit.All) if (u.Team == team && u.Data.IsSupplyTruck) n++;
-            return n;
-        }
-
-        void PruneCaptors()
-        {
-            var done = new List<Sector>();
-            foreach (var kv in captors)
-            {
-                kv.Value.RemoveAll(u => u == null);
-                if (kv.Key.Owner == team || kv.Value.Count == 0) done.Add(kv.Key);
-            }
-            foreach (var s in done) captors.Remove(s);
-        }
-
-        // Prefer neutral sectors, then enemy-held ones; nearest to our HQ first.
-        Sector PickSector(Vector3 from)
-        {
-            Sector best = null;
-            float bestScore = float.MaxValue;
-            foreach (var s in Sector.All)
-            {
-                if (s.Owner == team || captors.ContainsKey(s)) continue;
-                float score = Vector3.Distance(from, s.transform.position) + (s.Owner == -1 ? 0f : 60f);
-                if (score < bestScore) { bestScore = score; best = s; }
-            }
-            return best;
         }
 
         // Known enemy HQ first, then any known enemy building, otherwise guess the spot opposite our own HQ.

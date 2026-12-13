@@ -14,7 +14,7 @@ namespace YellowFront.Units
             if (old != null) Destroy(old.gameObject);
             var root = new GameObject("Rank");
             root.transform.SetParent(unit.transform, false);
-            root.transform.localPosition = new Vector3(0f, unit.Data.fuelCapacity > 0f ? 4.4f : 4f, 0f);
+            root.transform.localPosition = new Vector3(0f, unit.Data.armor != ArmorType.Infantry ? 4.4f : 4f, 0f);
             root.AddComponent<RankPips>();
             // an asset rather than Shader.Find, so the shader is not stripped from player builds
             if (gold == null) gold = Resources.Load<Material>("Fx/RankGold");

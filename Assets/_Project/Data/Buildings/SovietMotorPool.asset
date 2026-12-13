@@ -2,7 +2,7 @@
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
 MonoBehaviour:
-  m_ObjectHideFlags: 32
+  m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -12,21 +12,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7693670dc65ac48608c71a2716a90142, type: 3}
   m_Name: SovietMotorPool
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Buildings.BuildingData
-  displayName: Motor Pool
+  displayName: War Factory
   faction: 0
   prefab: {fileID: 1898786706499844925, guid: e3f7a0a932b3047b7990d5cec8d08917, type: 3}
   icon: {fileID: 21300000, guid: 527f70c5e8b4a4d5e8517296d5a1b285, type: 3}
   cost:
     manpower: 0
-    materiel: 200
+    supplies: 500
   maxHealth: 1000
   buildTime: 30
   footprint: {x: 12, y: 14}
   visionRange: 35
   isHQ: 0
-  supplyRange: 0
-  supplyRate: 0
-  allowNearOwnedSector: 0
+  maxCount: 0
+  isDropOff: 0
+  manpowerPerSecond: 0
+  suppliesPerSecond: 0
+  deliveryBonus: 0
+  freeUnit: {fileID: 0}
   produces:
   - {fileID: 11400000, guid: 79946a514116d4547a3ed8fcfabc952a, type: 2}
-  - {fileID: 11400000, guid: 8c6261140797442ffa2f6c822b48c387, type: 2}

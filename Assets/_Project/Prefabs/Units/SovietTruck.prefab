@@ -27,7 +27,7 @@ Transform:
   m_GameObject: {fileID: 3116482546695623665}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.12, z: 0.047778606}
+  m_LocalPosition: {x: 0, y: 0.12, z: 0.049768925}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3116482546695623665}
-  m_Mesh: {fileID: 4300000, guid: 7d922bf5addbb4ae080ea91bfb7e9305, type: 2}
+  m_Mesh: {fileID: 4300000, guid: e0add57bc3e7b47ffae8d065970e21d5, type: 2}
 --- !u!23 &6907569482016085855
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -163,7 +163,7 @@ NavMeshAgent:
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
-  m_Height: 2.9806528
+  m_Height: 3.1048465
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
@@ -288,7 +288,7 @@ Transform:
   m_GameObject: {fileID: 4947576374131215272}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 3.7806528, z: 0}
+  m_LocalPosition: {x: 0, y: 3.9048464, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -533,15 +533,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 3ab42b0c1bf9c4cb2a0aa21bf36ce589, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.2
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3ab42b0c1bf9c4cb2a0aa21bf36ce589, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.2
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3ab42b0c1bf9c4cb2a0aa21bf36ce589, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.2
+      value: 1.25
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3ab42b0c1bf9c4cb2a0aa21bf36ce589, type: 3}
       propertyPath: m_LocalPosition.x
@@ -619,8 +619,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.6, y: 2.4816585, z: 7.0796313}
-  m_Center: {x: 0.05000005, y: 1.2430482, z: 0.039815504}
+  m_Size: {x: 2.6, y: 2.4816582, z: 7.079631}
+  m_Center: {x: 0.05, y: 1.2430481, z: 0.03981514}
 --- !u!4 &3298687290539111192 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 3ab42b0c1bf9c4cb2a0aa21bf36ce589, type: 3}

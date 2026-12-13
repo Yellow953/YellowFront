@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &4548431080707844605
+--- !u!1 &4621503283407119105
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,9 +8,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4048471537711910402}
-  - component: {fileID: 3885662465682379309}
-  - component: {fileID: 2883741929451093533}
+  - component: {fileID: 2060688732550721452}
+  - component: {fileID: 3433489517979011608}
+  - component: {fileID: 2858809222854026241}
   m_Layer: 0
   m_Name: p
   m_TagString: Untagged
@@ -18,13 +18,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4048471537711910402
+--- !u!4 &2060688732550721452
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4548431080707844605}
+  m_GameObject: {fileID: 4621503283407119105}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -33,13 +33,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7099603388628155304}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!198 &3885662465682379309
+--- !u!198 &3433489517979011608
 ParticleSystem:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4548431080707844605}
+  m_GameObject: {fileID: 4621503283407119105}
   serializedVersion: 8
   lengthInSec: 0.2
   simulationSpeed: 1
@@ -80,8 +80,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 4.5
-      minScalar: 2
+      scalar: 0.6
+      minScalar: 0.25
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -97,8 +97,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 4
-      minScalar: 0.8
+      scalar: 7
+      minScalar: 1.4
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -115,7 +115,7 @@ ParticleSystem:
       serializedVersion: 2
       minMaxState: 0
       minColor: {r: 1, g: 1, b: 1, a: 1}
-      maxColor: {r: 0.12, g: 0.11, b: 0.1, a: 0.75}
+      maxColor: {r: 1, g: 0.62, b: 0.18, a: 1}
       maxGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -179,8 +179,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 4.5
-      minScalar: 1.8
+      scalar: 3.8
+      minScalar: 1.6
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -305,7 +305,7 @@ ParticleSystem:
     serializedVersion: 6
     enabled: 1
     type: 4
-    angle: 40
+    angle: 85
     length: 5
     boxThickness: {x: 0, y: 0, z: 0}
     radiusThickness: 1
@@ -2240,14 +2240,14 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
---- !u!199 &2883741929451093533
+--- !u!199 &2858809222854026241
 ParticleSystemRenderer:
   serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4548431080707844605}
+  m_GameObject: {fileID: 4621503283407119105}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -2266,7 +2266,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 710127c8376a14721bc599f14d62aeab, type: 2}
+  - {fileID: 2100000, guid: 960ef6c3918844b26b02293aa6b6c4fc, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2320,7 +2320,7 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
---- !u!1 &4666836070516858081
+--- !u!1 &6679296888792252288
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2328,9 +2328,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2325803477123846131}
-  - component: {fileID: 5241333626825620683}
-  - component: {fileID: 7484492586641339141}
+  - component: {fileID: 3348588262428163080}
+  - component: {fileID: 2953132798526681410}
+  - component: {fileID: 3221419597016781676}
   m_Layer: 0
   m_Name: p
   m_TagString: Untagged
@@ -2338,13 +2338,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2325803477123846131
+--- !u!4 &3348588262428163080
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4666836070516858081}
+  m_GameObject: {fileID: 6679296888792252288}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -2353,13 +2353,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7099603388628155304}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!198 &5241333626825620683
+--- !u!198 &2953132798526681410
 ParticleSystem:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4666836070516858081}
+  m_GameObject: {fileID: 6679296888792252288}
   serializedVersion: 8
   lengthInSec: 0.2
   simulationSpeed: 1
@@ -4560,14 +4560,14 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
---- !u!199 &7484492586641339141
+--- !u!199 &3221419597016781676
 ParticleSystemRenderer:
   serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4666836070516858081}
+  m_GameObject: {fileID: 6679296888792252288}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -4783,9 +4783,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4846857795168413955}
-  - {fileID: 4048471537711910402}
-  - {fileID: 2325803477123846131}
+  - {fileID: 2060688732550721452}
+  - {fileID: 925130014076333708}
+  - {fileID: 3348588262428163080}
   - {fileID: 7862793198117643162}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -7054,7 +7054,7 @@ ParticleSystemRenderer:
   m_MeshWeighting1: 1
   m_MeshWeighting2: 1
   m_MeshWeighting3: 1
---- !u!1 &7584600914954634407
+--- !u!1 &8718116549213212061
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -7062,9 +7062,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4846857795168413955}
-  - component: {fileID: 4840688773754334324}
-  - component: {fileID: 3727035373047066921}
+  - component: {fileID: 925130014076333708}
+  - component: {fileID: 4303119357996286095}
+  - component: {fileID: 7985078678533035928}
   m_Layer: 0
   m_Name: p
   m_TagString: Untagged
@@ -7072,13 +7072,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4846857795168413955
+--- !u!4 &925130014076333708
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7584600914954634407}
+  m_GameObject: {fileID: 8718116549213212061}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -7087,13 +7087,13 @@ Transform:
   m_Children: []
   m_Father: {fileID: 7099603388628155304}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!198 &4840688773754334324
+--- !u!198 &4303119357996286095
 ParticleSystem:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7584600914954634407}
+  m_GameObject: {fileID: 8718116549213212061}
   serializedVersion: 8
   lengthInSec: 0.2
   simulationSpeed: 1
@@ -7134,8 +7134,8 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 0.6
-      minScalar: 0.25
+      scalar: 4.5
+      minScalar: 2
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -7151,8 +7151,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 7
-      minScalar: 1.4
+      scalar: 4
+      minScalar: 0.8
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -7169,7 +7169,7 @@ ParticleSystem:
       serializedVersion: 2
       minMaxState: 0
       minColor: {r: 1, g: 1, b: 1, a: 1}
-      maxColor: {r: 1, g: 0.62, b: 0.18, a: 1}
+      maxColor: {r: 0.12, g: 0.11, b: 0.1, a: 0.75}
       maxGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -7233,8 +7233,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 3
       minMaxState: 3
-      scalar: 3.8
-      minScalar: 1.6
+      scalar: 4.5
+      minScalar: 1.8
       maxCurve:
         serializedVersion: 2
         m_Curve: []
@@ -7359,7 +7359,7 @@ ParticleSystem:
     serializedVersion: 6
     enabled: 1
     type: 4
-    angle: 85
+    angle: 40
     length: 5
     boxThickness: {x: 0, y: 0, z: 0}
     radiusThickness: 1
@@ -9294,14 +9294,14 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
---- !u!199 &3727035373047066921
+--- !u!199 &7985078678533035928
 ParticleSystemRenderer:
   serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7584600914954634407}
+  m_GameObject: {fileID: 8718116549213212061}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -9320,7 +9320,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 960ef6c3918844b26b02293aa6b6c4fc, type: 2}
+  - {fileID: 2100000, guid: 710127c8376a14721bc599f14d62aeab, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

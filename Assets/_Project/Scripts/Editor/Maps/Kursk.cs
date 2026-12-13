@@ -2,11 +2,11 @@ using UnityEngine;
 
 namespace YellowFront.EditorTools
 {
-    /// <summary>Kursk, July 1943: summer steppe, wheat, a shelled village and the fight for Hill 252.</summary>
+    /// <summary>Kursk, 1943: wet steppe, churned roads, a shelled village and the fight for Hill 252.</summary>
     public static class Kursk
     {
-        static readonly string[] Wood = { "PineA", "PineB", "OakA", "BirchA", "BirchB", "OakA", "PineC", "BirchA" };
-        static readonly string[] Leafy = { "OakA", "BirchA", "BirchB", "OakA" };
+        static readonly string[] Wood = { "LPTreeA", "LPTreeB", "LPTreeC", "LPTreeA", "LPTreeD" };
+        static readonly string[] Leafy = { "LPTreeA", "LPTreeB", "LPTreeC", "LPTreeD" };
         static readonly string[] Shrubs = { "BushA", "BushB", "BushB" };
 
         public static MapDef Def => new()
@@ -42,6 +42,16 @@ namespace YellowFront.EditorTools
                 new(18, 18), new(-26, 28), new(8, 30), new(26, 38), new(-12, 44), new(-22, -36), new(36, -42), new(-40, 18), new(42, 12),
                 new(0, -12), new(-3, 22), new(12, -48), new(-16, -56), new(6, 56), new(-32, 52),
             },
+            lowPoly = true,
+            layers = new[] { "LPGrass", "LPGrassDark", "LPMud", "Wheat", "Scorched", "LPPuddle" },
+            tiles = new[] { 7f, 9f, 6f, 7f, 6f, 6f },
+            sunAngles = new Vector3(46f, 40f, 0f),
+            sunColor = new Color(0.96f, 0.93f, 0.87f),
+            sunIntensity = 2.0f, shadowStrength = 0.82f,
+            skyAmbient = new Color(0.52f, 0.57f, 0.66f), equatorAmbient = new Color(0.42f, 0.43f, 0.40f), groundAmbient = new Color(0.22f, 0.19f, 0.15f),
+            fogColor = new Color(0.52f, 0.55f, 0.57f),
+            fogStart = 110f, fogEnd = 380f,
+            exposure = 0.4f, contrast = 16f, saturation = -4f, temperature = 0f,
             populate = Populate,
         };
 
@@ -108,6 +118,26 @@ namespace YellowFront.EditorTools
                     m.Put(Shrubs[m.Rng.Next(3)], p.x + m.R(-3.5f, 3.5f), p.y + m.R(-3.5f, 3.5f), m.R(0f, 360f), m.R(0.6f, 1f));
             }
 
+            // tall firs standing alone beside the tracks, broken fences and felled timber
+            foreach (var road in m.Def.roads)
+                for (int i = 0; i + 1 < road.Length; i++)
+                {
+                    Vector2 a = road[i], b = road[i + 1], side = new Vector2((b - a).y, -(b - a).x).normalized;
+                    for (float t = m.R(5f, 14f); t < (b - a).magnitude; t += m.R(11f, 24f))
+                    {
+                        var p = a + (b - a).normalized * t + side * ((m.R() < 0.5f ? -1f : 1f) * m.R(7f, 13f));
+                        if (!m.Open(p.x, p.y, 6f) || Mathf.Abs(p.x) < 6f) continue;
+                        float roll = m.R();
+                        if (roll < 0.55f) m.Put(Leafy[m.Rng.Next(Leafy.Length)], p.x, p.y, m.R(0f, 360f), m.R(0.7f, 1f));
+                        else if (roll < 0.8f) m.Put("PlankFence", p.x, p.y, Mathf.Atan2((b - a).x, (b - a).y) * Mathf.Rad2Deg + 90f + m.R(-9f, 9f));
+                        else m.Put("LogPile", p.x, p.y, m.R(0f, 360f), m.R(0.6f, 0.9f));
+                    }
+                }
+
+            foreach (var p in new[] { new Vector2(-65f, -6f), new Vector2(-82f, 6f), new Vector2(-18f, 10f), new Vector2(17f, -10f), new Vector2(66f, -5f), new Vector2(-58f, 6f) })
+                m.Put("Cart", p.x, p.y, m.R(0f, 360f));
+            m.Decals("Scorch", 30, 3f, 6f);
+
             // knocked-out armour from the first days of the offensive
             m.Wreck("SovietT34", -15f, -29f, 150f, true);
             m.Wreck("GermanPanzerIV", 17f, 33f, 20f, true);
@@ -140,12 +170,12 @@ namespace YellowFront.EditorTools
             foreach (var c in m.Def.craters)
                 if (m.R() < 0.6f && m.DistToRoad(c.x, c.y) > 3f)
                     m.Put("Debris", c.x + m.R(-2f, 2f), c.y + m.R(-2f, 2f), m.R(0f, 360f), m.R(0.4f, 0.8f));
-            m.Scatter(Shrubs, 220, 5, 2.6f, 0.45f, 1.05f);
-            m.Scatter(new[] { "Boulder" }, 60, 5, 2.5f, 0.1f, 0.32f);
-            m.Scatter(new[] { "Boulder", "BoulderBig" }, 30, 2, 3f, 0.6f, 1.1f);
+            m.Scatter(Shrubs, 55, 3, 2.2f, 0.4f, 0.8f);
+            m.Scatter(new[] { "Boulder" }, 30, 3, 2.5f, 0.1f, 0.25f);
+            m.Scatter(new[] { "Boulder" }, 10, 2, 3f, 0.6f, 1f);
             m.Scatter(Leafy, 40, 2, 4f, 0.65f, 0.95f);
 
-            m.Border(Wood, 900);
+            m.Border(Wood, 600);
         }
 
         static void Ruin(MapBuilder m, string prop, float x, float z, float yaw)

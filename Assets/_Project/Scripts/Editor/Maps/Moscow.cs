@@ -24,8 +24,10 @@ namespace YellowFront.EditorTools
             },
             amplitude = 0.8f,
             patchiness = 0.55f,
-            layers = new[] { "Snow", "SnowDirty", "Slush", "Pavement", "Scorched", "Slush" },
-            tiles = new[] { 11f, 8f, 7f, 9f, 6f, 5f },
+            urban = true,
+            drifts = 0.9f,
+            layers = new[] { "Snow", "SnowDirty", "Cobble", "Pavement", "Scorched", "Snow" },
+            tiles = new[] { 11f, 9f, 7f, 6f, 6f, 9f },
             grass = false,
             weather = "Snowfall",
             sunAngles = new Vector3(30f, 35f, 0f),
@@ -37,7 +39,7 @@ namespace YellowFront.EditorTools
             groundAmbient = new Color(0.36f, 0.38f, 0.42f),
             fogColor = new Color(0.68f, 0.72f, 0.78f),
             fogStart = 70f, fogEnd = 260f,
-            exposure = 0.25f, contrast = 8f, saturation = -18f, temperature = -8f,
+            exposure = -0.05f, contrast = 12f, saturation = -18f, temperature = -8f,
             populate = Populate,
         };
 
@@ -91,6 +93,10 @@ namespace YellowFront.EditorTools
             m.BaseCamp(MapBuilder.EnemyHq, -1f);
 
             foreach (var c in m.Def.craters) m.Put("Debris", c.x + m.R(-2f, 2f), c.y + m.R(-2f, 2f), m.R(0f, 360f), m.R(0.5f, 0.9f));
+            City.Infill(m, new[] { City.B("MoscowHouseA", 7.5f, 7f), City.B("MoscowHouseB", 8.5f, 7f), City.B("MoscowShed", 12f, 6f) }, 0.75f);
+            City.Dress(m, true, true);
+            City.Grime(m, true);
+            m.Gardens(Park, Shrubs);
             m.Scatter(Shrubs, 90, 3, 2f, 0.5f, 0.9f);
             m.Scatter(new[] { "Boulder" }, 120, 4, 2f, 0.08f, 0.22f);
             m.Scatter(Pines, 40, 2, 4f, 0.6f, 0.9f);

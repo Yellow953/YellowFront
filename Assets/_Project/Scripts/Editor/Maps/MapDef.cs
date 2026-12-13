@@ -15,6 +15,9 @@ namespace YellowFront.EditorTools
         public SectorDef[] sectors;
         public Vector4[] fields = Array.Empty<Vector4>();   // x, z, width, depth
         public Vector2[] craters = Array.Empty<Vector2>();
+        public bool urban;                   // paved streets, pavements and garden plots instead of open country
+        public float drifts;                 // snow heaped over kerbs and street edges, 0 for none
+        public float clouds;                 // strength of drifting cloud shadows, 0 for none
         public float amplitude = 2.2f;
         public float patchiness = 1f;       // how much bare earth breaks up the ground
 
@@ -22,6 +25,7 @@ namespace YellowFront.EditorTools
         public string[] layers = { "Grass", "DryGrass", "Dirt", "Wheat", "Scorched", "Mud" };
         public float[] tiles = { 9f, 9f, 6f, 7f, 6f, 5f };
         public bool grass = true;
+        public bool lowPoly;   // autumn look: mud and puddles, clumps of blades for grass, flat overcast grade
         public Color grassHealthy = new(0.92f, 0.98f, 0.82f), grassDry = new(1f, 0.93f, 0.7f);
 
         // light and grade

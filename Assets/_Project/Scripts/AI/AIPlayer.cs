@@ -47,6 +47,11 @@ namespace YellowFront.AI
 
         float incomeBonus; // Hard gets +20% income, Easy -30%; Normal plays the exact same economy as the player
 
+        public void Configure(BuildingData barracksData, BuildingData motorPoolData, BuildingData depotData)
+        {
+            barracks = barracksData; motorPool = motorPoolData; supplyDepot = depotData;
+        }
+
         void ApplyDifficulty()
         {
             incomeBonus = 0.2f;   // Normal: a small edge to make up for having no human cunning

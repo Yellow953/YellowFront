@@ -18,6 +18,12 @@ namespace YellowFront.Core
 
         void Awake() => Instance = this;
 
+        /// <summary>Who plays which nation, decided as the match starts. Arrays are indexed by team.</summary>
+        public void Configure(Faction[] factions, Material[] paint, Material[] unlit)
+        {
+            teamFactions = factions; teamMaterials = paint; teamUnlit = unlit;
+        }
+
         public Faction FactionOf(int team) => teamFactions[Mathf.Clamp(team, 0, teamFactions.Length - 1)];
         public Material TeamMaterial(int team) => teamMaterials[Mathf.Clamp(team, 0, teamMaterials.Length - 1)];
         public Material TeamUnlit(int team) => team >= 0 && team < teamUnlit.Length ? teamUnlit[team] : neutralUnlit;

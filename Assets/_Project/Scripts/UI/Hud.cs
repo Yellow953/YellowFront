@@ -331,6 +331,7 @@ namespace YellowFront.UI
 
             // Commander abilities, stacked just above the construction panel
             var ab = Block(root, "Abilities", new Vector2(1, 0), new Vector2(-12, BarHeight + 8), new Vector2(430, 74), Panel);
+            ab.gameObject.SetActive(MatchSettings.Abilities);
             var row = NewRect("Row", ab);
             row.anchorMin = Vector2.zero; row.anchorMax = Vector2.one;
             row.offsetMin = new Vector2(8, 8); row.offsetMax = new Vector2(-8, -8);

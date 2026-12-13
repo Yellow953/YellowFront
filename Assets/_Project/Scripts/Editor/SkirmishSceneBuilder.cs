@@ -40,7 +40,6 @@ namespace YellowFront.EditorTools
             System.IO.Directory.CreateDirectory(DataDir);
             System.IO.Directory.CreateDirectory(PrefabDir);
 
-            BuildMenuScene();
             int groundLayer = EnsureLayer("Ground");
             var matTeam0 = GetMat("TeamGermany", new Color(0.3f, 0.32f, 0.34f));   // team 0 = the player = Germany
             var matTeam1 = GetMat("TeamUSSR", new Color(0.6f, 0.15f, 0.12f));
@@ -115,7 +114,7 @@ namespace YellowFront.EditorTools
             rts.FindProperty("pitch").floatValue = 50f;
             rts.ApplyModifiedPropertiesWithoutUndo();
             MapBuilder.SetupLighting(map, mainCam);
-            rig.transform.position = new Vector3(0f, 0f, -53f);
+            rig.transform.position = new Vector3(0f, 0f, -48f);   // far enough forward that the HQ does not fill the screen
 
             // Match setup: context, economy, placement
             var ctxGo = new GameObject("GameContext");
@@ -184,22 +183,30 @@ namespace YellowFront.EditorTools
             match.AddComponent<MatchManager>();
             match.AddComponent<MatchUI>();
 
-            // HQs
-            var hqParent = new GameObject("Buildings").transform;
-            SpawnBuilding(gerHQ, 0, matTeam0, MapBuilder.PlayerHq, hqParent);
-            SpawnBuilding(sovHQ, 1, matTeam1, MapBuilder.EnemyHq, hqParent);
+            // the two nations; MatchSetup puts whichever the player picked in the south when the match starts
+            var setup = new GameObject("MatchSetup").AddComponent<MatchSetup>();
+            var mso = new SerializedObject(setup);
+            var nations = mso.FindProperty("nations");
+            nations.arraySize = 2;
+            SetNation(nations.GetArrayElementAtIndex(0), Faction.Germany, gerHQ, gerBarracks, gerMotor, gerDepot, grenadier, panzer, matTeam0, unlitTeam0);
+            SetNation(nations.GetArrayElementAtIndex(1), Faction.USSR, sovHQ, sovBarracks, sovMotor, sovDepot, rifleman, t34, matTeam1, unlitTeam1);
+            mso.FindProperty("context").objectReferenceValue = ctx;
+            mso.FindProperty("ai").objectReferenceValue = ai;
+            mso.FindProperty("abilities").objectReferenceValue = abilities;
+            mso.FindProperty("playerHq").vector3Value = MapBuilder.PlayerHq;
+            mso.FindProperty("enemyHq").vector3Value = MapBuilder.EnemyHq;
+            mso.FindProperty("playerArmy").vector3Value = new Vector3(0f, 0f, -52f);
+            mso.FindProperty("enemyArmy").vector3Value = new Vector3(0f, 0f, 62f);
+            mso.ApplyModifiedPropertiesWithoutUndo();
 
             // Sectors
             var secParent = new GameObject("Sectors").transform;
             foreach (var s in map.sectors) MakeSector(s.name, s.pos, s.radius, s.mp, s.mat, s.owner, secParent, unlitNeutral);
 
-            // Starting squads
-            SpawnSquad("Germany", 0, matTeam0, new Vector3(0f, 0f, -52f), 1f, grenadier, 8, panzer, 2);
-            SpawnSquad("USSR", 1, matTeam1, new Vector3(0f, 0f, 62f), -1f, rifleman, 8, t34, 2);
-
             EditorSceneManager.SaveScene(scene, ScenePath(map));
             }
 
+            BuildMenuScene();
             foreach (var o in keep) o.hideFlags &= ~HideFlags.DontUnloadUnusedAsset;
 
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene> { new(MenuScenePath, true) };
@@ -207,6 +214,20 @@ namespace YellowFront.EditorTools
             EditorBuildSettings.scenes = list.ToArray();
             AssetDatabase.SaveAssets();
             Debug.Log("Battlefields built.");
+        }
+
+        static void SetNation(SerializedProperty p, Faction faction, BuildingData hq, BuildingData barracks, BuildingData motorPool,
+                              BuildingData depot, UnitData infantry, UnitData tank, Material paint, Material unlit)
+        {
+            p.FindPropertyRelative("faction").enumValueIndex = (int)faction;
+            p.FindPropertyRelative("hq").objectReferenceValue = hq;
+            p.FindPropertyRelative("barracks").objectReferenceValue = barracks;
+            p.FindPropertyRelative("motorPool").objectReferenceValue = motorPool;
+            p.FindPropertyRelative("supplyDepot").objectReferenceValue = depot;
+            p.FindPropertyRelative("infantry").objectReferenceValue = infantry;
+            p.FindPropertyRelative("tank").objectReferenceValue = tank;
+            p.FindPropertyRelative("paint").objectReferenceValue = paint;
+            p.FindPropertyRelative("unlit").objectReferenceValue = unlit;
         }
 
         static void BuildMenuScene()
@@ -220,31 +241,6 @@ namespace YellowFront.EditorTools
             camGo.AddComponent<AudioListener>();
             new GameObject("MainMenu").AddComponent<MainMenu>();
             EditorSceneManager.SaveScene(scene, MenuScenePath);
-        }
-
-
-        static void SpawnSquad(string name, int team, Material teamMat, Vector3 center, float facing,
-                               UnitData infantry, int infantryCount, UnitData tank, int tankCount)
-        {
-            var parent = new GameObject($"Units_{name}").transform;
-            for (int i = 0; i < infantryCount; i++)
-            {
-                var pos = center + new Vector3((i % 4 - 1.5f) * 3f, 0f, (i / 4) * 3f * -facing);
-                Spawn(infantry, team, teamMat, pos, facing, parent);
-            }
-            for (int i = 0; i < tankCount; i++)
-            {
-                var pos = center + new Vector3((i - (tankCount - 1) / 2f) * 7f, 0f, -9f * facing);
-                Spawn(tank, team, teamMat, pos, facing, parent);
-            }
-        }
-
-        static void Spawn(UnitData data, int team, Material teamMat, Vector3 pos, float facing, Transform parent)
-        {
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(data.prefab, parent);
-            go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(Vector3.forward * facing));
-            go.GetComponent<Selectable>().TeamId = team;
-            go.GetComponent<Unit>().ApplyTeamMaterial(teamMat);
         }
 
         // ---------- unit data + prefab generation ----------
@@ -327,7 +323,7 @@ namespace YellowFront.EditorTools
             if (unitModel != null)
             {
                 // units are drawn larger than life (as in Generals) so they read from the RTS camera
-                float visualScale = bodyType == Body.Infantry ? 1.55f : 1.2f;
+                float visualScale = bodyType == Body.Infantry ? 2.0f : 1.25f;
                 height = AttachModel(root, unitModel, out var modelRenderers, visualScale);
                 teamRenderers.AddRange(modelRenderers);
             }

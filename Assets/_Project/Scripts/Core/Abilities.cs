@@ -36,12 +36,13 @@ namespace YellowFront.Core
         public int LastActionFrame { get; private set; } = -1;
 
         void Awake() => Instance = this;
+        public void Configure(UnitData[] infantry) => reinforcements = infantry;
         void OnDestroy() { if (Instance == this) Instance = null; }
 
         public float Remaining(int team, AbilityKind kind) => Mathf.Max(0f, readyAt[team, (int)kind] - Time.time);
 
         public bool Ready(int team, AbilityKind kind) =>
-            Remaining(team, kind) <= 0f && EconomyManager.Instance.CanAfford(team, All[(int)kind].cost);
+            MatchSettings.Abilities && Remaining(team, kind) <= 0f && EconomyManager.Instance.CanAfford(team, All[(int)kind].cost);
 
         /// <summary>Button or hotkey pressed by the player.</summary>
         public void Begin(AbilityKind kind)

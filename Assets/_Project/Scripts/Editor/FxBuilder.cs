@@ -52,7 +52,7 @@ namespace YellowFront.EditorTools
             Save("Fire", root =>
             {
                 Loop(root, glow, new Color(1f, 0.52f, 0.12f, 1f), 30f, 0.5f, 1.1f, 1.2f, 2.4f, 1.4f, 0.9f);
-                Loop(root, smoke, new Color(0.09f, 0.085f, 0.08f, 0.62f), 7f, 5f, 8f, 1.6f, 2.8f, 2.3f, 0.5f);
+                Loop(root, smoke, new Color(0.045f, 0.042f, 0.04f, 0.9f), 13f, 5f, 8f, 2.2f, 4.2f, 2.6f, 0.5f);
                 Light(root, flame, 9f, 3.5f, 1f, true);
             }, true);
             const string goldPath = "Assets/_Project/Resources/Fx/RankGold.mat";

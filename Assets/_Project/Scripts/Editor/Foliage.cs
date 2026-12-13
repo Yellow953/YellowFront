@@ -24,16 +24,21 @@ namespace YellowFront.EditorTools
             var birchBark = Mat("BirchBark", "BirchBark", Color.white, false);
             var pine = Mat("PineNeedles", "PineBough", new Color(0.92f, 0.95f, 0.88f), true);
             var leaves = Mat("Leaves", "LeafCluster", Color.white, true);
-            var leavesAutumn = Mat("LeavesDry", "LeafCluster", new Color(1.12f, 0.98f, 0.7f), true);
+            var birchLeaves = Mat("BirchLeaves", "BirchCluster", Color.white, true);
+            var leavesAutumn = Mat("LeavesDry", "BirchCluster", new Color(1.1f, 0.98f, 0.72f), true);
             var bush = Mat("Bush", "BushCluster", Color.white, true);
 
             Pine("PineA", 1, 11f, bark, pine);
             Pine("PineB", 2, 9f, bark, pine);
             Pine("PineC", 3, 13f, bark, pine);
-            Leafy("BirchA", 4, 9f, 3.0f, birchBark, leaves);
+            Leafy("BirchA", 4, 9f, 3.0f, birchBark, birchLeaves);
             Leafy("BirchB", 5, 10.5f, 3.3f, birchBark, leavesAutumn);
+            Leafy("OakB", 16, 8f, 3.6f, bark, leaves);
             Leafy("OakA", 6, 9.5f, 4.3f, bark, leaves);
             Bush("BushA", 7, 1.3f, bush);
+            // tall, thin firs that throw long shadows across the steppe
+            Pine("SpruceA", 14, 15f, bark, pine, 0.6f);
+            Pine("SpruceB", 15, 13f, bark, pine, 0.68f);
             Bush("BushB", 8, 0.9f, bush);
             var snowPine = Mat("SnowNeedles", "PineBoughSnow", Color.white, true);
             var twigs = Mat("Twigs", "Twigs", Color.white, true);
@@ -45,7 +50,45 @@ namespace YellowFront.EditorTools
             Bush("BushSnow", 11, 1.1f, twigs);
             // street trees stripped by shellfire
             Leafy("BurntTreeA", 12, 8f, 2.4f, bark, Mat("Charred", "Twigs", new Color(0.42f, 0.36f, 0.32f), true));
+            // big separate leaves on a visible frame of branches
+            var oak = Mat("LPOak", "LPOak", new Color(0.66f, 0.7f, 0.5f), true);
+            var oakPale = Mat("LPOakPale", "LPOakPale", new Color(0.78f, 0.74f, 0.48f), true);
+            var birchLeaf = Mat("LPBirch", "LPBirch", new Color(0.82f, 0.7f, 0.46f), true);
+            Airy("LPTreeA", 31, 1f, bark, oak);
+            Airy("LPTreeB", 32, 0.9f, bark, oakPale);
+            Airy("LPTreeC", 33, 1.1f, bark, birchLeaf);
+            Airy("LPTreeD", 34, 0.82f, bark, oak);
             AssetDatabase.SaveAssets();
+        }
+
+        static void Airy(string name, int seed, float k, Material bark, Material leaves)
+        {
+            var r = new System.Random(seed);
+            var m = new Builder();
+            Vector3 fork = new(0.1f, 3.2f, 0f), top = new(-0.1f, 6.2f, 0.1f);
+            m.Limb(Vector3.zero, fork * k, 0.3f * k, 0.18f * k, 8);
+            m.Limb(fork * k, top * k, 0.18f * k, 0.05f, 6);
+            var crown = new Vector3(0f, 5f, 0f) * k;
+            for (int i = 0; i < 13; i++)
+            {
+                float y = 2.4f + i * 0.3f, a = i * 2.4f + seed, len = Range(r, 1.4f, 2.6f) * (1f - (y - 2.4f) / 7f);
+                var from = new Vector3(0f, y, 0f) * k;
+                var mid = new Vector3(Mathf.Cos(a) * len * 0.6f, y + len * 0.35f, Mathf.Sin(a) * len * 0.6f) * k;
+                var end = new Vector3(Mathf.Cos(a + 0.3f) * len, y + len * 0.75f, Mathf.Sin(a + 0.3f) * len) * k;
+                m.Limb(from, mid, 0.1f * k, 0.055f * k, 5);
+                m.Limb(mid, end, 0.055f * k, 0.015f, 4);
+                for (int t = 0; t < 2; t++)
+                {
+                    var tip = end + new Vector3(Range(r, -0.6f, 0.6f), Range(r, -0.3f, 0.7f), Range(r, -0.6f, 0.6f)) * k;
+                    m.Limb(mid, tip, 0.025f, 0.006f, 3);
+                    for (int c = 0; c < 17; c++)
+                    {
+                        var o = new Vector3(Range(r, -1f, 1f), Range(r, -0.7f, 0.9f), Range(r, -1f, 1f));
+                        Card(m, r, tip + o * 0.8f * k, crown, Range(r, 0.38f, 0.64f) * k);
+                    }
+                }
+            }
+            m.Save(name, bark, leaves);
         }
 
         static Material Mat(string name, string texture, Color tint, bool cutout)
@@ -136,7 +179,7 @@ namespace YellowFront.EditorTools
 
         static float Range(System.Random r, float a, float b) => a + (float)r.NextDouble() * (b - a);
 
-        static void Pine(string name, int seed, float h, Material bark, Material needles)
+        static void Pine(string name, int seed, float h, Material bark, Material needles, float girth = 1f)
         {
             var r = new System.Random(seed);
             var m = new Builder();
@@ -146,7 +189,7 @@ namespace YellowFront.EditorTools
             {
                 float t = i / (float)(tiers - 1);
                 float y = h * Mathf.Lerp(0.17f, 0.93f, t);
-                float len = Mathf.Lerp(h * 0.27f, 0.55f, t);
+                float len = Mathf.Lerp(h * 0.27f * girth, 0.55f, t);
                 int branches = t > 0.75f ? 5 : 7;
                 float spin = Range(r, 0f, 6.28f);
                 for (int k = 0; k < branches; k++)
@@ -187,27 +230,36 @@ namespace YellowFront.EditorTools
             m.Quad(1, a, b, c, d, N(a), N(b), N(c), N(d));
         }
 
+        /// <summary>A broadleaf: a trunk that forks into boughs, each ending in several small sprays of leaves.
+        /// The gaps between boughs keep the crown from reading as one round lump.</summary>
         static void Leafy(string name, int seed, float h, float spread, Material bark, Material leaves)
         {
             var r = new System.Random(seed);
             var m = new Builder();
-            var fork = new Vector3(0f, h * 0.45f, 0f);
-            m.Limb(Vector3.zero, fork, h * 0.03f, h * 0.018f);
-            var crown = new Vector3(0f, h * 0.68f, 0f);
-            m.Limb(fork, new Vector3(0f, h * 0.88f, 0f), h * 0.018f, 0.03f, 5);
-            var clumps = new List<Vector3> { new(0f, h * 0.85f, 0f), crown };
-            for (int k = 0; k < 6; k++)
+            var fork = new Vector3(0f, h * 0.36f, 0f);
+            m.Limb(Vector3.zero, fork, h * 0.034f, h * 0.022f);
+            var crown = new Vector3(0f, h * 0.66f, 0f);
+            var lead = new Vector3(Range(r, -0.4f, 0.4f), h * 0.84f, Range(r, -0.4f, 0.4f));
+            m.Limb(fork, lead, h * 0.02f, 0.04f, 5);
+            var clumps = new List<Vector3> { lead, lead + Vector3.up * h * 0.08f };
+            const int boughs = 7;
+            for (int k = 0; k < boughs; k++)
             {
-                float a = k * 1.05f + Range(r, -0.3f, 0.3f);
-                var tip = new Vector3(Mathf.Sin(a) * spread * 0.7f, h * Range(r, 0.52f, 0.78f), Mathf.Cos(a) * spread * 0.7f);
-                m.Limb(fork + Vector3.up * Range(r, -0.5f, 0.8f), tip, h * 0.012f, 0.03f, 4);
+                float a = k * Mathf.PI * 2f / boughs + Range(r, -0.35f, 0.35f);
+                float reach = spread * Range(r, 0.7f, 1.05f);
+                var from = Vector3.Lerp(fork, lead, Range(r, 0f, 0.55f));
+                var tip = new Vector3(Mathf.Sin(a) * reach, h * Range(r, 0.5f, 0.8f), Mathf.Cos(a) * reach);
+                var mid = Vector3.Lerp(from, tip, 0.55f) + Vector3.up * h * 0.05f;
+                m.Limb(from, mid, h * 0.012f, h * 0.008f, 4);
+                m.Limb(mid, tip, h * 0.008f, 0.02f, 4);
                 clumps.Add(tip);
+                clumps.Add(mid + new Vector3(Range(r, -0.8f, 0.8f), Range(r, 0.4f, 1.3f), Range(r, -0.8f, 0.8f)));
             }
             foreach (var c in clumps)
-                for (int i = 0; i < 17; i++)
+                for (int i = 0; i < 9; i++)
                 {
-                    var o = new Vector3(Range(r, -1f, 1f), Range(r, -0.7f, 0.7f), Range(r, -1f, 1f));
-                    Card(m, r, c + o * spread * 0.36f, crown, spread * Range(r, 0.36f, 0.55f));
+                    var o = new Vector3(Range(r, -1f, 1f), Range(r, -0.55f, 0.6f), Range(r, -1f, 1f));
+                    Card(m, r, c + o * spread * 0.27f, crown, spread * Range(r, 0.34f, 0.52f));
                 }
             m.Save(name, bark, leaves);
         }

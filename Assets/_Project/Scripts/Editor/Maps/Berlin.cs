@@ -5,7 +5,7 @@ namespace YellowFront.EditorTools
     /// <summary>Berlin, April 1945: a shattered city under a smoke-filled sky, fighting up to the Brandenburg Gate.</summary>
     public static class Berlin
     {
-        static readonly string[] Trees = { "BurntTreeA", "BurntTreeA", "BurntTreeA", "BurntTreeA", "OakA" };
+        static readonly string[] Trees = { "OakA", "BirchA", "OakB", "BirchB", "OakA", "BurntTreeA" };
         static readonly string[] Shrubs = { "BushB" };
 
         public static MapDef Def => new()
@@ -25,20 +25,21 @@ namespace YellowFront.EditorTools
             },
             amplitude = 0.7f,
             patchiness = 0.8f,
-            layers = new[] { "Dust", "Rubble", "Asphalt", "Cobble", "Scorched", "Mud" },
-            tiles = new[] { 12f, 9f, 8f, 6f, 6f, 5f },
-            grass = false,
+            urban = true,
+            layers = new[] { "Plaza", "Dirt", "Cobble", "Pavement", "Scorched", "Grass" },
+            tiles = new[] { 7f, 8f, 6f, 5f, 6f, 8f },
+            clouds = 0.15f,
             weather = "Ash",
-            sunAngles = new Vector3(44f, -40f, 0f),
-            sunColor = new Color(1f, 0.74f, 0.5f),
-            sunIntensity = 2.1f,
-            shadowStrength = 0.75f,
-            skyAmbient = new Color(0.50f, 0.50f, 0.54f),
+            sunAngles = new Vector3(42f, -40f, 0f),
+            sunColor = new Color(1f, 0.86f, 0.65f),
+            sunIntensity = 2.3f,
+            shadowStrength = 0.85f,
+            skyAmbient = new Color(0.52f, 0.57f, 0.68f),
             equatorAmbient = new Color(0.50f, 0.43f, 0.37f),
             groundAmbient = new Color(0.30f, 0.24f, 0.19f),
             fogColor = new Color(0.50f, 0.42f, 0.35f),
-            fogStart = 60f, fogEnd = 240f,
-            exposure = 0.55f, contrast = 8f, saturation = -18f, temperature = 14f,
+            fogStart = 100f, fogEnd = 330f,
+            exposure = 0.05f, contrast = 14f, saturation = -8f, temperature = 6f,
             populate = Populate,
         };
 
@@ -48,6 +49,7 @@ namespace YellowFront.EditorTools
             {
                 City.B("BerlinRuinA", 14f, 10f), City.B("BerlinRuinB", 11f, 8f), City.B("BerlinRuinC", 18f, 8f),
                 City.B("BerlinRuinA", 14f, 10f), City.B("BerlinBlockA", 14f, 15f), City.B("BerlinBlockB", 12f, 12f),
+                City.B("BerlinBlockC", 18f, 10f), City.B("BerlinBlockD", 11f, 13f),
             };
             City.Fill(m, blocks, City.Columns(), City.Rows(), 0.92f, (x, z, w) =>
             {
@@ -88,7 +90,11 @@ namespace YellowFront.EditorTools
             m.BaseCamp(MapBuilder.EnemyHq, -1f);
 
             foreach (var c in m.Def.craters) m.Put("Debris", c.x + m.R(-2f, 2f), c.y + m.R(-2f, 2f), m.R(0f, 360f), m.R(0.6f, 1.1f));
-            m.Scatter(new[] { "Debris" }, 90, 3, 3f, 0.2f, 0.6f);
+            City.Infill(m, new[] { City.B("BerlinHouseA", 7.5f, 7f), City.B("BerlinHouseB", 8.5f, 10f), City.B("BerlinShed", 12f, 6f) }, 0.75f);
+            City.Dress(m, false, true);
+            City.Grime(m, false);
+            m.Gardens(Trees, new[] { "BushA", "BushB" });
+            m.Scatter(new[] { "Debris" }, 45, 2, 3f, 0.2f, 0.6f);
             m.Scatter(new[] { "Boulder" }, 50, 5, 2f, 0.08f, 0.24f);
             m.Scatter(Shrubs, 50, 3, 2f, 0.4f, 0.8f);
             m.Scatter(Trees, 30, 2, 4f, 0.6f, 0.9f);

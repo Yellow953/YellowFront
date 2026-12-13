@@ -53,6 +53,12 @@ namespace YellowFront.Core
             plane = BuildPlane(mat);
         }
 
+        void Start()
+        {
+            FogEnabled = MatchSettings.Fog;
+            plane.SetActive(FogEnabled);
+        }
+
         void OnDestroy()
         {
             if (Instance == this) Instance = null;

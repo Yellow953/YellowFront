@@ -39,10 +39,32 @@ namespace YellowFront.UI
             return (RectTransform)go.transform;
         }
 
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> sprites = new();
+
+        /// <summary>A nine-sliced frame from Resources/UI (made by Tools/Terrain/gen_ui.py).</summary>
+        static Sprite Frame(string name, int border)
+        {
+            if (sprites.TryGetValue(name, out var s) && s != null) return s;
+            var tex = Resources.Load<Texture2D>("UI/" + name);
+            if (tex == null) return null;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            return sprites[name] = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f, 0,
+                                                 SpriteMeshType.FullRect, Vector4.one * border);
+        }
+
+        static void Skin(UnityEngine.UI.Image img, Sprite frame)
+        {
+            img.sprite = frame;
+            img.type = UnityEngine.UI.Image.Type.Tiled;
+        }
+
         public static void AddBg(RectTransform rt, Color c, bool raycast)
         {
             var img = rt.gameObject.AddComponent<UnityEngine.UI.Image>();
             img.color = c;
+            // the dark, solid backgrounds are the command bar and its panels: give those the metal frame
+            var frame = c.a > 0.8f && c.maxColorComponent < 0.15f ? Frame("Panel", 24) : null;
+            if (frame != null) { Skin(img, frame); img.color = new Color(1f, 1f, 1f, c.a > 0.9f ? 1f : 0.97f); }
             img.raycastTarget = raycast;
         }
 
@@ -103,14 +125,17 @@ namespace YellowFront.UI
             var rt = NewRect(name, parent);
             var img = rt.gameObject.AddComponent<UnityEngine.UI.Image>();
             img.color = Color.white;
+            var face = Frame("Button", 8);
+            if (face != null) Skin(img, face);
             var btn = rt.gameObject.AddComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(() => YellowFront.Core.Sfx.PlayUI(YellowFront.Core.SfxKind.Click));
             var cb = btn.colors;
-            cb.normalColor = new Color(0.22f, 0.27f, 0.22f);
-            cb.highlightedColor = new Color(0.32f, 0.4f, 0.3f);
-            cb.pressedColor = new Color(0.16f, 0.2f, 0.16f);
-            cb.disabledColor = new Color(0.14f, 0.14f, 0.14f, 0.9f);
+            cb.normalColor = new Color(0.34f, 0.39f, 0.3f);
+            cb.highlightedColor = new Color(0.48f, 0.55f, 0.4f);
+            cb.pressedColor = new Color(0.24f, 0.28f, 0.22f);
+            cb.selectedColor = cb.normalColor;   // a clicked button must not stay lit
+            cb.disabledColor = new Color(0.24f, 0.24f, 0.23f, 0.95f);
             btn.colors = cb;
             AddLayout(rt, height, width);
 

@@ -17,22 +17,27 @@ namespace YellowFront.Economy
 
         float[] manpower, materiel, supply;
 
+        /// <summary>The income setting of this match; sectors apply it too.</summary>
+        public float IncomeScale { get; private set; } = 1f;
+
         void Awake()
         {
             Instance = this;
+            IncomeScale = YellowFront.Core.MatchSettings.IncomeScale;
+            float stock = YellowFront.Core.MatchSettings.ResourceScale;
             manpower = new float[teamCount];
             materiel = new float[teamCount];
             supply = new float[teamCount];
-            for (int i = 0; i < teamCount; i++) { manpower[i] = startManpower; materiel[i] = startMateriel; supply[i] = startSupply; }
+            for (int i = 0; i < teamCount; i++) { manpower[i] = startManpower * stock; materiel[i] = startMateriel * stock; supply[i] = startSupply * stock; }
         }
 
         void Update()
         {
             for (int t = 0; t < teamCount; t++)
             {
-                manpower[t] += baseManpowerPerSecond * Time.deltaTime;
-                materiel[t] += baseMaterielPerSecond * Time.deltaTime;
-                supply[t] += baseSupplyPerSecond * Time.deltaTime;
+                manpower[t] += baseManpowerPerSecond * IncomeScale * Time.deltaTime;
+                materiel[t] += baseMaterielPerSecond * IncomeScale * Time.deltaTime;
+                supply[t] += baseSupplyPerSecond * IncomeScale * Time.deltaTime;
             }
         }
 
@@ -74,7 +79,7 @@ namespace YellowFront.Economy
             var inc = new Vector3(baseManpowerPerSecond, baseMaterielPerSecond, baseSupplyPerSecond);
             foreach (var s in Sector.All)
                 if (s.Owner == team) inc += new Vector3(s.manpowerPerSecond, s.materielPerSecond, s.supplyPerSecond);
-            return inc;
+            return inc * IncomeScale;
         }
     }
 }

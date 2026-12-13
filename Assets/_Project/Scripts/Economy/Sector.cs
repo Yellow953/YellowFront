@@ -57,7 +57,10 @@ namespace YellowFront.Economy
         void Update()
         {
             if (Owner >= 0 && EconomyManager.Instance != null)
-                EconomyManager.Instance.AddIncome(Owner, manpowerPerSecond * Time.deltaTime, materielPerSecond * Time.deltaTime, supplyPerSecond * Time.deltaTime);
+            {
+                float dt = EconomyManager.Instance.IncomeScale * Time.deltaTime;
+                EconomyManager.Instance.AddIncome(Owner, manpowerPerSecond * dt, materielPerSecond * dt, supplyPerSecond * dt);
+            }
 
             if (Time.time < nextScan) return;
             nextScan = Time.time + ScanInterval;

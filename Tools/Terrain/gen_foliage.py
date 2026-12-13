@@ -32,42 +32,77 @@ def leaf(d, x, y, a, ln, w, col):
     d.polygon([(x + px * ca - py * sa, y + px * sa + py * ca) for px, py in pts], fill=col)
 
 
-# pine bough: runs left (trunk) to right (tip), needles raked towards the tip
-img, d = canvas((52, 66, 36))
-for layer, k in ((0, 0.62), (1, 0.85), (2, 1.08)):
-    for i in range(46):
-        x = 20 + i * 21 + r.uniform(-14, 14)
-        spread = 330 * (1 - (x / S) ** 1.7) + 50
-        for side in (-1, 1):
-            if r.random() < 0.18:
-                continue
-            ang = side * r.uniform(0.55, 1.05)
-            ln = spread * r.uniform(0.5, 1.0)
-            bx, by = x, S / 2 + r.uniform(-18, 18)
-            for j in range(16):
-                t = j / 16
-                px, py = bx + math.cos(ang) * ln * t, by + math.sin(ang) * ln * t
-                for s2 in (-1, 1):
-                    leaf(d, px, py, ang + s2 * r.uniform(0.5, 1.0), r.uniform(28, 52), 4.5, shade((58, 78, 42), k * r.uniform(0.8, 1.2)))
-d.line([(0, S / 2), (S * 0.88, S / 2)], fill=(52, 38, 26, 255), width=14)
-save(img, 'PineBough')
+# ---------------------------------------------------------------- photo leaves (CC0, ambientCG) composed into sprays
+PHOTO = os.path.join(os.path.dirname(__file__), 'photo')
 
 
-def cluster(name, base, n, size, radius):
-    img, d = canvas(base)
-    for i in range(14):  # twigs
-        a = r.uniform(0, math.tau)
-        d.line([(S / 2, S / 2), (S / 2 + math.cos(a) * radius * 0.8, S / 2 + math.sin(a) * radius * 0.8)], fill=(66, 52, 34, 255), width=6)
-    for i in range(n):
-        a, q = r.uniform(0, math.tau), radius * math.sqrt(r.random())
-        x, y = S / 2 + math.cos(a) * q, S / 2 + math.sin(a) * q
-        k = 0.62 + 0.55 * (i / n) + r.uniform(-0.12, 0.12) + (0.14 if y < S / 2 else -0.08)
-        leaf(d, x, y, r.uniform(0, math.tau), size * r.uniform(0.7, 1.3), size * 0.3, shade(base, k))
+def leaves(prefix, mean):
+    """The cut-out leaves of one species, regraded so their average colour is `mean`."""
+    out = []
+    for f in sorted(os.listdir(PHOTO)):
+        if f.startswith(prefix) and f.endswith('.png'):
+            a = np.asarray(Image.open(f'{PHOTO}/{f}').convert('RGBA')).astype(float)
+            solid = a[..., 3] > 128
+            a[..., :3] *= np.array(mean) / a[..., :3][solid].mean(0)
+            out.append(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA'))
+    return out
+
+
+def stamp(img, leaf_img, x, y, angle, size, light):
+    """Paste one leaf of length `size` centred on (x, y), turned and brightened or darkened, with a soft shadow under it."""
+    k = size / max(leaf_img.size)
+    im = leaf_img.resize((max(1, int(leaf_img.width * k)), max(1, int(leaf_img.height * k))), Image.LANCZOS)
+    a = np.asarray(im).astype(float)
+    a[..., :3] *= light
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA').rotate(angle, expand=True, resample=Image.BICUBIC)
+    at = (int(x - im.width / 2), int(y - im.height / 2))
+    shadow = Image.new('RGBA', im.size, (12, 18, 6, 0))
+    shadow.putalpha(im.getchannel('A').point(lambda v: int(v * 0.55)))
+    img.alpha_composite(shadow, (max(0, at[0] + 8), max(0, at[1] + 12)))
+    img.alpha_composite(im, (max(0, at[0]), max(0, at[1])))
+
+
+def spray(name, set_, mean, count, size, lobes):
+    """A leafy branch end: ragged lobes of leaves round a few twigs, darker underneath, lighter on top."""
+    img, d = canvas(tuple(int(v * 0.8) for v in mean))
+    centres = [(S / 2, S / 2)]
+    for i in range(lobes):
+        a = i * math.tau / lobes + r.uniform(-0.3, 0.3)
+        q = r.uniform(250, 340)
+        centres.append((S / 2 + math.cos(a) * q, S / 2 + math.sin(a) * q))
+        d.line([(S / 2, S / 2), centres[-1]], fill=(70, 55, 36, 255), width=11)
+    kinds = leaves(set_, mean)
+    for i in range(count):
+        t = i / count  # later leaves lie on top and catch more light
+        cx, cy = centres[r.randrange(len(centres))]
+        a, q = r.uniform(0, math.tau), 165 * math.sqrt(r.random())
+        x, y = cx + math.cos(a) * q, cy + math.sin(a) * q
+        x, y = min(S - size, max(size, x)), min(S - size, max(size, y))
+        stamp(img, r.choice(kinds), x, y, r.uniform(0, 360), size * r.uniform(0.75, 1.25), 0.55 + 0.7 * t + r.uniform(-0.1, 0.1))
     save(img, name)
 
 
-cluster('LeafCluster', (94, 108, 50), 620, 74, 440)
-cluster('BushCluster', (86, 96, 44), 900, 54, 450)
+spray('LeafCluster', 'oakleaf', (88, 106, 42), 330, 118, 6)
+spray('BirchCluster', 'birchleaf', (100, 116, 46), 380, 92, 7)
+spray('BushCluster', 'birchleaf', (84, 100, 42), 520, 90, 8)
+
+# pine bough: sprigs raked out from a stem that runs left (trunk) to right (tip)
+sprigs = leaves('sprig', (62, 82, 46))
+img, d = canvas((48, 64, 36))
+d.line([(0, S / 2), (S * 0.9, S / 2)], fill=(58, 42, 28, 255), width=18)
+for layer, k in ((0, 0.6), (1, 0.85), (2, 1.12)):
+    for i in range(13):
+        x = 70 + i * 70 + r.uniform(-20, 20)
+        reach = 400 * (1 - (x / S) ** 2) + 90
+        for side in (-1, 1):
+            sp = r.choice(sprigs)
+            if sp.width < sp.height:
+                sp = sp.rotate(90, expand=True)
+            angle = -side * r.uniform(32, 62)  # PIL turns anticlockwise; sprig tips point left in the photo
+            rad = math.radians(abs(angle))
+            stamp(img, sp.transpose(Image.FLIP_LEFT_RIGHT), x + math.cos(rad) * reach * 0.4, S / 2 + side * math.sin(rad) * reach * 0.4,
+                  angle, reach, k * r.uniform(0.85, 1.15))
+save(img, 'PineBough')
 
 # winter: snow-laden pine bough and bare twigs
 img = Image.open(f'{OUT}/PineBough.png').convert('RGBA').resize((S, S))

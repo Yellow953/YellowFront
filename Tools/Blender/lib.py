@@ -44,6 +44,26 @@ PAINT = {
 }
 
 
+# Paint names that carry the grain of a CC0 photo (Tools/Blender/textures): name -> (file, tile in metres, strength)
+PHOTO = {
+    'brick': ('brick', 2.4, 0.8), 'stone': ('stonewall', 3.5, 0.45), 'rubble': ('gravel', 2.0, 0.6),
+    'roof': ('rooftile', 3.2, 1.0), 'redroof': ('rooftile', 3.2, 1.0), 'tar': ('tar', 3.0, 0.7),
+    'timber': ('planks', 1.6, 0.7), 'wood': ('planks', 1.6, 0.7),
+    **{n: ('plaster', 4.0, 1.6) for n in ('plaster', 'ochre', 'cream', 'sage', 'rose', 'grey', 'sienna')},
+}
+_photo_means = {}
+
+
+def _photo(file):
+    image = bpy.data.images.load(os.path.join(os.path.dirname(__file__), 'textures', file + '.jpg'), check_existing=True)
+    image.colorspace_settings.name = 'Non-Color'
+    if file not in _photo_means:
+        px = image.pixels[:]
+        _photo_means[file] = sum(px[0::4 * 61]) / len(px[0::4 * 61]) * 0.3 + sum(px[1::4 * 61]) / len(px[1::4 * 61]) * 0.59 \
+            + sum(px[2::4 * 61]) / len(px[2::4 * 61]) * 0.11
+    return image, _photo_means[file]
+
+
 def _srgb(name):
     if name in PAINT:
         v = PAINT[name][0]
@@ -406,7 +426,20 @@ def _painter(image, name):
     _, pattern, size = PAINT.get(name, (None, 'noise', None))
     tone = lerp(0.95, 1.05, ramp(noise(0.8), 0.35, 0.65))
     tone = mul(tone, lerp(0.975, 1.025, ramp(noise(14), 0.4, 0.62)))
-    if pattern in ('panel', 'slab'):
+    if name in PHOTO:
+        file, tile, strength = PHOTO[name]
+        image_, mean = _photo(file)
+        at = new('ShaderNodeCombineXYZ')
+        put(at.inputs[0], op('DIVIDE', u, tile))
+        put(at.inputs[1], op('DIVIDE', v, tile))
+        grain = new('ShaderNodeTexImage')
+        grain.image = image_
+        nt.links.new(at.outputs[0], grain.inputs['Vector'])
+        sep = new('ShaderNodeSeparateColor')
+        nt.links.new(grain.outputs['Color'], sep.inputs[0])
+        lum = add(add(mul(sep.outputs[0], 0.3), mul(sep.outputs[1], 0.59)), mul(sep.outputs[2], 0.11))
+        tone = mul(tone, lerp(1.0, op('DIVIDE', lum, mean), strength))
+    elif pattern in ('panel', 'slab'):
         w, h = size
         row = op('FLOOR', op('DIVIDE', v, h))
         uu = add(op('DIVIDE', u, w), mul(row, 0.5 if pattern == 'panel' else 0.0))

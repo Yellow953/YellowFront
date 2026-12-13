@@ -24,55 +24,166 @@ def setup(extra=None):
         'frame': (0xd8d2c0, 'noise', None), 'iron': (0x2b2c2c, 'noise', None), 'tram': (0x7c3128, 'noise', None),
         'bronze': (0x4d6256, 'noise', None), 'green': (0x3f6b50, 'noise', None), 'gilt': (0xc9a43c, 'noise', None),
         'red': (0x9c2f26, 'noise', None), 'azure': (0x2e5d86, 'noise', None),
+        'awning': (0x9a3528, 'noise', None), 'canvas': (0xd6caa8, 'noise', None), 'sign': (0x2f4a3c, 'noise', None),
+        'sign2': (0x6d2f27, 'noise', None), 'tar': (0x4a4640, 'noise', None), 'teal': (0x44655f, 'noise', None),
+        'sienna': (0xa06a4c, 'noise', None),
     })
     if extra:
         lib.PAINT.update(extra)
     return p
 
 
-def facade(p, w, d, floors, y0=0.6):
-    """Windows with frames and sills on all four sides, a door on the front."""
+def facade(p, w, d, floors, y0=0.6, shops=False, balconies=False, shutter=None, awnings=('awning', 'canvas'), seed=1):
+    """All four walls: framed windows with sills and lintels, shutters, iron balconies and a shop storey."""
+    r = random.Random(seed * 31 + 7)
     for side, length, off in ((0, w, d / 2), (1, d, w / 2), (2, w, d / 2), (3, d, w / 2)):
-        n = max(2, int(length / 2.2))
+        n = max(2, int(length / 2.6))
+        bay = length / n
         with p.rot((0, 0, 0), yaw=side * 90):
             for f in range(floors):
                 y = y0 + f * FLOOR + 0.8
                 for i in range(n):
-                    x = -length / 2 + length * (i + 0.5) / n
+                    x = -length / 2 + bay * (i + 0.5)
                     if side == 0 and f == 0 and i == n // 2:
-                        p.box('timber', (1.3, 2.3, 0.14), (x, y0, off + 0.03), bevel=0.02)
-                        p.box('frame', (1.6, 0.16, 0.2), (x, y0 + 2.3, off + 0.05), bevel=0.0)
+                        p.box('frame', (1.7, 2.7, 0.16), (x, y0, off + 0.02), bevel=0.02)
+                        p.box('timber', (1.3, 2.3, 0.16), (x, y0, off + 0.06), bevel=0.02)
+                        p.box('stone', (2.0, 0.18, 0.7), (x, y0 - 0.14, off + 0.35), bevel=0.03)
                         continue
-                    p.box('frame', (1.12, 1.66, 0.1), (x, y - 0.08, off + 0.02), bevel=0.0)
-                    p.box('glass', (0.9, 1.45, 0.1), (x, y + 0.02, off + 0.05), bevel=0.0)
-                    p.box('frame', (0.07, 1.45, 0.12), (x, y + 0.02, off + 0.06), bevel=0.0)
-                    p.box('frame', (1.24, 0.1, 0.24), (x, y - 0.14, off + 0.06), bevel=0.0)
+                    if shops and f == 0:  # display window, signboard and a striped awning
+                        gw = bay - 0.45
+                        p.box('timber', (gw + 0.16, 2.2, 0.12), (x, y0 + 0.15, off + 0.02), bevel=0.0)
+                        p.box('glass', (gw, 1.7, 0.12), (x, y0 + 0.55, off + 0.06), bevel=0.0)
+                        p.box('timber', (0.09, 1.7, 0.14), (x, y0 + 0.55, off + 0.08), bevel=0.0)
+                        if side in (0, 2) or i % 2 == 0:
+                            cloth = awnings[side % len(awnings)]
+                            stripes = 5
+                            for k in range(stripes):
+                                sx = x - gw / 2 + gw * (k + 0.5) / stripes
+                                with p.rot((sx, y0 + 2.45, off), pitch=22):
+                                    p.box(cloth if k % 2 == 0 else 'canvas', (gw / stripes, 0.09, 1.1), (sx, y0 + 2.45, off + 0.55), bevel=0.0)
+                        p.box(r.choice(('sign', 'sign2', 'timber')), (gw, 0.42, 0.14), (x, y0 + 2.55, off + 0.07), bevel=0.02)
+                        continue
+                    p.box('frame', (1.16, 1.68, 0.12), (x, y - 0.09, off + 0.01), bevel=0.0)
+                    p.box('glass', (0.92, 1.46, 0.12), (x, y + 0.02, off + 0.04), bevel=0.0)
+                    p.box('frame', (0.08, 1.46, 0.15), (x, y + 0.02, off + 0.05), bevel=0.0)
+                    p.box('frame', (0.92, 0.07, 0.15), (x, y + 0.98, off + 0.05), bevel=0.0)
+                    p.box('stone', (1.38, 0.13, 0.34), (x, y - 0.18, off + 0.1), bevel=0.0)  # sill
+                    p.box('stone', (1.42, 0.2, 0.26), (x, y + 1.62, off + 0.08), bevel=0.0)  # lintel
+                    if balconies and 0 < f and side in (0, 2) and (i + f) % 3 == 1:
+                        by = y - 0.3
+                        p.box('stone', (1.9, 0.18, 0.95), (x, by, off + 0.45), bevel=0.03)
+                        for k in range(7):
+                            p.box('iron', (0.06, 0.9, 0.06), (x - 0.87 + k * 0.29, by + 0.18, off + 0.86), bevel=0.0)
+                        p.box('iron', (1.86, 0.08, 0.1), (x, by + 1.08, off + 0.86), bevel=0.0)
+                        for sx in (-0.9, 0.9):
+                            p.box('iron', (0.07, 0.08, 0.86), (x + sx, by + 1.08, off + 0.45), bevel=0.0)
+                            p.box('stone', (0.2, 0.45, 0.5), (x + sx * 0.8, by - 0.45, off + 0.22), bevel=0.02)
+                    elif shutter and r.random() < 0.55:
+                        for sx in (-0.74, 0.74):
+                            p.box(shutter, (0.42, 1.46, 0.09), (x + sx, y + 0.02, off + 0.07), bevel=0.0)
+            # downpipe and corner stones
+            p.tube('iron', [(length / 2 - 0.32, y0, off + 0.14), (length / 2 - 0.32, y0 + floors * FLOOR, off + 0.14)], 0.07, seg=4)
+            k, y = 0, y0
+            while y < y0 + floors * FLOOR - 0.45:
+                wide = 0.7 if k % 2 else 0.45
+                p.box('stone', (wide, 0.36, 0.1), (-length / 2 + wide / 2 - 0.05, y, off + 0.02), bevel=0.0)
+                k, y = k + 1, y + 0.46
+            # cornice with dentils
+            top = y0 + floors * FLOOR
+            p.box('stone', (length + 0.5, 0.16, 0.3), (0, top - 0.3, off + 0.1), bevel=0.0)
+            for i in range(int(length / 0.55)):
+                p.box('stone', (0.22, 0.2, 0.22), (-length / 2 + 0.3 + i * 0.55, top - 0.5, off + 0.1), bevel=0.0)
 
 
-def tenement(name, w, d, floors, wall, roof='roof', snow=False, seed=1):
+def chimney_stack(p, x, y, z, h=1.7):
+    p.box('brick', (0.9, h, 0.6), (x, y, z), bevel=0.02)
+    p.box('stone', (1.05, 0.14, 0.75), (x, y + h, z), bevel=0.0)
+    for dx in (-0.24, 0.24):
+        p.cyl('redroof', 0.13, 0.4, (x + dx, y + h + 0.3, z), seg=6)
+
+
+def tenement(name, w, d, floors, wall, roof='redroof', snow=False, seed=1, flat=False, shops=True, balconies=True, shutter=None):
     p = setup()
     r = random.Random(seed)
     h = floors * FLOOR
-    p.box('stone', (w + 0.24, 0.7, d + 0.24), (0, 0, 0), bevel=0.03)
+    p.box('stone', (w + 0.3, 0.7, d + 0.3), (0, 0, 0), bevel=0.05)
     p.box(wall, (w, h, d), (0, 0.6, 0), bevel=0.03)
-    for f in (1, floors):
-        p.box('stone', (w + 0.34, 0.22, d + 0.34), (0, 0.6 + f * FLOOR - 0.2, 0), bevel=0.02)
-    facade(p, w, d, floors)
+    p.box('stone', (w + 0.1, FLOOR - 0.2, d + 0.1), (0, 0.6, 0), bevel=0.02)  # rusticated ground storey
+    p.box('stone', (w + 0.42, 0.24, d + 0.42), (0, 0.6 + FLOOR - 0.2, 0), bevel=0.02)
+    facade(p, w, d, floors, shops=shops, balconies=balconies, shutter=shutter, seed=seed)
     top = 0.6 + h
-    # hipped roof with a parapet, chimneys and dormers
     mat = 'snow' if snow else roof
-    p.box('stone', (w + 0.5, 0.35, d + 0.5), (0, top, 0), bevel=0.03)
-    p.loft(mat, [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], top + 0.3,
-           [(-w * 0.34, -d * 0.1), (w * 0.34, -d * 0.1), (w * 0.34, d * 0.1), (-w * 0.34, d * 0.1)], top + 2.2, bevel=0.05)
-    for i in range(3):
-        x = -w * 0.3 + i * w * 0.3 + r.uniform(-0.4, 0.4)
-        z = r.choice((-1, 1)) * d * 0.17
-        p.box('brick', (0.6, 1.9, 0.6), (x, top + 1.0, z), bevel=0.02)
-        p.box('soot', (0.75, 0.12, 0.75), (x, top + 2.9, z), bevel=0.0)
-    for x in (-w * 0.22, w * 0.22):
-        p.box(wall, (1.2, 1.1, 1.2), (x, top + 0.55, d * 0.3), bevel=0.02)
-        p.box('glass', (0.7, 0.7, 0.1), (x, top + 0.75, d * 0.3 + 0.62), bevel=0.0)
-        p.box(mat, (1.45, 0.18, 1.45), (x, top + 1.65, d * 0.3), bevel=0.02)
+    p.box('stone', (w + 0.7, 0.3, d + 0.7), (0, top - 0.05, 0), bevel=0.05)
+    if flat:  # tarred roof behind a parapet: stair hut, water tank, skylights, vents
+        p.box('snow' if snow else 'tar', (w - 0.3, 0.12, d - 0.3), (0, top + 0.25, 0), bevel=0.0)
+        for s in (-1, 1):
+            p.box(wall, (w + 0.2, 0.75, 0.3), (0, top + 0.25, s * (d / 2 - 0.05)), bevel=0.02)
+            p.box(wall, (0.3, 0.75, d - 0.4), (s * (w / 2 - 0.05), top + 0.25, 0), bevel=0.02)
+            p.box('stone', (w + 0.4, 0.14, 0.46), (0, top + 1.0, s * (d / 2 - 0.05)), bevel=0.02)
+            p.box('stone', (0.46, 0.14, d - 0.5), (s * (w / 2 - 0.05), top + 1.0, 0), bevel=0.02)
+        p.box(wall, (2.6, 2.1, 2.4), (-w * 0.25, top + 0.3, -d * 0.12), bevel=0.04)
+        p.box(mat, (3.0, 0.2, 2.8), (-w * 0.25, top + 2.4, -d * 0.12), bevel=0.03)
+        p.box('timber', (0.8, 1.5, 0.1), (-w * 0.25, top + 0.35, -d * 0.12 + 1.22), bevel=0.0)
+        for dx in (-0.6, 0.6):
+            for dz in (-0.6, 0.6):
+                p.box('iron', (0.1, 1.0, 0.1), (w * 0.24 + dx, top + 0.3, d * 0.14 + dz), bevel=0.0)
+        p.cyl('rust', 0.95, 1.3, (w * 0.24, top + 1.95, d * 0.14), seg=12)
+        p.cyl('tar', 1.02, 0.1, (w * 0.24, top + 2.65, d * 0.14), seg=12)
+        p.box('frame', (1.9, 0.35, 1.3), (w * 0.02, top + 0.3, d * 0.2), bevel=0.02)
+        p.box('glass', (1.7, 0.1, 1.1), (w * 0.02, top + 0.66, d * 0.2), bevel=0.0)
+        for i in range(4):
+            p.box('steel', (0.55, 0.45, 0.55), (r.uniform(-w * 0.35, w * 0.35), top + 0.3, -d * 0.3 + r.uniform(-0.3, 0.3)), bevel=0.04)
+        chimney_stack(p, w * 0.36, top + 0.3, -d * 0.3, 1.5)
+    else:  # hipped tile roof with ridge, dormers and chimneys
+        eave = [(-w / 2 - 0.25, -d / 2 - 0.25), (w / 2 + 0.25, -d / 2 - 0.25), (w / 2 + 0.25, d / 2 + 0.25), (-w / 2 - 0.25, d / 2 + 0.25)]
+        ridge = [(-w * 0.3, -0.06), (w * 0.3, -0.06), (w * 0.3, 0.06), (-w * 0.3, 0.06)]
+        p.loft(mat, eave, top + 0.25, ridge, top + 3.0, bevel=0.0)
+        p.box('timber' if not snow else 'snow', (w * 0.6 + 0.2, 0.16, 0.34), (0, top + 2.95, 0), bevel=0.03)
+        for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            p.tube('frame' if snow else 'stone', [(sx * (w / 2 + 0.25), top + 0.3, sz * (d / 2 + 0.25)), (sx * w * 0.3, top + 3.02, 0)], 0.09, seg=4)
+        for i in range(3):
+            x = -w * 0.26 + i * w * 0.26 + r.uniform(-0.4, 0.4)
+            chimney_stack(p, x, top + 1.3, r.choice((-1, 1)) * d * 0.14)
+        for x in (-w * 0.24, 0.0, w * 0.24):
+            for s in ((1,) if x else (-1,)):
+                z = s * d * 0.33
+                p.box(wall, (1.3, 1.2, 1.3), (x, top + 0.55, z), bevel=0.02)
+                p.box('frame', (0.92, 0.92, 0.1), (x, top + 0.72, z + s * 0.66), bevel=0.0)
+                p.box('glass', (0.72, 0.72, 0.1), (x, top + 0.82, z + s * 0.69), bevel=0.0)
+                p.box(mat, (1.55, 0.22, 1.6), (x, top + 1.75, z + s * 0.08), bevel=0.06)
+    export([p], name, 'Props', texture=2048)
+
+
+def warehouse(name, w, d, wall, snow=False, seed=1):
+    """A low brick goods shed: pilasters, big doors and a gabled roof with skylights."""
+    p = setup()
+    h = 4.6
+    p.box('stone', (w + 0.3, 0.5, d + 0.3), (0, 0, 0), bevel=0.04)
+    p.box(wall, (w, h, d), (0, 0.4, 0), bevel=0.03)
+    for i in range(int(w / 3) + 1):
+        x = -w / 2 + i * w / int(w / 3)
+        for s in (-1, 1):
+            p.box(wall, (0.45, h, 0.3), (x, 0.4, s * d / 2), bevel=0.02)
+    for i in range(int(w / 3)):
+        x = -w / 2 + (i + 0.5) * w / int(w / 3)
+        for s in (-1, 1):
+            if i % 2 == 0:
+                p.box('frame', (1.9, 2.9, 0.1), (x, 0.4, s * (d / 2 + 0.02)), bevel=0.0)
+                p.box('timber', (1.65, 2.7, 0.12), (x, 0.4, s * (d / 2 + 0.05)), bevel=0.0)
+            else:
+                p.box('frame', (1.5, 1.3, 0.1), (x, 2.4, s * (d / 2 + 0.02)), bevel=0.0)
+                p.box('glass', (1.3, 1.1, 0.12), (x, 2.5, s * (d / 2 + 0.04)), bevel=0.0)
+    mat = 'snow' if snow else 'tar'
+    top = 0.4 + h
+    for s in (-1, 1):
+        with p.rot((0, top + 1.1, s * d / 4), pitch=s * 22):
+            p.box(mat, (w + 0.6, 0.18, d / 2 + 0.75), (0, top + 1.0, s * d / 4), bevel=0.02)
+            for x in (-w * 0.25, w * 0.25):
+                p.box('frame', (2.0, 0.14, 1.5), (x, top + 1.14, s * d / 4), bevel=0.0)
+                p.box('glass', (1.8, 0.16, 1.3), (x, top + 1.15, s * d / 4), bevel=0.0)
+    for x in (-w / 2 + 0.2, w / 2 - 0.2):
+        p.prism(wall, [(-d / 2, top), (d / 2, top), (0, top + 1.95)], 0.4, x, bevel=0.0)
+    chimney_stack(p, w * 0.32, top + 0.8, -d * 0.18, 2.2)
     export([p], name, 'Props', texture=1024)
 
 
@@ -267,13 +378,21 @@ def chimney(name):
 BUILD = {
     # Moscow: snow on the roofs
     'MoscowBlockA': lambda: tenement('MoscowBlockA', 14, 10, 4, 'ochre', snow=True, seed=1),
-    'MoscowBlockB': lambda: tenement('MoscowBlockB', 11, 10, 3, 'rose', snow=True, seed=2),
-    'MoscowBlockC': lambda: tenement('MoscowBlockC', 18, 10, 3, 'sage', snow=True, seed=3),
+    'MoscowBlockB': lambda: tenement('MoscowBlockB', 11, 10, 3, 'rose', snow=True, seed=2, shutter='teal', balconies=False),
+    'MoscowBlockC': lambda: tenement('MoscowBlockC', 18, 10, 3, 'sage', snow=True, seed=3, flat=True),
+    'MoscowHouseA': lambda: tenement('MoscowHouseA', 7.5, 7, 2, 'cream', snow=True, seed=21, shutter='teal', balconies=False, shops=False),
+    'MoscowHouseB': lambda: tenement('MoscowHouseB', 8.5, 7, 2, 'sienna', snow=True, seed=22, balconies=False),
+    'MoscowShed': lambda: warehouse('MoscowShed', 12, 7, 'brick', snow=True, seed=23),
+    'BerlinHouseA': lambda: tenement('BerlinHouseA', 7.5, 7, 2, 'cream', 'redroof', seed=24, shutter='sign', balconies=False, shops=False),
+    'BerlinHouseB': lambda: tenement('BerlinHouseB', 8.5, 7, 3, 'ochre', 'roof', seed=25, balconies=False, flat=True),
+    'BerlinShed': lambda: warehouse('BerlinShed', 12, 7, 'brick', seed=26),
     'MoscowRuinA': lambda: shelled('MoscowRuinA', 13, 10, 4, 'cream', 41, snow=True),
     # Berlin
-    'BerlinBlockA': lambda: tenement('BerlinBlockA', 14, 10, 5, 'grey', seed=4),
-    'BerlinBlockB': lambda: tenement('BerlinBlockB', 12, 10, 4, 'cream', 'redroof', seed=5),
-    'BerlinRuinA': lambda: shelled('BerlinRuinA', 14, 10, 4, 'grey', 51),
+    'BerlinBlockA': lambda: tenement('BerlinBlockA', 14, 10, 5, 'sienna', 'roof', seed=4, flat=True),
+    'BerlinBlockB': lambda: tenement('BerlinBlockB', 12, 10, 4, 'cream', 'redroof', seed=5, shutter='teal'),
+    'BerlinBlockC': lambda: tenement('BerlinBlockC', 18, 10, 3, 'ochre', 'redroof', seed=8, shutter='sign'),
+    'BerlinBlockD': lambda: tenement('BerlinBlockD', 11, 10, 4, 'rose', flat=True, seed=9, balconies=False, shutter='teal'),
+    'BerlinRuinA': lambda: shelled('BerlinRuinA', 14, 10, 4, 'sienna', 51),
     'BerlinRuinB': lambda: shelled('BerlinRuinB', 11, 10, 3, 'cream', 63),
     'BerlinRuinC': lambda: shelled('BerlinRuinC', 18, 10, 3, 'rose', 77),
     'Basil': lambda: basil('Basil'), 'Brandenburg': lambda: brandenburg('Brandenburg'),

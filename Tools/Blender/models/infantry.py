@@ -18,10 +18,10 @@ import lib  # noqa: E402
 from lib import Part, export, pt, reset  # noqa: E402
 
 COLOURS = {
-    'soviet': dict(cloth=0x8a7c4a, cloth2=0x756a40, trousers=0x75693f, helmet=0x4f5c34, boot=0x33261a, kit=0x5e5334,
-                   canvas=0x9a8c60, strap=0x4a3722),
-    'german': dict(cloth=0x68705f, cloth2=0x565e50, trousers=0x5f6358, helmet=0x454b48, boot=0x191715, kit=0x453f30,
-                   canvas=0x8d8664, strap=0x231f1a),
+    'soviet': dict(cloth=0xb39f63, cloth2=0x968754, trousers=0x968654, helmet=0x6d7d48, boot=0x473424, kit=0x7a6c44,
+                   canvas=0xbcab76, strap=0x5e472c),
+    'german': dict(cloth=0x929b85, cloth2=0x777f6e, trousers=0x80867a, helmet=0x69726d, boot=0x2b2825, kit=0x625a44,
+                   canvas=0xada57c, strap=0x37312a),
 }
 
 

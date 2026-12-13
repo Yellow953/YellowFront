@@ -105,6 +105,40 @@ def reichstag():
     lamp_post(p, -3.4, 7.6, 3.2, y=0.1)
     lamp_post(p, 3.4, 7.6, 3.2, y=0.1)
     fence(p, 19.2, 17.2, front=False, h=1.2, y=0.1)
+    # stonework that catches the light: cornice teeth, roof balustrades, a colonnade round the drum, statues and a lantern
+    for face, length, off in ((0, W, D / 2), (90, D, W / 2), (180, W, D / 2), (270, D, W / 2)):
+        with p.rot((0, 0, cz), yaw=face):
+            for i in range(int(length / 0.5)):
+                p.box('trim', (0.22, 0.24, 0.24), (-length / 2 + 0.3 + i * 0.5, H - 0.45, cz + off + 0.12), bevel=0.0)
+            for i in range(int(length / 0.42)):
+                p.box('trim', (0.14, 0.6, 0.14), (-length / 2 + 0.3 + i * 0.42, H + 0.1, cz + off - 0.05), bevel=0.0)
+            p.box('trim', (length, 0.14, 0.3), (0, H + 0.7, cz + off - 0.05), bevel=0.0)
+    for k in range(20):
+        a = k * math.tau / 20
+        x, z = 4.55 * math.sin(a), cz + 4.55 * math.cos(a)
+        p.cyl('trim', 0.17, 2.6, (x, H + 2.3, z), seg=8)
+        p.box('gold', (0.14, 0.45, 0.14), (x * 0.99, H + 4.2, cz + (z - cz) * 0.99), bevel=0.0)
+    p.cyl('trim', 1.1, 0.25, (0, H + 7.45, cz), seg=16)
+    for k in range(8):
+        a = k * math.tau / 8
+        p.box('gold', (0.14, 1.2, 0.14), (0.85 * math.sin(a), H + 7.55, cz + 0.85 * math.cos(a)), bevel=0.0)
+    dome(p, 'gold', 0, H + 8.75, cz, 1.05, 0.9, seg=16)
+
+    def statue(x, y, z, k=1.0):
+        p.box('trim', (0.7 * k, 0.45 * k, 0.7 * k), (x, y, z), bevel=0.05)
+        p.box('copper', (0.42 * k, 1.0 * k, 0.34 * k), (x, y + 0.45 * k, z), bevel=0.14)
+        p.box('copper', (0.26 * k, 0.3 * k, 0.26 * k), (x, y + 1.45 * k, z), bevel=0.1)
+        p.box('copper', (0.9 * k, 0.12 * k, 0.14 * k), (x, y + 1.15 * k, z), bevel=0.0)
+
+    zp = cz + D / 2 + 2.75
+    statue(0, 10.7, zp, 1.4)
+    for x in (-5.0, 5.0):
+        statue(x, 8.8, zp, 1.0)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            for dx in (-1.55, 1.55):
+                p.box('trim', (0.3, 0.7, 0.3), (sx * (W / 2 + 0.1) + dx, 12.0, cz + sz * (D / 2 + 0.1) + sz * 1.55), bevel=0.08)
+            p.box('gold', (0.1, 1.4, 0.1), (sx * (W / 2 + 0.1), 14.6, cz + sz * (D / 2 + 0.1)), bevel=0.0)
     export([p], 'GermanHQ', 'Buildings', texture=2048)
 
 

@@ -66,8 +66,8 @@ namespace YellowFront.UI
             var eco = EconomyManager.Instance;
             var inc = eco.PassiveIncome(team);
             string trickle = inc.x > 0f ? $"  <size=70%><color=#9fd69f>+{inc.x:0.0}/s</color></size>" : "";
-            suppliesText.text = $"Supplies  <b>{eco.Supplies(team)}</b>{trickle}";
-            manpowerText.text = $"Manpower  <b>{eco.Manpower(team)}</b>  <size=70%><color=#9fd69f>+{inc.y:0.0}/s</color></size>";
+            suppliesText.text = $"<size=62%><color=#c9a24a>SUPPLIES</color></size>  <b>{eco.Supplies(team)}</b>{trickle}";
+            manpowerText.text = $"<size=62%><color=#c9a24a>MANPOWER</color></size>  <b>{eco.Manpower(team)}</b>  <size=70%><color=#9fd69f>+{inc.y:0.0}/s</color></size>";
 
             // Warn when nothing is bringing supplies in
             bool depot = false, truck = false;
@@ -82,7 +82,7 @@ namespace YellowFront.UI
             if (MatchManager.Instance != null)
             {
                 int sec = Mathf.FloorToInt(MatchManager.Instance.Elapsed);
-                timeText.text = $"Time  <b>{sec / 60}:{sec % 60:00}</b>";
+                timeText.text = $"<size=62%><color=#c9a24a>TIME</color></size>  <b>{sec / 60}:{sec % 60:00}</b>";
             }
 
             crew.Clear();
@@ -233,7 +233,15 @@ namespace YellowFront.UI
         // ---------- construction ----------
 
         const float BarHeight = 256f;
-        static readonly Color Steel = new(0.11f, 0.12f, 0.11f, 0.97f);
+        static readonly Color Steel = new(0.09f, 0.1f, 0.09f, 0.95f);
+
+        static void Divider(Transform parent)
+        {
+            var rt = NewRect("Divider", parent);
+            AddBg(rt, Accent * 0.4f, false);
+            var le = rt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+            le.preferredWidth = 1; le.preferredHeight = 28;
+        }
 
         static RectTransform Block(Transform parent, string name, Vector2 corner, Vector2 offset, Vector2 size, Color colour)
         {
@@ -277,32 +285,32 @@ namespace YellowFront.UI
             canvasGo.AddComponent<UnityEngine.UI.GraphicRaycaster>();
             var root = (RectTransform)canvasGo.transform;
 
-            // Top resource bar
+            // Top resource plate: a compact strip at the top centre, not a full-width bar
             var top = NewRect("TopBar", root);
-            top.anchorMin = new Vector2(0, 1); top.anchorMax = new Vector2(1, 1); top.pivot = new Vector2(0.5f, 1);
-            top.sizeDelta = new Vector2(0, 54);
+            top.anchorMin = top.anchorMax = new Vector2(0.5f, 1); top.pivot = new Vector2(0.5f, 1);
+            top.anchoredPosition = new Vector2(0, -8);
+            top.sizeDelta = new Vector2(0, 52);
             AddBg(top, Panel, true);
             var hlg = top.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(24, 24, 0, 0);
-            hlg.spacing = 48;
-            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.padding = new RectOffset(30, 30, 0, 0);
+            hlg.spacing = 22;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true; hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false; hlg.childForceExpandHeight = false;
-            suppliesText = TopText(top, "Supplies", 360);
-            manpowerText = TopText(top, "Manpower", 360);
-            timeText = TopText(top, "Time", 160);
+            var fit = top.gameObject.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            fit.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+            suppliesText = TopText(top, "Supplies", 300);
+            Divider(top);
+            manpowerText = TopText(top, "Manpower", 300);
+            Divider(top);
+            timeText = TopText(top, "Time", 130);
 
             // Command bar across the bottom: radar | selection and production | construction
             var bar = NewRect("CommandBar", root);
             bar.anchorMin = Vector2.zero; bar.anchorMax = new Vector2(1, 0); bar.pivot = new Vector2(0.5f, 0);
-            bar.sizeDelta = new Vector2(0, BarHeight);
-            AddBg(bar, Steel, true);
-            var trim = NewRect("Trim", bar);
-            trim.anchorMin = new Vector2(0, 1); trim.anchorMax = Vector2.one; trim.pivot = new Vector2(0.5f, 1);
-            trim.sizeDelta = new Vector2(0, 3);
-            AddBg(trim, Accent * 0.8f, false);
+            bar.sizeDelta = new Vector2(0, BarHeight);   // an empty holder: the world stays visible between the panels
 
-            var radarFrame = Block(bar, "RadarFrame", new Vector2(0, 0), new Vector2(12, 10), new Vector2(236, 236), Accent * 0.65f);
+            var radarFrame = Block(bar, "RadarFrame", new Vector2(0, 0), new Vector2(12, 10), new Vector2(236, 236), Steel);
             var radar = NewRect("Radar", radarFrame);
             radar.anchorMin = Vector2.zero; radar.anchorMax = Vector2.one;
             radar.offsetMin = new Vector2(3, 3); radar.offsetMax = new Vector2(-3, -3);
@@ -315,6 +323,10 @@ namespace YellowFront.UI
             header.rectTransform.anchorMin = new Vector2(0, 1); header.rectTransform.anchorMax = Vector2.one;
             header.rectTransform.pivot = new Vector2(0.5f, 1);
             header.rectTransform.offsetMin = new Vector2(14, -34); header.rectTransform.offsetMax = new Vector2(0, -6);
+            var underline = NewRect("Underline", bm);
+            underline.anchorMin = new Vector2(0, 1); underline.anchorMax = new Vector2(1, 1); underline.pivot = new Vector2(0.5f, 1);
+            underline.offsetMin = new Vector2(14, -36); underline.offsetMax = new Vector2(-14, -35);
+            AddBg(underline, Accent * 0.45f, false);
             var grid = NewRect("Grid", bm);
             grid.anchorMin = Vector2.zero; grid.anchorMax = Vector2.one;
             grid.offsetMin = new Vector2(8, 8); grid.offsetMax = new Vector2(-8, -38);
@@ -365,8 +377,8 @@ namespace YellowFront.UI
 
             // Selection and production (middle)
             selPanel = NewRect("SelectionPanel", bar);
-            selPanel.anchorMin = Vector2.zero; selPanel.anchorMax = new Vector2(1, 0); selPanel.pivot = new Vector2(0.5f, 0);
-            selPanel.offsetMin = new Vector2(262, 10); selPanel.offsetMax = new Vector2(-456, 246);
+            selPanel.anchorMin = selPanel.anchorMax = new Vector2(0.5f, 0); selPanel.pivot = new Vector2(0.5f, 0);
+            selPanel.anchoredPosition = new Vector2(-20, 10); selPanel.sizeDelta = new Vector2(940, 236);
             AddBg(selPanel, Panel, true);
             Vertical(selPanel, 10, 5);
             titleText = NewText(selPanel, "Title", "", 22, TextAlignmentOptions.Left, Color.white);

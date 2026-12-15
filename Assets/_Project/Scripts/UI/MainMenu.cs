@@ -119,89 +119,118 @@ namespace YellowFront.UI
 
         // ---------- skirmish setup ----------
 
+        static readonly Color Ink = new(0.07f, 0.06f, 0.03f);
+        static readonly Color Selected = new(0.86f, 0.70f, 0.27f);
+        static readonly Color Idle = new(0.13f, 0.15f, 0.12f);
+
         GameObject BuildSkirmish(RectTransform root)
         {
             var screen = Fill(NewRect("Skirmish", root));
-            AddBg(screen, new Color(0f, 0f, 0f, 0.55f), true);
+            AddBg(screen, new Color(0f, 0f, 0f, 0.62f), true);
 
-            var panel = Box(screen, "Panel", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1680, 980));
-            AddBg(panel, new Color(0.07f, 0.08f, 0.07f, 0.97f), true);
+            var panel = Box(screen, "Panel", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1760, 960));
+            AddBg(panel, new Color(0.06f, 0.065f, 0.058f, 0.97f), true);
+            foreach (var corner in new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 0), new Vector2(1, 1) })
+                AddBg(Box(panel, "Tick", corner, Vector2.zero, new Vector2(18, 18)), Gold, false);
 
-            var head = Text(panel, "SKIRMISH", 52, Gold, new Vector2(0, 1), new Vector2(60, -34), new Vector2(600, 64));
-            head.fontStyle = FontStyles.Bold; head.characterSpacing = 8f;
-            Text(panel, "Choose the battlefield and the terms of the fight", 22, Dim, new Vector2(0, 1), new Vector2(62, -96), new Vector2(900, 30));
+            var head = Text(panel, "SKIRMISH", 54, Gold, new Vector2(0, 1), new Vector2(40, -26), new Vector2(600, 66));
+            head.fontStyle = FontStyles.Bold; head.characterSpacing = 10f;
+            var sub = Text(panel, "CHOOSE THE BATTLEFIELD AND THE TERMS OF THE FIGHT", 18, Dim, new Vector2(1, 1), new Vector2(-40, -48), new Vector2(900, 30));
+            sub.alignment = TextAlignmentOptions.Right; sub.characterSpacing = 6f;
+            AddBg(Box(panel, "Rule", new Vector2(0, 1), new Vector2(40, -104), new Vector2(1680, 2)), Gold * 0.5f, false);
 
             for (int i = 0; i < Maps.Length; i++) Card(panel, i);
-            tagline = Text(panel, "", 22, Pale, new Vector2(0, 1), new Vector2(60, -498), new Vector2(1560, 32));
-            var rule = Box(panel, "Rule", new Vector2(0, 1), new Vector2(60, -546), new Vector2(1560, 2));
-            AddBg(rule, Gold * 0.45f, false);
+            tagline = Text(panel, "", 22, Pale, new Vector2(0, 1), new Vector2(40, -502), new Vector2(1680, 32));
 
-            Row(panel, 0, 0, "Your side", MatchSettings.Sides, () => MatchSettings.Side, v => MatchSettings.Side = v);
-            Row(panel, 0, 1, "Enemy AI", new[] { "Easy", "Normal", "Hard" }, () => (int)Difficulty.Current, v => Difficulty.Current = (AIDifficulty)v);
-            Row(panel, 0, 2, "Starting army", MatchSettings.Armies, () => MatchSettings.Army, v => MatchSettings.Army = v);
-            Row(panel, 1, 0, "Starting resources", MatchSettings.Resources, () => MatchSettings.Resource, v => MatchSettings.Resource = v);
-            Row(panel, 1, 1, "Income", MatchSettings.Incomes, () => MatchSettings.Income, v => MatchSettings.Income = v);
-            Row(panel, 1, 2, "Fog of war", new[] { "Off", "On" }, () => MatchSettings.Fog ? 1 : 0, v => MatchSettings.Fog = v == 1);
-            Row(panel, 1, 3, "Commander abilities", new[] { "Off", "On" }, () => MatchSettings.Abilities ? 1 : 0, v => MatchSettings.Abilities = v == 1);
+            var forces = Group(panel, "FORCES", 40);
+            Row(forces, 0, "Your side", MatchSettings.Sides, () => MatchSettings.Side, v => MatchSettings.Side = v);
+            Row(forces, 1, "Enemy AI", new[] { "Easy", "Normal", "Hard" }, () => (int)Difficulty.Current, v => Difficulty.Current = (AIDifficulty)v);
+            Row(forces, 2, "Starting army", MatchSettings.Armies, () => MatchSettings.Army, v => MatchSettings.Army = v);
+            var rules = Group(panel, "RULES", 900);
+            Row(rules, 0, "Starting resources", MatchSettings.Resources, () => MatchSettings.Resource, v => MatchSettings.Resource = v);
+            Row(rules, 1, "Income", MatchSettings.Incomes, () => MatchSettings.Income, v => MatchSettings.Income = v);
+            Row(rules, 2, "Fog of war", new[] { "Off", "On" }, () => MatchSettings.Fog ? 1 : 0, v => MatchSettings.Fog = v == 1);
+            Row(rules, 3, "Commander abilities", new[] { "Off", "On" }, () => MatchSettings.Abilities ? 1 : 0, v => MatchSettings.Abilities = v == 1);
 
-            var back = Button(panel, "BACK", 28, new Vector2(0, 0), new Vector2(60, 40), new Vector2(240, 76));
+            var back = Button(panel, "BACK", 26, new Vector2(0, 0), new Vector2(40, 34), new Vector2(220, 72));
             back.onClick.AddListener(() => Show(title));
-            summary = Text(panel, "", 22, Pale, new Vector2(0.5f, 0), new Vector2(0, 62), new Vector2(900, 34));
+            summary = Text(panel, "", 22, Pale, new Vector2(0.5f, 0), new Vector2(0, 56), new Vector2(900, 34));
             summary.alignment = TextAlignmentOptions.Center;
-            var play = Button(panel, "<b>START BATTLE</b>", 34, new Vector2(1, 0), new Vector2(-60, 40), new Vector2(360, 76));
-            Tint(play, new Color(0.62f, 0.48f, 0.16f));
+            var play = Button(panel, "START BATTLE", 34, new Vector2(1, 0), new Vector2(-40, 34), new Vector2(400, 72));
+            Tint(play, Selected);
+            var playLabel = play.GetComponentInChildren<TMP_Text>();
+            playLabel.color = Ink; playLabel.fontStyle = FontStyles.Bold; playLabel.characterSpacing = 6f;
             play.onClick.AddListener(() => SceneManager.LoadScene("Skirmish_" + Maps[Chosen].id));
 
             refresh.Add(() =>
             {
                 tagline.text = Maps[Chosen].tagline;
-                summary.text = $"{MatchSettings.Sides[MatchSettings.Side]} against {MatchSettings.Sides[1 - MatchSettings.Side]}  -  {Difficulty.Current} AI";
+                summary.text = $"{MatchSettings.Sides[MatchSettings.Side]} against {MatchSettings.Sides[1 - MatchSettings.Side]}  -  {Difficulty.Current} AI  -  {Maps[Chosen].title}";
             });
             return screen.gameObject;
         }
 
         static int Chosen => Mathf.Clamp(PlayerPrefs.GetInt("map", 0), 0, Maps.Length - 1);
 
-        /// <summary>A battlefield picture to click; the chosen one gets a gold frame.</summary>
+        /// <summary>A battlefield picture to click; the chosen one gets a thick gold frame and a gold name plate.</summary>
         void Card(RectTransform panel, int i)
         {
-            var frame = Box(panel, Maps[i].id, new Vector2(0, 1), new Vector2(60 + i * 530, -140), new Vector2(500, 344));
+            var frame = Box(panel, Maps[i].id, new Vector2(0, 1), new Vector2(40 + i * 570, -128), new Vector2(540, 362));
             var border = frame.gameObject.AddComponent<UnityEngine.UI.Image>();
             var button = frame.gameObject.AddComponent<UnityEngine.UI.Button>();
             button.transition = UnityEngine.UI.Selectable.Transition.None;
             button.onClick.AddListener(() => { Sfx.PlayUI(SfxKind.Click); PlayerPrefs.SetInt("map", i); Show(skirmish); });
 
-            var picture = Box(frame, "Picture", new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(488, 274));
+            var picture = Box(frame, "Picture", new Vector2(0.5f, 1), new Vector2(0, -5), new Vector2(530, 296));
             var image = picture.gameObject.AddComponent<UnityEngine.UI.RawImage>();
             image.texture = Resources.Load<Texture2D>("Menu/" + Maps[i].id);
             image.raycastTarget = false;
 
-            var name = Text(frame, Maps[i].title, 30, Color.white, new Vector2(0, 0), new Vector2(20, 14), new Vector2(300, 40));
-            name.fontStyle = FontStyles.Bold; name.characterSpacing = 6f;
-            var date = Text(frame, Maps[i].date, 20, Pale, new Vector2(1, 0), new Vector2(-20, 18), new Vector2(220, 30));
-            date.alignment = TextAlignmentOptions.Right;
+            var name = Text(frame, Maps[i].title, 30, Color.white, new Vector2(0, 0), new Vector2(20, 12), new Vector2(300, 40));
+            name.fontStyle = FontStyles.Bold; name.characterSpacing = 8f;
+            var date = Text(frame, Maps[i].date.ToUpper(), 18, Pale, new Vector2(1, 0), new Vector2(-20, 18), new Vector2(240, 30));
+            date.alignment = TextAlignmentOptions.Right; date.characterSpacing = 4f;
 
             refresh.Add(() =>
             {
                 bool on = Chosen == i;
-                border.color = on ? Gold : new Color(0.17f, 0.19f, 0.16f);
-                image.color = on ? Color.white : new Color(0.55f, 0.55f, 0.55f);
-                name.color = date.color = on ? new Color(0.08f, 0.07f, 0.04f) : Pale;
+                border.color = on ? Selected : new Color(0.14f, 0.16f, 0.13f);
+                image.color = on ? Color.white : new Color(0.5f, 0.5f, 0.5f);
+                name.color = date.color = on ? Ink : Pale;
             });
         }
 
-        /// <summary>One setting: its name and a strip of choices, the current one in gold.</summary>
-        void Row(RectTransform panel, int column, int line, string label, string[] options, Func<int> get, Action<int> set)
+        /// <summary>A boxed group of settings with a small gold heading.</summary>
+        static RectTransform Group(RectTransform panel, string title, float x)
         {
-            float x = 60 + column * 800, y = -578 - line * 70;
-            Text(panel, label, 24, Pale, new Vector2(0, 1), new Vector2(x, y - 12), new Vector2(280, 34));
-            float width = (470f - (options.Length - 1) * 8f) / options.Length;
+            var box = Box(panel, title, new Vector2(0, 1), new Vector2(x, -556), new Vector2(820, 282));
+            AddBg(box, new Color(0.085f, 0.095f, 0.085f, 0.95f), true);
+            var heading = Text(box, title, 20, Gold, new Vector2(0, 1), new Vector2(22, -12), new Vector2(400, 28));
+            heading.fontStyle = FontStyles.Bold; heading.characterSpacing = 8f;
+            AddBg(Box(box, "Rule", new Vector2(0, 1), new Vector2(22, -46), new Vector2(776, 1)), Gold * 0.35f, false);
+            return box;
+        }
+
+        /// <summary>One setting: its name and a joined strip of choices, the current one in gold.</summary>
+        void Row(RectTransform box, int line, string label, string[] options, Func<int> get, Action<int> set)
+        {
+            float y = -60 - line * 54;
+            var name = Text(box, label, 23, Pale, new Vector2(0, 1), new Vector2(22, y - 2), new Vector2(300, 46));
+            name.alignment = TextAlignmentOptions.MidlineLeft;
+            float width = 470f, seg = width / options.Length;
             for (int i = 0; i < options.Length; i++)
             {
                 int value = i;
-                var button = Button(panel, options[i], 21, new Vector2(0, 1), new Vector2(x + 290 + i * (width + 8f), y), new Vector2(width, 58));
+                var button = Button(box, options[i], 21, new Vector2(0, 1), new Vector2(326 + i * seg, y), new Vector2(seg - 3f, 46));
+                var text = button.GetComponentInChildren<TMP_Text>();
                 button.onClick.AddListener(() => { set(value); Show(skirmish); });
-                refresh.Add(() => Tint(button, get() == value ? new Color(0.62f, 0.48f, 0.16f) : new Color(0.27f, 0.31f, 0.25f)));
+                refresh.Add(() =>
+                {
+                    bool on = get() == value;
+                    Tint(button, on ? Selected : Idle);
+                    text.color = on ? Ink : Pale;
+                    text.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
+                });
             }
         }
 

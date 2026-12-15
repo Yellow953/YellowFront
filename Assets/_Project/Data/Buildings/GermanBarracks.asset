@@ -21,7 +21,7 @@ MonoBehaviour:
     supplies: 200
   maxHealth: 800
   buildTime: 20
-  footprint: {x: 10, y: 10}
+  footprint: {x: 16, y: 13}
   visionRange: 35
   isHQ: 0
   maxCount: 0

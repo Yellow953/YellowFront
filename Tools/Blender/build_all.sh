@@ -8,7 +8,7 @@ run() { echo ">> $*"; $B -b --python "$@" 2>&1 | grep -E "^MODEL|Traceback|Error
 G=${1:-all}
 if [ "$G" = all ] || [ "$G" = units ]; then
   run Tools/Blender/models/t34.py
-  run Tools/Blender/models/panzer4.py
+  run Tools/Blender/models/tiger.py
   run Tools/Blender/models/trucks.py
   run Tools/Blender/models/infantry.py
   run Tools/Blender/models/economy.py -- SovietDozer
@@ -16,11 +16,9 @@ if [ "$G" = all ] || [ "$G" = units ]; then
 fi
 if [ "$G" = all ] || [ "$G" = buildings ]; then
   run Tools/Blender/models/hq.py
-  for n in SovietBarracks GermanBarracks SovietMotorPool GermanMotorPool SovietDepot GermanDepot; do
-    run Tools/Blender/models/buildings.py -- $n
+  for n in SovietBarracks GermanBarracks SovietMotorPool GermanMotorPool SovietDepot GermanDepot SovietHouse GermanHouse SovietPlant GermanPlant; do
+    run Tools/Blender/models/buildings2.py -- $n   # the five buildable types (larger, detailed)
   done
-  for n in SovietHouse GermanHouse SovietPlant GermanPlant SupplyPile; do
-    run Tools/Blender/models/economy.py -- $n
-  done
+  run Tools/Blender/models/economy.py -- SupplyPile
 fi
 echo ALLDONE

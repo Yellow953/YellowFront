@@ -62,7 +62,13 @@ namespace YellowFront.EditorTools
             fieldKinds = new[] { 0, 0, 4, 3, 2, 0 },      // wheat (most) / rye / sunflowers / fallow with steppe grass
             fieldYaw = new[] { 7f, -9f, 13f, -6f, 22f, -15f },
             fieldRoll = 0.7f,
-            berms = new[] { new Vector4(-40f, -35f, 14f, 7f), new Vector4(40f, -35f, 14f, 7f), new Vector4(-40f, 45f, 14f, 7f), new Vector4(40f, 45f, 14f, 7f) },
+            berms = new[]
+            {
+                new Vector4(-40f, -35f, 14f, 7f), new Vector4(40f, -35f, 14f, 7f), new Vector4(-40f, 45f, 14f, 7f), new Vector4(40f, 45f, 14f, 7f),
+                // replace the four lane groves beside the hill: cover from a fold of earth, not a wood
+                new Vector4(-22f, -38f, 10f, 5f), new Vector4(22f, -38f, 10f, 5f), new Vector4(-22f, 48f, 10f, 5f), new Vector4(22f, 48f, 10f, 5f),
+            },
+            hills = KurskLayout.Hills, ravineWidth = 7f,
             ravines = new[]
             {
                 new[] { new Vector2(150f, -135f), new Vector2(140f, -85f), new Vector2(151f, -32f), new Vector2(146f, 32f), new Vector2(153f, 85f), new Vector2(144f, 135f) },

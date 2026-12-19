@@ -36,12 +36,12 @@ namespace YellowFront.EditorTools
                     float road = m.DistToRoad(x, z);
                     var c = m.Crop(x, z);
                     if (!inside) cls = 10;
-                    else if (Mathf.Min(Vector2.Distance(new Vector2(x, z), new Vector2(MapBuilder.PlayerHq.x, MapBuilder.PlayerHq.z)), Vector2.Distance(new Vector2(x, z), new Vector2(MapBuilder.EnemyHq.x, MapBuilder.EnemyHq.z))) < 30f) cls = hq;
+                    else if (Mathf.Min(Vector2.Distance(new Vector2(x, z), new Vector2(MapBuilder.PlayerHq.x, MapBuilder.PlayerHq.z)), Vector2.Distance(new Vector2(x, z), new Vector2(MapBuilder.EnemyHq.x, MapBuilder.EnemyHq.z))) < 24f) cls = hq;
                     else if (road < def.roadWidth + 1.2f) cls = 8;
                     else if (NearSupply(def, x, z)) cls = 8;
                     else if (m.Ravine(x, z) > 0.02f) cls = 5;
-                    else if (InZone(def, x, z, 0, 9)) cls = 7;
-                    else if (InZone(def, x, z, 9, 17)) cls = 6;
+                    else if (InZone(def, x, z, 0, 7)) cls = 7;
+                    else if (InZone(def, x, z, 7, 11)) cls = 6;
                     else if (c.cover > 0.5f) cls = c.kind switch { 3 => 2, 4 => 1, 2 => 3, _ => 0 };
                     else cls = 4;
                     px[j * N + i] = col[cls];
@@ -80,7 +80,7 @@ namespace YellowFront.EditorTools
                 sb.Append($"<polyline points='{pts}' fill='none' stroke='#3a2a1a' stroke-width='3' stroke-linecap='round'/>");
             }
             // lane groves that stay as blockers
-            for (int k = 9; k < def.noCrop.Length; k++) sb.Append($"<circle cx='{X(def.noCrop[k].x)}' cy='{Y(def.noCrop[k].y)}' r='{def.noCrop[k].z * 2.6f}' fill='none' stroke='#c8f0c0' stroke-dasharray='4 3'/>");
+            for (int k = 7; k < def.noCrop.Length; k++) sb.Append($"<circle cx='{X(def.noCrop[k].x)}' cy='{Y(def.noCrop[k].y)}' r='{def.noCrop[k].z * 2.6f}' fill='none' stroke='#c8f0c0' stroke-dasharray='4 3'/>");
             // resource points / objective
             foreach (var s in def.supplies)
             {
@@ -95,25 +95,22 @@ namespace YellowFront.EditorTools
             foreach (var h in KurskLayout.Hamlet) sb.Append(House(h));
             sb.Append($"<rect x='{X(KurskLayout.Church.x) - 9}' y='{Y(KurskLayout.Church.y) - 14}' width='18' height='28' fill='#f2efe6' stroke='#222' stroke-width='2'/>{Label(X(KurskLayout.Church.x) + 14, Y(KurskLayout.Church.y) + 4, "CHURCH", 11, "#fff", 1f)}");
             sb.Append($"<circle cx='{X(KurskLayout.Windmill.x)}' cy='{Y(KurskLayout.Windmill.y)}' r='10' fill='#f2efe6' stroke='#222' stroke-width='2'/>{Label(X(KurskLayout.Windmill.x) + 14, Y(KurskLayout.Windmill.y) + 4, "WINDMILL (on a rise)", 11, "#fff", 1f)}");
-            sb.Append(Label(X(-100f), Y(32f) - 70f, "MAIN VILLAGE (9 houses)", 13, "#fff", 1f, "middle"));
-            sb.Append(Label(X(72f), Y(33f), "HAMLET (4)", 13, "#fff", 1f, "middle"));
-            // trees: orchard grid, poplars, lone
-            for (int ci = 0; ci < KurskLayout.OrchardCols; ci++)
-                for (int ri = 0; ri < KurskLayout.OrchardRows; ri++)
-                    sb.Append(Tree(X(KurskLayout.Orchard.x + (ci - (KurskLayout.OrchardCols - 1) / 2f) * 6.2f), Y(KurskLayout.Orchard.y + (ri - (KurskLayout.OrchardRows - 1) / 2f) * 6.2f), 4));
-            sb.Append(Label(X(KurskLayout.Orchard.x), Y(KurskLayout.Orchard.y) + 62f, "ORCHARD (20)", 11, "#fff", 1f, "middle"));
-            for (float x = KurskLayout.PoplarFrom.x; x <= KurskLayout.PoplarTo.x; x += 6.5f) sb.Append(Tree(X(x), Y(RoadZ(def, x) + 8f), 4, "#9ccf6a"));
-            sb.Append(Label(X(122f), Y(12f) - 4f, "POPLARS (10)", 11, "#fff", 1f, "middle"));
+            sb.Append(Label(X(-98f), Y(30f), "VILLAGE STRIP (5 houses)", 13, "#fff", 1f, "middle"));
+            foreach (var t in KurskLayout.ChurchTrees) sb.Append(Tree(X(t.x), Y(t.y), 5));
             foreach (var t in KurskLayout.LoneTrees) sb.Append(Tree(X(t.x), Y(t.y), 7));
+            foreach (var cl in KurskLayout.Clumps) for (int k = 0; k < (int)cl.z; k++) sb.Append(Tree(X(cl.x) + (k - 1) * 9f, Y(cl.y) + (k % 2) * 7f, 5));
+            foreach (var h in KurskLayout.Village) if (h.state != KurskLayout.State.Burnt || true) { sb.Append(Tree(X(h.x) + 18f, Y(h.z) + (h.z > 0 ? -16f : 16f), 4)); sb.Append(Tree(X(h.x) - 16f, Y(h.z) + (h.z > 0 ? -12f : 12f), 4)); }
+            foreach (var hl in KurskLayout.Hills) sb.Append($"<circle cx='{X(hl.x)}' cy='{Y(hl.y)}' r='{hl.z * 2.6f}' fill='none' stroke='#fff' stroke-opacity='.6' stroke-dasharray='2 5' stroke-width='2'/>");
+            sb.Append(Label(X(-11f), Y(9f) - 36f * 2.6f - 6f, "HILL 252 RISE (+2.8 m, gentle)", 11, "#fff", 1f, "middle"));
             foreach (var r in def.ravines)
                 for (int i = 0; i + 1 < r.Length; i++)
-                    for (float t = 0.1f; t < 1f; t += 0.22f) { var p = Vector2.Lerp(r[i], r[i + 1], t); sb.Append(Tree(X(p.x) + (t * 37f % 9f) - 4f, Y(p.y), 4, "#4fae5b")); }
+                    for (float t = 0.12f; t < 1f; t += 0.3f) { var p = Vector2.Lerp(r[i], r[i + 1], t); sb.Append(Tree(X(p.x) + (t * 37f % 9f) - 4f, Y(p.y), 4, "#4fae5b")); }
             sb.Append(Label(X(148f), Y(-120f), "BALKA", 13, "#cfe8cf", 1f, "middle"));
             sb.Append(Label(X(-148f), Y(120f), "BALKA", 13, "#cfe8cf", 1f, "middle"));
             // props clusters (8 max): dumps, defences; wrecks
             int n = 0;
             foreach (var d in KurskLayout.Dumps) sb.Append(Prop(X(d.x), Y(d.y), $"{++n} SUPPLY DUMP", "#ffb347"));
-            foreach (var d in KurskLayout.Defences) sb.Append(Prop(X(d.x), Y(d.y), $"{++n} DEFENCE", "#ff6b6b"));
+            foreach (var d in KurskLayout.Defences) sb.Append(Prop(X(d.x), Y(d.y), $"{++n} HILL 252 DEFENCE LINE", "#ff6b6b"));
             foreach (var d in KurskLayout.WreckSites) sb.Append(Prop(X(d.x), Y(d.y), $"{++n} WRECK SITE", "#ff3b3b", true));
             // land-use panel
             sb.Append("<g transform='translate(1060,30)' fill='#fff'>");
@@ -132,25 +129,30 @@ namespace YellowFront.EditorTools
             sb.Append("<text y='392' font-size='16' font-weight='bold'>HARD BUDGETS</text>");
             string[] bud =
             {
-                "Buildings: main village 9 + hamlet 4 + church + windmill",
-                "  village mix: 4 intact, 3 damaged, 2 chimney-only (burnt)",
-                "  hamlet mix: 2 intact, 1 damaged, 1 burnt",
-                "Trees &lt;= 120: balkas 30, village fruit 30, orchard 20,",
-                "  poplar row 10, lone trees 6, lane groves 16 = 112",
-                "Props: 8 clusters = 2 supply dumps, 3 defences, 3 wreck sites",
-                "Wrecks: 4 knocked-out tanks at the 3 sites, tracks lead in",
-                "Everything else is deleted: ruins around Hill 252, carts,",
-                "  logs, crates, barrels, fences, haystacks outside villages",
+                "Buildings: 5 village houses (2 intact, 2 damaged, 1 chimney)",
+                "  + the church alone by the east road + the windmill on its rise",
+                "  No hamlet. Small garden plot behind each house.",
+                "Trees ~50: balkas 25, village 10, church 3, lone 3,",
+                "  four lane clumps of 2-3 = 10",
+                "  No orchard, no poplar row, no map-edge woods.",
+                "Props: 5 clusters = 2 supply dumps (one per base),",
+                "  1 defence line on Hill 252's crest, 2 wreck sites",
+                "Wrecks: 3 tanks (2 at the west site, 1 at the east site)",
+                "Lane cover: 4 groves -> 4 earth berms; 4 groves -> small clumps",
+                "Hill 252: gentle rise in open wheat; windmill on a small rise",
+                "Bases: dressed area shrunk, fields come to ~25 m of each HQ",
+                "Deleted: all other buildings, ruins, carts, logs, crates,",
+                "  barrels, fences, haystacks, sandbag arcs, hedgehogs",
             };
-            for (int k = 0; k < bud.Length; k++) sb.Append($"<text y='{416 + k * 20}' font-size='13' fill='#e8e8e8' xml:space='preserve'>{bud[k]}</text>");
-            sb.Append("<text y='630' font-size='16' font-weight='bold'>KEY</text>");
-            sb.Append("<rect y='644' width='14' height='14' fill='#fff' stroke='#000' stroke-width='2'/><text x='22' y='656' font-size='13'>house: intact</text>");
-            sb.Append("<rect y='664' width='14' height='14' fill='#f0a030' stroke='#000' stroke-width='2'/><text x='22' y='676' font-size='13'>house: damaged</text>");
-            sb.Append("<rect y='684' width='14' height='14' fill='#222' stroke='#fff' stroke-width='2'/><text x='22' y='696' font-size='13'>chimney only (burnt)</text>");
-            sb.Append("<circle cx='7' cy='714' r='5' fill='#2f8f3a' stroke='#0a2'/><text x='22' y='718' font-size='13'>tree</text>");
-            sb.Append("<line x1='0' y1='736' x2='14' y2='736' stroke='#3a2a1a' stroke-width='3'/><text x='22' y='740' font-size='13'>tank track (leads to a wreck)</text>");
-            sb.Append("<rect y='750' width='14' height='10' fill='#6b4a2a' stroke='#e8c89a'/><text x='22' y='760' font-size='13'>earth berm (lane shaper, unchanged)</text>");
-            sb.Append("<text y='790' font-size='12' fill='#bbb'>Spawns, resource points, objective, lanes, berms and blockers are unchanged.</text>");
+            for (int k = 0; k < bud.Length; k++) sb.Append($"<text y='{416 + k * 19}' font-size='13' fill='#e8e8e8' xml:space='preserve'>{bud[k]}</text>");
+            sb.Append("<text y='700' font-size='16' font-weight='bold'>KEY</text>");
+            sb.Append("<rect y='714' width='14' height='14' fill='#fff' stroke='#000' stroke-width='2'/><text x='22' y='726' font-size='13'>house: intact</text>");
+            sb.Append("<rect y='734' width='14' height='14' fill='#f0a030' stroke='#000' stroke-width='2'/><text x='22' y='746' font-size='13'>house: damaged</text>");
+            sb.Append("<rect y='754' width='14' height='14' fill='#222' stroke='#fff' stroke-width='2'/><text x='22' y='766' font-size='13'>chimney only (burnt)</text>");
+            sb.Append("<circle cx='7' cy='784' r='5' fill='#2f8f3a' stroke='#0a2'/><text x='22' y='788' font-size='13'>tree</text>");
+            sb.Append("<line x1='0' y1='806' x2='14' y2='806' stroke='#3a2a1a' stroke-width='3'/><text x='22' y='810' font-size='13'>tank track (leads to a wreck)</text>");
+            sb.Append("<rect y='820' width='14' height='10' fill='#6b4a2a' stroke='#e8c89a'/><text x='22' y='830' font-size='13'>earth berm (lane shaper; 4 new ones replace groves)</text>");
+            sb.Append("<text y='860' font-size='12' fill='#bbb'>Spawns, resource points, objective and lane structure unchanged (see notes).</text>");
             sb.Append("</g></svg>");
 
             string dir = "Screenshots/ArtPass";
@@ -171,7 +173,7 @@ namespace YellowFront.EditorTools
 
         static bool NearSupply(MapDef def, float x, float z)
         {
-            foreach (var s in def.supplies) if (Vector2.Distance(new Vector2(x, z), new Vector2(s.pos.x, s.pos.z)) < s.radius * 0.8f) return true;
+            foreach (var s in def.supplies) if (Vector2.Distance(new Vector2(x, z), new Vector2(s.pos.x, s.pos.z)) < (s.home ? s.radius * 0.8f : 5f)) return true;
             return false;
         }
 

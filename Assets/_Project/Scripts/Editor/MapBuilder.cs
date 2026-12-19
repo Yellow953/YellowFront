@@ -137,14 +137,14 @@ namespace YellowFront.EditorTools
             c.region = i1; c.kind = Mathf.RoundToInt(seeds[i1].z);
             float yaw = seeds[i1].w * Mathf.Deg2Rad, cs = Mathf.Cos(yaw), sn = Mathf.Sin(yaw), dx = x - seeds[i1].x, dz = z - seeds[i1].y;
             c.lx = dx * cs + dz * sn; c.lz = -dx * sn + dz * cs;
-            c.strip = 1f - Smooth(0.9f, 2.1f, (d2 - d1) * 0.5f);   // ~3.6 m wide
+            c.strip = 1f - Smooth(0.6f, 1.5f, (d2 - d1) * 0.5f);   // ~2.5 m wide
 
-            float e = Smooth(Def.roadWidth + 0.5f, Def.roadWidth + 3.5f, DistToRoad(x, z));
+            float e = Smooth(Def.roadWidth + 0.2f, Def.roadWidth + 1.8f, DistToRoad(x, z));
             if (Def.noCrop != null) foreach (var v in Def.noCrop) e *= Smooth(v.z, v.z + 3f, Mathf.Sqrt((x - v.x) * (x - v.x) + (z - v.y) * (z - v.y)));
-            e *= Smooth(30f, 36f, Mathf.Min(Dist(x, z, PlayerHq), Dist(x, z, EnemyHq)));
-            foreach (var sp in Def.supplies) e *= Smooth(sp.radius * 0.8f, sp.radius + 3f, Dist(x, z, sp.pos));
+            e *= Smooth(22f, 27f, Mathf.Min(Dist(x, z, PlayerHq), Dist(x, z, EnemyHq)));
+            foreach (var sp in Def.supplies) { float r0 = sp.home ? sp.radius * 0.8f : 5f; e *= Smooth(r0, r0 + 3f, Dist(x, z, sp.pos)); }
             e *= 1f - Smooth(0.02f, 0.2f, Ravine(x, z));
-            e *= 1f - Smooth(158f, 170f, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)));
+            e *= 1f - Smooth(164f, 172f, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)));
             c.cover = e * (1f - c.strip);
             c.strip *= Smooth(0.15f, 0.7f, e);   // a weed strip only where there is crop to border
             return c;
@@ -187,6 +187,7 @@ namespace YellowFront.EditorTools
             float rolling = Mathf.Max(0f, n - 0.35f) * (Def.amplitude / 0.65f) * flat;
             float edge = Smooth(150f, 200f, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z))) * 8.5f * (0.75f + 0.5f * Mathf.PerlinNoise(x * 0.03f, z * 0.03f));
             float hgt = Mathf.Min(rolling, Def.amplitude) + edge;
+            foreach (var hl in Def.hills) hgt += hl.w * (1f - Smooth(hl.z * 0.1f, hl.z, Mathf.Sqrt((x - hl.x) * (x - hl.x) + (z - hl.y) * (z - hl.y))));
             if (Def.fieldRoll > 0f && Def.fields != null)
             {
                 float cover = 0f;

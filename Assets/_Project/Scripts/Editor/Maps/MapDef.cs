@@ -47,6 +47,9 @@ namespace YellowFront.EditorTools
         // terrain shaping (Kursk): earth berms (x, z, half length along z, half width), balka ravines, field crops
         public Vector4[] berms = Array.Empty<Vector4>();
         public struct Fold { public Vector2[] pts; public float halfWidth, height; public Fold(float halfWidth, float height, params Vector2[] pts) { this.pts = pts; this.halfWidth = halfWidth; this.height = height; } }
+        public bool wheat3D;                                // real instanced crop (WheatField) and the richer ground paint
+        public Vector3 wheatArea;                           // x, z, half size of the test patch; half size 0 = the whole map
+        public Vector3[] clearings = new Vector3[0];        // x, z, radius where no crop stands (wrecks)
         public Fold[] folds = Array.Empty<Fold>();         // curved earth folds: a polyline, half width, and a height factor on bermHeight
         public float[][] burns = Array.Empty<float[]>();   // wind-driven burnt streaks: x, z, half length, half width, yaw (the way the wind blew the fire)
         public float bermHeight = 2.2f;

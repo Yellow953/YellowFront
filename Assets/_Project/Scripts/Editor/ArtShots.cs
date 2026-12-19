@@ -14,6 +14,8 @@ namespace YellowFront.EditorTools
             ("hq", 0f, -48f, 0f, 74f),
             ("pile", -36f, -60f, 0f, 22f),
             ("across", -92f, -80f, 35f, 28f),
+            ("patch", -80f, -48f, 0f, 74f),
+            ("patchclose", -78f, -60f, 25f, 20f),
             ("village", -24f, -12f, 0f, 42f),
             ("field", -100f, -50f, 0f, 50f),
             ("wide", 0f, 0f, 0f, 112f),
@@ -21,6 +23,8 @@ namespace YellowFront.EditorTools
             ("berm", 40f, -48f, 0f, 45f),
             ("ravine", 138f, 30f, 90f, 60f),
         };
+
+        public static string Only;   // comma list of spot names to render, null = all
 
         /// <summary>Both factions side by side (HQ, barracks, war factory, tank) on Kursk grass, with whatever team materials the project holds now.</summary>
         public static void Factions(string tag)
@@ -78,6 +82,7 @@ namespace YellowFront.EditorTools
             var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
             foreach (var s in Spots)
             {
+                if (Only != null && System.Array.IndexOf(Only.Split(','), s.n) < 0) continue;
                 float pitch = Mathf.Lerp(pn, pf, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(hmin, hmax, s.h)));
                 rig.transform.position = new Vector3(s.x, 0f, s.z);
                 rig.transform.rotation = Quaternion.Euler(0f, s.yaw, 0f);
@@ -85,6 +90,7 @@ namespace YellowFront.EditorTools
                 cam.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
                 cam.ResetProjectionMatrix(); { var pm = cam.projectionMatrix; pm.m12 = -UI.ConsoleFrame.Base / 1080f; cam.projectionMatrix = pm; }
                 cam.targetTexture = rt;
+                foreach (var wf in Object.FindObjectsByType<YellowFront.Core.WheatField>(FindObjectsInactive.Exclude)) wf.DrawFor(cam);
                 cam.Render();
                 RenderTexture.active = rt;
                 tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);

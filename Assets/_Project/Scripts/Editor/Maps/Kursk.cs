@@ -40,11 +40,13 @@ namespace YellowFront.EditorTools
                 new(-18, -20), new(-9, -26), new(14, -18), new(22, -28), new(-30, -8), new(31, -12), new(-5, -6), new(9, 3), new(-14, 14),
                 new(18, 18), new(-26, 28), new(8, 30), new(26, 38), new(-12, 44), new(-22, -36), new(36, -42), new(-40, 18), new(42, 12),
                 new(0, -12), new(-3, 22), new(12, -48), new(-16, -56), new(6, 56), new(-32, 52),
-                new(-93, -58), new(-118, -72), new(96, 66), new(122, 50), new(-112, 90), new(116, -64),
+                new(-93, -58), new(-118, -72), new(96, 66), new(122, 50), new(-112, 90), new(116, -64), new(-78, -50),
             }),
             lowPoly = true,
-            layers = new[] { "LPGrass", "LPGrassDark", "LPMud", "Wheat", "Scorched", "LPPuddle", "RoadGravel", "Ploughed", "Stubble", "Rye", "WheatLight", "Sunflower" },
-            tiles = new[] { 7f, 9f, 6f, 7f, 6f, 6f, 4f, 5f, 4f, 7f, 7f, 6f },
+            layers = new[] { "LPGrass", "LPGrassDark", "LPMud", "Wheat", "Scorched", "LPPuddle", "RoadGravel", "Ploughed", "Stubble", "Rye", "WheatLight", "Sunflower", "WheatRich", "WheatGreen", "WheatLodged" },
+            tiles = new[] { 7f, 9f, 6f, 7f, 6f, 6f, 4f, 5f, 4f, 7f, 7f, 6f, 7f, 7f, 7f },
+            wheat3D = true, wheatArea = new Vector3(-80f, -56f, 32f),
+            clearings = new[] { new Vector3(-96f, -60f, 4.6f), new Vector3(-88f, -66f, 4.6f), new Vector3(102f, 60f, 4.6f) },
             cropSeeds = KurskLayout.Seeds, noCrop = KurskLayout.NoCrop,
             fieldRoll = 0.7f,
             folds = KurskLayout.Folds, burns = KurskLayout.Burns,
@@ -56,7 +58,7 @@ namespace YellowFront.EditorTools
             skyAmbient = new Color(0.58f, 0.68f, 0.88f), equatorAmbient = new Color(0.62f, 0.62f, 0.60f), groundAmbient = new Color(0.40f, 0.34f, 0.26f),
             fogColor = new Color(0.80f, 0.75f, 0.64f),   // dust haze
             fogStart = 100f, fogEnd = 450f,
-            exposure = 1.1f, contrast = 3f, vignette = 0.08f, saturation = -17f, temperature = 8f,   // Kursk summer
+            exposure = 0.95f, contrast = 14f, vignette = 0.08f, saturation = -17f, temperature = 8f,   // Kursk summer
             shadowTint = new Color(0.92f, 0.96f, 1.04f), highlightTint = new Color(1.06f, 1.02f, 0.94f), greenShift = -6f,
             clouds = 0.12f,
             populate = Populate,
@@ -112,6 +114,7 @@ namespace YellowFront.EditorTools
 
             // four small clumps keep the old lane blockers (smaller), a handful of lone trees stand in the fields
             foreach (var c in KurskLayout.Clumps) m.Forest(c.x, c.y, 10f, 10f, Wood, null, c.z / 5.88f);
+            m.Put("Oak", -66f, -64f, 40f, 1.05f);   // test patch: one tree beside the weed strip
             foreach (var p in KurskLayout.LoneTrees) m.Put(Leafy[m.Rng.Next(Leafy.Length)], p.x, p.y, m.R(0f, 360f), m.R(0.95f, 1.15f));
 
             // balkas: about 25 trees on the banks in all, scrub in between
@@ -135,6 +138,7 @@ namespace YellowFront.EditorTools
             // shell holes in the fields: bowls in the heightmap, scorched and splashed; no props
             foreach (var c in m.Def.craters)
             {
+                if (m.NewLook(c.x, c.y)) continue;   // the new look paints its own irregular shell holes into the ground
                 m.Decal("Crater", c.x, c.y, m.R(3.4f, 5f), m.R(0f, 360f), m.R(0.8f, 1.3f));
                 m.Decal("Blast", c.x, c.y, m.R(4.2f, 6.2f), m.R(0f, 360f), m.R(0.7f, 1.4f));
             }

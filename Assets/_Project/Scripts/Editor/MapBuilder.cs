@@ -51,6 +51,7 @@ namespace YellowFront.EditorTools
             map.Solids = new GameObject("Solid").transform; map.Solids.SetParent(props);
             map.Deco = new GameObject("Scenery").transform; map.Deco.SetParent(props);
             def.populate(map);
+            if (def.wheat3D) WheatBake.Create(map);
             Weathering.Apply(props, def);
 
             var surface = map.Terrain.gameObject.AddComponent<NavMeshSurface>();
@@ -151,6 +152,9 @@ namespace YellowFront.EditorTools
             return c;
         }
 
+        /// <summary>True where the new crop look (instanced wheat, richer ground paint) applies: the test patch, or the whole map once approved.</summary>
+        public bool NewLook(float x, float z) => Def.wheat3D && (Def.wheatArea.z <= 0f || (Mathf.Abs(x - Def.wheatArea.x) < Def.wheatArea.z && Mathf.Abs(z - Def.wheatArea.y) < Def.wheatArea.z));
+
         public float Weed(float x, float z) => Def.cropSeeds != null ? Crop(x, z).strip : WeedStrip(x, z);
 
         public bool InSunflowers(float x, float z)
@@ -215,7 +219,8 @@ namespace YellowFront.EditorTools
                     float ang = Mathf.Atan2(z - c.y, x - c.x);
                     float ragged = 1f + 0.55f * (Mathf.PerlinNoise(Mathf.Cos(ang) * 1.4f + c.x * 0.31f + 5f, Mathf.Sin(ang) * 1.4f + c.y * 0.37f + 9f) - 0.5f);
                     float dn = dc / ragged;
-                    hgt += -0.42f * (1f - Smooth(0.4f, 3.4f, dn)) + 0.17f * Mathf.Exp(-((dn - 4.0f) * (dn - 4.0f)) / 0.9f) * (0.6f + 0.8f * Mathf.PerlinNoise(x * 0.8f, z * 0.8f));
+                    float vs = 0.65f + 0.7f * Mathf.Repeat(Mathf.Sin(c.x * 12.9898f + c.y * 78.233f) * 43758.5f, 1f);   // each shell hole a different depth
+                    hgt += vs * (-0.42f * (1f - Smooth(0.4f, 3.4f, dn))) + vs * 0.17f * Mathf.Exp(-((dn - 4.0f) * (dn - 4.0f)) / 0.9f) * (0.6f + 0.8f * Mathf.PerlinNoise(x * 0.8f, z * 0.8f));
                 }
             }
             hgt += Berm(x, z) - Ravine(x, z) * Def.ravineDepth * Smooth(Def.roadWidth + 2f, Def.roadWidth + 12f, road);
@@ -280,15 +285,17 @@ namespace YellowFront.EditorTools
             }
         }
 
+        static bool CropLayer(string n) => n is "Wheat" or "WheatLight" or "Rye" or "Sunflower" or "WheatRich" or "WheatGreen" or "WheatLodged";
+
         TerrainLayer MakeLayer(string name, float tile)
         {
             string path = $"{TerrainDir}/{name}.terrainlayer";
             var layer = AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
             if (layer == null) { layer = new TerrainLayer(); AssetDatabase.CreateAsset(layer, path); }
-            var n = (TextureImporter)AssetImporter.GetAtPath($"{TexDir}/{(name is "Rye" or "WheatLight" or "Sunflower" ? "Wheat" : name)}_n.png");
+            var n = (TextureImporter)AssetImporter.GetAtPath($"{TexDir}/{(CropLayer(name) ? "Wheat" : name)}_n.png");
             if (n != null && n.textureType != TextureImporterType.NormalMap) { n.textureType = TextureImporterType.NormalMap; n.SaveAndReimport(); }
             // Rye, WheatLight and Sunflower reuse the wheat texture with their own colour
-            string src = name is "Rye" or "WheatLight" or "Sunflower" ? "Wheat" : name;
+            string src = name != "Wheat" && CropLayer(name) ? "Wheat" : name;
             layer.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{src}.png");
             layer.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{src}_n.png");
             if (layer.diffuseTexture == null) Debug.LogWarning($"Terrain texture '{name}' missing: run Tools/Terrain/gen_textures.py");
@@ -300,7 +307,7 @@ namespace YellowFront.EditorTools
             // packed earth with gravel in it, not a white path: darker and warmer than the source photo
             // with a mask map the terrain shader takes smoothness from its alpha (layer.smoothness is ignored), so cap it here:
             // dry gravel must not mirror the low sun back into the lens
-            layer.maskMapRemapMin = name is "Wheat" or "WheatLight" or "Rye" or "Sunflower" ? new Vector4(0f, 0.7f, 0f, 0f) : Vector4.zero;   // crop layers: less baked ambient occlusion, so the drill rows stay faint
+            layer.maskMapRemapMin = CropLayer(name) ? new Vector4(0f, 0.7f, 0f, 0f) : Vector4.zero;   // crop layers: less baked ambient occlusion, so the drill rows stay faint
             layer.maskMapRemapMax = new Vector4(1f, 1f, 1f, name == "LPPuddle" ? 0.7f : name == "RoadGravel" ? 0.14f : name == "LPMud" ? 0.3f : 0.2f);
             layer.diffuseRemapMin = Vector4.zero;
             layer.diffuseRemapMax = name switch
@@ -311,16 +318,19 @@ namespace YellowFront.EditorTools
                 "WheatLight" => new Vector4(0.80f, 0.82f, 0.72f, 1f),
                 "Rye" => new Vector4(0.66f, 0.70f, 0.68f, 1f),
                 "Sunflower" => new Vector4(0.80f, 0.86f, 0.34f, 1f),
+                "WheatRich" => new Vector4(0.50f, 0.44f, 0.22f, 1f),
+                "WheatGreen" => new Vector4(0.42f, 0.42f, 0.20f, 1f),
+                "WheatLodged" => new Vector4(0.56f, 0.49f, 0.32f, 1f),
                 _ => Vector4.one,
             };
-            if (name is "Wheat" or "WheatLight" or "Rye" or "Sunflower")
+            if (CropLayer(name))
             {
                 // the photo texture of wheat has hard drill-row stripes that read as corduroy from the camera: use a 48 px blur of it (same colour, no rows)
                 // with no normal or mask map; the faint rows are painted instead, in the splat map
                 var soft = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/WheatSoft.png");
                 if (soft != null) { layer.diffuseTexture = soft; layer.normalMapTexture = null; layer.maskMapTexture = null; }
             }
-            layer.smoothness = name == "LPPuddle" ? 0.82f : name == "LPMud" ? 0.22f : 0.03f; layer.metallic = 0f; layer.normalScale = Def.urban ? 0.9f : name is "Wheat" or "WheatLight" or "Rye" or "Sunflower" ? 0.22f : 0.6f;
+            layer.smoothness = name == "LPPuddle" ? 0.82f : name == "LPMud" ? 0.22f : 0.03f; layer.metallic = 0f; layer.normalScale = Def.urban ? 0.9f : CropLayer(name) ? 0.22f : 0.6f;
             EditorUtility.SetDirty(layer);
             return layer;
         }
@@ -495,6 +505,7 @@ namespace YellowFront.EditorTools
             if (Def.cropSeeds != null)
             {
                 var cr = Crop(x, z);
+                bool nl = NewLook(x, z);
                 float inside = cr.cover;
                 if (inside > 0.001f)
                 {
@@ -512,13 +523,22 @@ namespace YellowFront.EditorTools
                         float row = 0.5f + 0.5f * Mathf.Sin(cr.lz * 6.2832f / 1.5f + slow * 2f);
                         Blend(w, 7, inside * Smooth(0.55f, 0.95f, row) * 0.4f);
                     }
+                    else if (nl)            // the new look: ripe gold with green-brown undertones, greener / thinner and lodged patches, rows barely there (the 3D crop carries them)
+                    {
+                        Blend(w, kind == 4 ? 9 : 12, inside);
+                        Blend(w, 13, inside * Mathf.Max(Smooth(0.5f, 0.78f, Mathf.PerlinNoise(x * 0.022f + fi * 7f, z * 0.022f + 13f)), 0.7f * Smooth(0.52f, 0.7f, Mathf.PerlinNoise(x * 0.07f + 8f, z * 0.07f + 2f))) * 0.85f);
+                        Blend(w, 14, inside * 0.5f * Smooth(0.58f, 0.7f, Mathf.PerlinNoise(x * 0.11f + 40f, z * 0.11f + 4f)));
+                        Blend(w, 14, inside * Smooth(0.72f, 0.82f, Mathf.PerlinNoise(x * 0.035f + 50f, z * 0.035f + 9f)) * 0.8f);
+                        float row = 0.5f + 0.5f * Mathf.Sin(cr.lz * 6.2832f / 1.6f + slow * 2.5f);
+                        Blend(w, 13, inside * 0.04f * Smooth(0.45f, 0.7f, row));
+                    }
                     else                    // wheat and rye: one even colour, faint drill stripes, a slow drift towards greener gold
                     {
                         Blend(w, kind == 4 ? 9 : 3, inside);
                         float row = 0.5f + 0.5f * Mathf.Sin(cr.lz * 6.2832f / 1.6f + slow * 2.5f);
                         Blend(w, 10, inside * (0.55f * Smooth(0.45f, 0.7f, row) + 0.2f * Smooth(0.5f, 0.75f, Mathf.PerlinNoise(x * 0.04f + 3f, z * 0.04f + fi * 5f))));
                     }
-                    Blend(w, 8, inside * Smooth(0.72f, 0.8f, Mathf.PerlinNoise(x * 0.085f + fi * 31f, z * 0.085f + 8f)) * 0.12f);   // flattened straw
+                    if (!nl) Blend(w, 8, inside * Smooth(0.72f, 0.8f, Mathf.PerlinNoise(x * 0.085f + fi * 31f, z * 0.085f + 8f)) * 0.12f);   // flattened straw
                     // burnt streaks: the fire ran with the wind, wide where it started and narrowing downwind, with a ragged edge and an ash rim
                     foreach (var bn in Def.burns)
                     {
@@ -537,8 +557,17 @@ namespace YellowFront.EditorTools
                 {
                     float dT = DistToTrails(x, z);
                     float fade = Smooth(0.05f, 0.5f, cropCover);
-                    Blend(w, 8, 0.75f * (1f - Smooth(1.0f, 1.7f, dT)) * fade);
-                    Blend(w, 2, 0.92f * (1f - Smooth(0.13f, 0.4f, Mathf.Abs(dT - 1.15f + ragged * 0.12f))) * fade);
+                    if (nl)
+                    {
+                        // two crushed lanes, flattened straw over dark earth, with the crop standing between and beside them
+                        float rail = 1f - Smooth(0.2f, 0.52f, Mathf.Abs(dT - 1.15f + ragged * 0.1f));
+                        Blend(w, 8, 0.45f * rail * fade); Blend(w, 2, 0.75f * rail * fade);
+                    }
+                    else
+                    {
+                        Blend(w, 8, 0.75f * (1f - Smooth(1.0f, 1.7f, dT)) * fade);
+                        Blend(w, 2, 0.92f * (1f - Smooth(0.13f, 0.4f, Mathf.Abs(dT - 1.15f + ragged * 0.12f))) * fade);
+                    }
                 }
             }
             for (int fi = 0; fi < Def.fields.Length; fi++)
@@ -600,13 +629,30 @@ namespace YellowFront.EditorTools
                 mud = Mathf.Max(mud, 0.8f * (1f - Smooth(s.radius * 0.2f, s.radius * 0.8f, Dist(x, z, s.pos) + ragged * 12f)));
 
             float water = 0f, burn = 0f;
-            foreach (var c in Def.craters)
+            bool nlk = NewLook(x, z);
+            float crushed = 0f;
+            for (int ci = 0; ci < Def.craters.Length; ci++)
             {
+                var c = Def.craters[ci];
                 float d = Vector2.Distance(new Vector2(x, z), c) + ragged * 1.6f;
+                if (nlk)
+                {
+                    // blown out unevenly: stretched the way the earth was thrown, ragged outline, flattened and scorched crop round it
+                    if ((c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) > 150f) continue;
+                    float yw = (ci * 137 % 360) * Mathf.Deg2Rad, dx = x - c.x, dz = z - c.y, u = dx * Mathf.Sin(yw) + dz * Mathf.Cos(yw), v = dx * Mathf.Cos(yw) - dz * Mathf.Sin(yw);
+                    float eu = u > 0f ? u / 1.7f : u;
+                    d = Mathf.Sqrt(eu * eu + (v * 1.15f) * (v * 1.15f)) + (Mathf.PerlinNoise(x * 0.55f + ci, z * 0.55f) - 0.5f) * 2.4f;
+                    mud = Mathf.Max(mud, 1f - Smooth(2.4f, 3.9f, d));
+                    if (ci % 3 == 0) water = Mathf.Max(water, 1f - Smooth(0.7f, 1.3f, d));
+                    burn = Mathf.Max(burn, 0.55f * (1f - Smooth(3.6f, 6.5f, d)) * Smooth(1.8f, 3f, d));
+                    crushed = Mathf.Max(crushed, (1f - Smooth(3.8f, 8.5f, d)) * Smooth(2.5f, 3.8f, d));
+                    continue;
+                }
                 mud = Mathf.Max(mud, 1f - Smooth(2f, 3.6f, d));
                 water = Mathf.Max(water, 1f - Smooth(1f, 1.35f, d));
                 burn = Mathf.Max(burn, 0.3f * (1f - Smooth(2.2f, 4.6f, d)) * Smooth(1.3f, 2f, d));
             }
+            if (crushed > 0f) { Blend(w, 14, crushed * 0.9f * cropCover); Blend(w, 8, crushed * 0.25f * cropCover); }
             // water lying in the wheel ruts, and in hollows beside the road
             if (road < Def.roadWidth)
                 water = Mathf.Max(water, (1f - Smooth(0.2f, 0.42f, Mathf.Abs(road - 1.25f + ragged * 0.35f)))
@@ -681,9 +727,10 @@ namespace YellowFront.EditorTools
                                 edge = 1f - Smooth(1.2f, 7f, depth);
                                 nearTrack = Smooth(2.5f, 3.3f, dT) * (1f - Smooth(3.3f, 7f, dT));
                             }
-                            if (crop > 0.55f && R() < 0.0015f + 0.42f * edge * edge + 0.12f * nearTrack) maps[2][j, i] = 1;
-                            if (stub > 0.6f && R() < 0.09f) maps[3][j, i] = 1;
-                            if (stub > 0.6f && R() < 0.1f) maps[1][j, i] = 1;   // tall steppe grass seeding the fallow
+                            bool nlk = NewLook(x, z);
+                            if (!nlk && crop > 0.55f && R() < 0.0015f + 0.42f * edge * edge + 0.12f * nearTrack) maps[2][j, i] = 1;
+                            if (!nlk && stub > 0.6f && R() < 0.09f) maps[3][j, i] = 1;
+                            if (!nlk && stub > 0.6f && R() < 0.1f) maps[1][j, i] = 1;   // tall steppe grass seeding the fallow
                             if (sun > 0.4f && dT > 2.4f)
                             {
                                 if (R() < 0.1f + 0.7f * edge) maps[4][j, i] = 1;

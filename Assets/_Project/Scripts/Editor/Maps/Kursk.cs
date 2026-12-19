@@ -45,7 +45,7 @@ namespace YellowFront.EditorTools
             lowPoly = true,
             layers = new[] { "LPGrass", "LPGrassDark", "LPMud", "Wheat", "Scorched", "LPPuddle", "RoadGravel", "Ploughed", "Stubble", "Rye", "WheatLight", "Sunflower", "WheatRich", "WheatGreen", "WheatLodged" },
             tiles = new[] { 7f, 9f, 6f, 7f, 6f, 6f, 4f, 5f, 4f, 7f, 7f, 6f, 7f, 7f, 7f },
-            wheat3D = true, wheatArea = new Vector3(-80f, -56f, 32f),
+            wheat3D = true, wheatArea = new Vector3(0f, 0f, 0f),
             clearings = new[] { new Vector3(-96f, -60f, 4.6f), new Vector3(-88f, -66f, 4.6f), new Vector3(102f, 60f, 4.6f) },
             cropSeeds = KurskLayout.Seeds, noCrop = KurskLayout.NoCrop,
             fieldRoll = 0.7f,

@@ -107,7 +107,7 @@ namespace YellowFront.Core
                 if (c.buffer == null) Build(ref c);
                 bounds = new Bounds(new Vector3(c.centre.x, (c.minY + c.maxY + 1.4f) * 0.5f, c.centre.y), new Vector3(16.5f, c.maxY - c.minY + 1.4f, 16.5f));
                 // thinning with distance: the nearer, the more of the cell is drawn; the density preset scales the whole thing
-                float keep = Mathf.Lerp(1f, 0.28f, Mathf.InverseLerp(thinStart, range, dist)) * Mathf.Lerp(0.55f, 1f, Density);
+                float keep = Mathf.Lerp(1f, 0.4f, Mathf.InverseLerp(thinStart, range, dist)) * Mathf.Lerp(0.55f, 1f, Density);
                 int count = Mathf.Max(1, Mathf.RoundToInt(c.xz.Length * keep));
                 block.SetBuffer("_Data", c.buffer);
                 var rp = new RenderParams(material)

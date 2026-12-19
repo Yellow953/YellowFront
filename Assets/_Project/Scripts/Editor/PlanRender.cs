@@ -120,7 +120,7 @@ namespace YellowFront.EditorTools
             double crops = tally[0] + tally[1] + tally[2] + tally[3] + tally[11] + tally[12];
             double balka = tally[5] + tally[6], rest = playTotal;
             string P(double v) => $"{100.0 * v / rest:F0}%";
-            string[] legend = { "Wheat", "Rye", "Sunflowers", "Fallow", "Weed strips / grass", "Balka (ravine + banks)", "Groves (lane blockers)", "Villages &amp; gardens", "Roads / tracks / resource earth", "Base areas", "Tall steppe grass", "Meadow / pasture" };
+            string[] legend = { "Wheat", "Rye", "Sunflowers", "Fallow", "Weed strips / grass", "Balka (ravine + banks)", "Groves (lane blockers)", "Villages &amp; gardens", "Roads / tracks / resource earth", "Base areas", "", "Tall steppe grass", "Meadow / pasture" };
             int[] order = { 0, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
             for (int r = 0; r < 12; r++)
             {
@@ -162,7 +162,7 @@ namespace YellowFront.EditorTools
             System.IO.Directory.CreateDirectory(dir);
             System.IO.File.WriteAllText($"{dir}/Kursk_plan.svg", sb.ToString());
             var res = new StringBuilder();
-            for (int k = 0; k < 10; k++) res.AppendLine($"{names[k]}: {100.0 * tally[k] / rest:F1}%");
+            for (int k = 0; k < tally.Length; k++) if (k != 10) res.AppendLine($"{names[k]}: {100.0 * tally[k] / rest:F1}%");
             res.AppendLine($"CROPS TOTAL {100.0 * crops / rest:F1}%");
             return res.ToString();
         }

@@ -100,7 +100,7 @@ namespace YellowFront.EditorTools
             {
                 case 0:
                     m.SetColor("_ColorRipe", C(0.64, 0.53, 0.15)); m.SetColor("_ColorGreen", C(0.46, 0.42, 0.12)); m.SetColor("_ColorPale", C(0.70, 0.62, 0.30)); m.SetColor("_EarTint", C(0.76, 0.60, 0.18));
-                    m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.0f, 0.5f)); m.SetVector("_Fade", new Vector4(75f, 108f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
+                    m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.0f, 0.5f)); m.SetVector("_Fade", new Vector4(98f, 138f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
                 case 1:
                     m.SetColor("_ColorRipe", C(0.20, 0.32, 0.07)); m.SetColor("_ColorGreen", C(0.26, 0.38, 0.09)); m.SetColor("_ColorPale", C(0.44, 0.46, 0.18)); m.SetColor("_EarTint", C(0.64, 0.60, 0.40));
                     m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 0.9f, 0.3f)); m.SetVector("_Fade", new Vector4(88f, 124f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
@@ -112,7 +112,7 @@ namespace YellowFront.EditorTools
             return m;
         }
 
-        public static readonly float[] DrawDistance = { 108f, 126f, 48f };
+        public static readonly float[] DrawDistance = { 140f, 126f, 48f };
 
         /// <summary>Bake the clumps of one map, one object per crop type. Only the area in Def.wheatArea (or the whole map when its half-size is 0).</summary>
         public static void Create(MapBuilder m)

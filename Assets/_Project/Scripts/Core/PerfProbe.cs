@@ -1,0 +1,70 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System.IO;
+using Unity.Profiling;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace YellowFront.Core
+{
+    /// <summary>
+    /// Dev-build benchmark: run the player with `-perfprobe` and it warms up, then averages frame time and render counters over a
+    /// few seconds while the camera pans slowly and zooms, writes perf.txt next to the build and quits.
+    /// </summary>
+    public sealed class PerfProbe : MonoBehaviour
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            foreach (var a in System.Environment.GetCommandLineArgs())
+                if (a == "-perfprobe") { new GameObject("PerfProbe").AddComponent<PerfProbe>(); return; }
+        }
+
+        ProfilerRecorder draw, batches, setpass, tris;
+        float t0, sumDt, worst; int frames;
+
+        void Start()
+        {
+            DontDestroyOnLoad(gameObject);
+            draw = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+            batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
+            setpass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+            tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+            t0 = Time.realtimeSinceStartup;
+            var args = System.Environment.GetCommandLineArgs();
+            var asset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (args.Contains("-pp:noshadow")) asset.shadowDistance = 0.1f;
+            if (args.Contains("-pp:nomsaa")) asset.msaaSampleCount = 1;
+            if (args.Contains("-pp:cascade2")) asset.shadowCascadeCount = 2;
+            if (args.Contains("-pp:shadow2048")) asset.mainLightShadowmapResolution = 2048;
+            if (args.Contains("-pp:nograss") && Terrain.activeTerrain != null) Terrain.activeTerrain.detailObjectDensity = 0f;
+            if (args.Contains("-pp:nopost")) foreach (var v in FindObjectsByType<Volume>(FindObjectsInactive.Include)) v.enabled = false;
+            if (args.Contains("-pp:nodecals")) foreach (var d in FindObjectsByType<DecalProjector>(FindObjectsInactive.Include)) d.enabled = false;
+            if (args.Contains("-pp:nossao"))
+            {
+                var list = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(asset) as ScriptableRendererData[];
+                foreach (var f in list[0].rendererFeatures) if (f != null && f.GetType().Name.Contains("ScreenSpaceAmbientOcclusion")) f.SetActive(false);
+            }
+        }
+
+        void Update()
+        {
+            float t = Time.realtimeSinceStartup - t0;
+            var rig = FindAnyObjectByType<RTSCamera>();
+            if (rig != null && t > 8f)
+            {
+                float k = (t - 8f) / 20f;
+                rig.transform.position += new Vector3(Mathf.Cos(k * 6f), 0f, Mathf.Sin(k * 6f)) * (8f * Time.unscaledDeltaTime);
+            }
+            if (t < 10f) return;                 // warm-up (loading, first-use shader compiles)
+            sumDt += Time.unscaledDeltaTime; frames++; worst = Mathf.Max(worst, Time.unscaledDeltaTime);
+            if (t < 22f) return;
+            var sb = $"[{string.Join(' ', System.Environment.GetCommandLineArgs().Where(a => a.StartsWith("-pp:")))}] res={Screen.width}x{Screen.height} quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} frames={frames} avgFps={frames / sumDt:F1} avgMs={1000f * sumDt / frames:F2} worstMs={worst * 1000f:F1}" +
+                     $" drawCalls={draw.LastValue} batches={batches.LastValue} setPass={setpass.LastValue} tris={tris.LastValue} gpu={SystemInfo.graphicsDeviceName}\n";
+            File.AppendAllText(Path.Combine(Application.dataPath, "..", "..", "perf.txt"), sb);
+            Application.Quit();
+        }
+    }
+}
+#endif

@@ -54,11 +54,11 @@ namespace YellowFront.EditorTools
             },
             sunAngles = new Vector3(40f, 225f, 0f),   // 40 deg up, shadows fall toward camera-left
             sunColor = new Color(1f, 0.89f, 0.72f),   // ~5200K, #FFE3B8
-            sunIntensity = 2.9f, shadowStrength = 0.85f,
-            skyAmbient = new Color(0.46f, 0.56f, 0.76f), equatorAmbient = new Color(0.50f, 0.50f, 0.52f), groundAmbient = new Color(0.30f, 0.25f, 0.19f),
+            sunIntensity = 3.2f, shadowStrength = 0.85f,
+            skyAmbient = new Color(0.58f, 0.68f, 0.88f), equatorAmbient = new Color(0.62f, 0.62f, 0.60f), groundAmbient = new Color(0.40f, 0.34f, 0.26f),
             fogColor = new Color(0.74f, 0.70f, 0.62f),   // light warm haze
             fogStart = 120f, fogEnd = 520f,
-            exposure = 0.55f, contrast = 12f, saturation = -10f, temperature = 6f,   // Kursk summer
+            exposure = 1.0f, contrast = 8f, vignette = 0.1f, saturation = -10f, temperature = 6f,   // Kursk summer
             shadowTint = new Color(0.88f, 0.95f, 1.06f), highlightTint = new Color(1.07f, 1.0f, 0.90f), greenShift = -6f,
             clouds = 0.12f,
             populate = Populate,
@@ -291,8 +291,9 @@ namespace YellowFront.EditorTools
             };
             var root = m.Solid(prop, x, z, yaw, size);
             // mirror and vary the footprint a little so the same five ruins never read as copies
-            float sc = m.R(0.94f, 1.1f), mirror = m.R() < 0.5f ? -1f : 1f;
-            root.transform.localScale = new Vector3(mirror * sc, sc, sc);
+            // (positive scale only: negative scale breaks BoxColliders and NavMesh carving; variety comes from yaw + footprint)
+            float sc = m.R(0.94f, 1.1f);
+            root.transform.localScale = new Vector3(sc * m.R(0.92f, 1.08f), sc, sc * m.R(0.92f, 1.08f));
             for (int i = 0; i < 5; i++)    // rubble spilt inside and outside the walls
                 m.Put("Debris", x + m.R(-size.x * 0.6f, size.x * 0.6f), z + m.R(-size.z * 0.6f, size.z * 0.6f), m.R(0f, 360f), m.R(0.4f, 0.95f));
             if (m.R() < 0.6f) m.Put("LogPile", x + m.R(-3f, 3f), z + m.R(-2f, 2f), m.R(0f, 360f), 0.35f);    // fallen, charred beams

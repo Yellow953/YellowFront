@@ -11,7 +11,7 @@ namespace YellowFront.EditorTools
         // name, rig x, rig z, yaw, camera height
         static readonly (string n, float x, float z, float yaw, float h)[] Spots =
         {
-            ("hq", 0f, -48f, 0f, 57f),
+            ("hq", 0f, -48f, 0f, 74f),
             ("village", -24f, -12f, 0f, 42f),
             ("field", -100f, -50f, 0f, 50f),
             ("wide", 0f, 0f, 0f, 112f),
@@ -19,6 +19,48 @@ namespace YellowFront.EditorTools
             ("berm", 40f, -48f, 0f, 45f),
             ("ravine", 138f, 30f, 90f, 60f),
         };
+
+        /// <summary>Both factions side by side (HQ, barracks, war factory, tank) on Kursk grass, with whatever team materials the project holds now.</summary>
+        public static void Factions(string tag)
+        {
+            EditorSceneManager.OpenScene("Assets/_Project/Scenes/Skirmish_Kursk.unity", OpenSceneMode.Single);
+            var rig = GameObject.Find("CameraRig");
+            var cam = rig.GetComponentInChildren<Camera>();
+            var made = new System.Collections.Generic.List<GameObject>();
+            string[] ids = { "HQ", "Barracks", "MotorPool" };
+            for (int f = 0; f < 2; f++)
+            {
+                string pre = f == 0 ? "German" : "Soviet";
+                var teamMat = AssetDatabase.LoadAssetAtPath<Material>($"Assets/_Project/Materials/Weathered/{(f == 0 ? "TeamGermany" : "TeamUSSR")}_flat_Team.mat")
+                              ?? AssetDatabase.LoadAssetAtPath<Material>($"Assets/_Project/Materials/{(f == 0 ? "TeamGermany" : "TeamUSSR")}.mat");
+                for (int i = 0; i < ids.Length; i++)
+                {
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/Buildings/{pre}{ids[i]}.prefab"));
+                    go.transform.position = new Vector3(-30f + i * 30f, 0f, f == 0 ? 20f : -20f);
+                    go.GetComponent<YellowFront.Buildings.Building>().ApplyTeamMaterial(teamMat);
+                    made.Add(go);
+                }
+                foreach (var t in new[] { f == 0 ? "GermanPanzerIV" : "SovietT34" })
+                {
+                    var u = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/Units/{t}.prefab"));
+                    u.transform.position = new Vector3(40f, 0f, f == 0 ? 20f : -20f);
+                    u.GetComponent<YellowFront.Units.Unit>().ApplyTeamMaterial(teamMat);
+                    made.Add(u);
+                }
+            }
+            rig.transform.position = new Vector3(5f, 0f, 0f); rig.transform.rotation = Quaternion.identity;
+            cam.transform.localPosition = new Vector3(0f, 74f, -66f); cam.transform.localRotation = Quaternion.Euler(48f, 0f, 0f);
+            cam.ResetProjectionMatrix();
+            string dir = Path.GetFullPath("Screenshots/ArtPass"); Directory.CreateDirectory(dir);
+            var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
+            var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); RenderTexture.active = null; cam.targetTexture = null;
+            File.WriteAllBytes($"{dir}/Factions_{tag}.png", tex.EncodeToPNG());
+            foreach (var g in made) Object.DestroyImmediate(g);
+            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+            EditorSceneManager.OpenScene("Assets/_Project/Scenes/Skirmish_Kursk.unity", OpenSceneMode.Single);   // reload: nothing from this shot is saved
+        }
 
         public static void Run(string map, string tag)
         {
@@ -39,6 +81,7 @@ namespace YellowFront.EditorTools
                 rig.transform.rotation = Quaternion.Euler(0f, s.yaw, 0f);
                 cam.transform.localPosition = new Vector3(0f, s.h, -s.h / Mathf.Tan(pitch * Mathf.Deg2Rad));
                 cam.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                cam.ResetProjectionMatrix(); { var pm = cam.projectionMatrix; pm.m12 = -UI.ConsoleFrame.Base / 1080f; cam.projectionMatrix = pm; }
                 cam.targetTexture = rt;
                 cam.Render();
                 RenderTexture.active = rt;

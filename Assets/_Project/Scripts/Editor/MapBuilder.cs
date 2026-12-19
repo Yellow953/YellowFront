@@ -159,7 +159,14 @@ namespace YellowFront.EditorTools
             if (mi != null && mi.sRGBTexture) { mi.sRGBTexture = false; mi.SaveAndReimport(); }
             layer.maskMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath);
             layer.tileSize = new Vector2(tile, tile);
-            layer.smoothness = name == "LPPuddle" ? 0.96f : name == "LPMud" ? 0.22f : 0.03f; layer.metallic = 0f; layer.normalScale = Def.urban ? 0.9f : 0.6f;
+            // packed earth with gravel in it, not a white path: darker and warmer than the source photo
+            // with a mask map the terrain shader takes smoothness from its alpha (layer.smoothness is ignored), so cap it here:
+            // dry gravel must not mirror the low sun back into the lens
+            layer.maskMapRemapMin = Vector4.zero;
+            layer.maskMapRemapMax = new Vector4(1f, 1f, 1f, name == "LPPuddle" ? 0.7f : name == "RoadGravel" ? 0.14f : name == "LPMud" ? 0.3f : 0.2f);
+            layer.diffuseRemapMin = Vector4.zero;
+            layer.diffuseRemapMax = name == "RoadGravel" ? new Vector4(0.44f, 0.37f, 0.29f, 1f) : Vector4.one;
+            layer.smoothness = name == "LPPuddle" ? 0.82f : name == "LPMud" ? 0.22f : 0.03f; layer.metallic = 0f; layer.normalScale = Def.urban ? 0.9f : 0.6f;
             EditorUtility.SetDirty(layer);
             return layer;
         }
@@ -171,7 +178,7 @@ namespace YellowFront.EditorTools
             for (int k = 0; k < layers.Length; k++) layers[k] = MakeLayer(Def.layers[k], Def.tiles[k]);
 
             const int res = 513;
-            int amap = Def.lowPoly ? 2048 : 1024;   // puddles and ruts need finer painting
+            int amap = 2048;   // 0.2 m per texel: smooth road edges. Splat memory = ceil(layers/4) RGBA8 maps of 16 MB (+mips): 48 MB for Kursk's 9 layers, 32 MB for the 6-layer maps
             var td = new TerrainData { heightmapResolution = res, size = new Vector3(Size, TerrainHeight, Size) };
             var h = new float[res, res];
             for (int j = 0; j < res; j++)
@@ -327,7 +334,8 @@ namespace YellowFront.EditorTools
             float patch = Smooth(0.42f, 0.62f, Mathf.PerlinNoise(x * 0.04f + 11f, z * 0.04f + 3f));
             w[0] = 1f - patch; w[1] = patch;
 
-            float ragged = Mathf.PerlinNoise(x * 0.42f, z * 0.42f) - 0.5f;
+            // two octaves: a slow wander for organic edges plus a little fine grain (a single 0.42 octave gave a zigzag fringe along the road)
+            float ragged = (Mathf.PerlinNoise(x * 0.11f + 2f, z * 0.11f + 8f) - 0.5f) * 0.8f + (Mathf.PerlinNoise(x * 0.31f, z * 0.31f) - 0.5f) * 0.2f;
             bool rich = w.Length > 8;   // 9-layer palette: gravel road, ploughed, stubble
             for (int fi = 0; fi < Def.fields.Length; fi++)
             {
@@ -374,7 +382,7 @@ namespace YellowFront.EditorTools
                 Blend(w, 2, Smooth(0.6f, 0.95f, rv) * 0.7f);
             }
             Blend(w, 4, burn);
-            Blend(w, 5, water);
+            Blend(w, 2, water * 0.6f);   // wet ground reads as darker mud; the glossy puddle layer looked like white paint
         }
 
         /// <summary>Clumps of thin blades standing on the grass, olive and straw.</summary>
@@ -538,7 +546,22 @@ namespace YellowFront.EditorTools
             go.transform.SetPositionAndRotation(Ground(new Vector3(x, 0f, z)), Quaternion.Euler(0f, yaw, 0f));
             go.transform.localScale = Vector3.one * scale;
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+            if (SettlesIntoGround(prop)) Settle(go, prop, x, z, yaw);
             return go;
+        }
+
+        static bool SettlesIntoGround(string prop) =>
+            prop is "Sandbags" or "Crates" or "Barrels" or "LogPile" or "Barricade" or "Cart" or "SupplyPile" or "Haystack" or "Hedgehog" or "Bench";
+
+        /// <summary>Ground contact: the prop sinks a hand's breadth into the terrain and sits on a scuffed-earth skirt that blends it into the grass.</summary>
+        void Settle(GameObject go, string prop, float x, float z, float yaw)
+        {
+            go.transform.position += Vector3.down * (prop == "Haystack" ? 0.12f : 0.07f);
+            var b = new Bounds(go.transform.position, Vector3.zero);
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) b.Encapsulate(r.bounds);
+            float span = Mathf.Max(b.size.x, b.size.z);
+            if (span < 0.5f) return;
+            Decal("Soil", b.center.x, b.center.z, span * 1.55f, R(0f, 360f), R(0.8f, 1f));
         }
 
         GameObject Blocker(string name, float x, float z, float yaw, Vector3 size, float centreZ, bool blocksSight)
@@ -564,6 +587,7 @@ namespace YellowFront.EditorTools
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
                 inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity;
             }
+            if (SettlesIntoGround(prop)) { var seated = root.transform.childCount > 0 ? root.transform.GetChild(0).gameObject : null; if (seated != null) Settle(seated, prop, x, z, yaw); }
             if (prop is "Sandbags" or "Barricade") root.AddComponent<Cover>();
             else if (prop == "Embankment") root.AddComponent<Cover>();
             if (prop.Contains("Ruin") || prop.Contains("House") || prop.Contains("Izba") || prop == "Church" || prop.Contains("Shed"))
@@ -887,9 +911,13 @@ namespace YellowFront.EditorTools
 
         public static void SetupLighting(MapDef def, Camera cam)
         {
-            var sun = Object.FindAnyObjectByType<Light>();
+            // The sun is the scene's directional light. (FindAnyObjectByType<Light>() once returned a muzzle-flash/fire
+            // point light from an FX instance, turned it into a second "sun" and its FlashLight script made the whole map blink.)
+            Light sun = RenderSettings.sun;
+            if (sun == null) foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.type == LightType.Directional && l.GetComponent<FlashLight>() == null) { sun = l; break; }
             if (sun != null)
             {
+                RenderSettings.sun = sun;
                 sun.type = LightType.Directional;
                 sun.transform.rotation = Quaternion.Euler(def.sunAngles);
                 sun.color = def.sunColor;

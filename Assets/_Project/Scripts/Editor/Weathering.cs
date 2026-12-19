@@ -16,7 +16,7 @@ namespace YellowFront.EditorTools
 
         public static void Reset() => cache.Clear();
 
-        enum Kind { Prop, Building, Leaves, Trunk, Grass }
+        enum Kind { Prop, Building, Leaves, Trunk, Grass, Team }
 
         static Kind Classify(Material m, string owner)
         {
@@ -31,12 +31,14 @@ namespace YellowFront.EditorTools
             return Kind.Prop;
         }
 
-        public static Material For(Material src, string owner, MapDef def = null)
+        public static Material For(Material src, string owner, MapDef def = null) => For(src, owner, def, null);
+
+        static Material For(Material src, string owner, MapDef def, Kind? force)
         {
             if (src == null || src.shader == null) return src;
             string sn = src.shader.name;
             if (sn == "YellowFront/Weathered" || !(sn == "Universal Render Pipeline/Lit" || sn == "Universal Render Pipeline/Simple Lit" || sn == "Universal Render Pipeline/Baked Lit")) return src;
-            var kind = Classify(src, owner);
+            var kind = force ?? Classify(src, owner);
             string key = $"{AssetDatabase.GetAssetPath(src)}|{src.name}|{kind}|{(src.mainTexture != null ? src.mainTexture.name : "")}";
             if (cache.TryGetValue(key, out var hit) && hit != null) return hit;
 
@@ -64,6 +66,10 @@ namespace YellowFront.EditorTools
             {
                 case Kind.Building:
                     m.SetFloat("_GrimeHeight", 1.3f); m.SetFloat("_GrimeStrength", 0.55f); m.SetFloat("_DetailStrength", 0.26f); m.SetFloat("_Desaturate", 0.06f);
+                    break;
+                case Kind.Team:   // the flat faction colour: same shading as its neighbours, but hue and value left alone
+                    m.SetFloat("_GrimeHeight", 1.0f); m.SetFloat("_GrimeStrength", 0.3f); m.SetFloat("_DetailStrength", 0.12f); m.SetFloat("_Desaturate", 0f);
+                    m.SetFloat("_VarHue", 0f); m.SetFloat("_VarValue", 0f);
                     break;
                 case Kind.Prop:
                     m.SetFloat("_GrimeHeight", 0.7f); m.SetFloat("_GrimeStrength", 0.5f); m.SetFloat("_DetailStrength", 0.26f); m.SetFloat("_Desaturate", 0.1f);
@@ -94,6 +100,28 @@ namespace YellowFront.EditorTools
             EditorUtility.SetDirty(m);
             cache[key] = m;
             return m;
+        }
+
+        /// <summary>The team-colour material on the shared shader. Colour untouched; only grime and detail noise are added.</summary>
+        public static Material ForTeam(Material src) => For(src, "team", null, Kind.Team);
+
+        /// <summary>
+        /// Faction building/unit model: every slot except those named "TeamColor*" gets the Building look. The TeamColor slots are the
+        /// "mask": TeamMaterials swaps them at spawn for the flat team material, so the faction colour is never touched by grime or palette.
+        /// </summary>
+        public static void ApplyToModel(GameObject model)
+        {
+            foreach (var r in model.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var mats = r.sharedMaterials; bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null || mats[i].name.StartsWith(YellowFront.Units.TeamMaterials.SlotPrefix)) continue;
+                    var w = For(mats[i], r.gameObject.name, null, Kind.Building);
+                    if (w != mats[i]) { mats[i] = w; changed = true; }
+                }
+                if (changed) r.sharedMaterials = mats;
+            }
         }
 
         static string Sanitise(string s) { foreach (var c in System.IO.Path.GetInvalidFileNameChars()) s = s.Replace(c, '_'); return s.Replace(' ', '_'); }

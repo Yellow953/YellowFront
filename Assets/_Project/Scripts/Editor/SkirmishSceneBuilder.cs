@@ -41,8 +41,9 @@ namespace YellowFront.EditorTools
             System.IO.Directory.CreateDirectory(PrefabDir);
 
             int groundLayer = EnsureLayer("Ground");
-            var matTeam0 = GetMat("TeamGermany", new Color(0.3f, 0.32f, 0.34f));   // team 0 = the player = Germany
-            var matTeam1 = GetMat("TeamUSSR", new Color(0.6f, 0.15f, 0.12f));
+            Weathering.Reset();
+            var matTeam0 = Weathering.ForTeam(GetMat("TeamGermany", new Color(0.3f, 0.32f, 0.34f)));   // team 0 = the player = Germany
+            var matTeam1 = Weathering.ForTeam(GetMat("TeamUSSR", new Color(0.6f, 0.15f, 0.12f)));
             var unlitTeam0 = GetMat("TeamGermany_Unlit", new Color(0.55f, 0.6f, 0.68f), unlit: true);
             var unlitTeam1 = GetMat("TeamUSSR_Unlit", new Color(0.85f, 0.2f, 0.15f), unlit: true);
             var unlitNeutral = GetMat("Neutral_Unlit", new Color(0.8f, 0.8f, 0.8f), unlit: true);
@@ -71,13 +72,13 @@ namespace YellowFront.EditorTools
                 cost: new Cost(20, 200), buildTime: 8f, builder: true);
 
             // Buildings
-            var sovHQ = MakeBuilding("SovietHQ", "Kremlin", Faction.USSR, new Vector2(22, 20), 2000, new Cost(0, 0), true, sovDozer);
+            var sovHQ = MakeBuilding("SovietHQ", "Kremlin", Faction.USSR, new Vector2(16, 15), 2000, new Cost(0, 0), true, sovDozer);
             var sovBarracks = MakeBuilding("SovietBarracks", "Barracks", Faction.USSR, new Vector2(16, 13), 800, new Cost(0, 200), false, rifleman);
             var sovMotor = MakeBuilding("SovietMotorPool", "War Factory", Faction.USSR, new Vector2(20, 16), 1000, new Cost(0, 500), false, t34);
             var sovDepot = MakeBuilding("SovietDepot", "Supply Depot", Faction.USSR, new Vector2(14, 12), 700, new Cost(0, 300), false, sovTruck);
             var sovHouse = MakeBuilding("SovietHouse", "House", Faction.USSR, new Vector2(9, 8), 350, new Cost(0, 150), false);
             var sovPlant = MakeBuilding("SovietPlant", "Processing Plant", Faction.USSR, new Vector2(15, 13), 800, new Cost(0, 400), false);
-            var gerHQ = MakeBuilding("GermanHQ", "Reichstag", Faction.Germany, new Vector2(22, 20), 2000, new Cost(0, 0), true, gerDozer);
+            var gerHQ = MakeBuilding("GermanHQ", "Reichstag", Faction.Germany, new Vector2(15, 14), 2000, new Cost(0, 0), true, gerDozer);
             var gerBarracks = MakeBuilding("GermanBarracks", "Barracks", Faction.Germany, new Vector2(16, 13), 800, new Cost(0, 200), false, grenadier);
             var gerMotor = MakeBuilding("GermanMotorPool", "War Factory", Faction.Germany, new Vector2(20, 16), 1000, new Cost(0, 500), false, panzer);
             var gerDepot = MakeBuilding("GermanDepot", "Supply Depot", Faction.Germany, new Vector2(14, 12), 700, new Cost(0, 300), false, gerTruck);
@@ -120,11 +121,11 @@ namespace YellowFront.EditorTools
             var mainCam = Camera.main;
             var rig = new GameObject("CameraRig");
             mainCam.transform.SetParent(rig.transform, false);
-            mainCam.transform.localPosition = new Vector3(0f, 57f, -48f);
-            mainCam.transform.localRotation = Quaternion.Euler(50f, 0f, 0f);
+            mainCam.transform.localPosition = new Vector3(0f, 74f, -68f);     // default zoom: ~48 deg
+            mainCam.transform.localRotation = Quaternion.Euler(48f, 0f, 0f);
             mainCam.fieldOfView = 32f;
             var rts = new SerializedObject(rig.AddComponent<RTSCamera>());
-            rts.FindProperty("pitch").floatValue = 50f;
+            rts.FindProperty("pitch").floatValue = 48f;
             rts.ApplyModifiedPropertiesWithoutUndo();
             MapBuilder.SetupLighting(map, mainCam);
             rig.transform.position = new Vector3(0f, 0f, -48f);   // far enough forward that the HQ does not fill the screen
@@ -341,6 +342,8 @@ namespace YellowFront.EditorTools
         }
 
         /// <summary>Instantiates the model under root, adds a box collider fitted to it, returns its height.</summary>
+        const float HqScale = 0.7f;
+
         static float AttachModel(GameObject root, GameObject model, out Renderer[] renderers, float scale = 1f)
         {
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
@@ -591,7 +594,9 @@ namespace YellowFront.EditorTools
                 Object.DestroyImmediate(body);
                 Object.DestroyImmediate(roof);
                 Object.DestroyImmediate(banner);
-                height = AttachModel(buildVisual.gameObject, buildingModel, out buildingTeamRenderers);
+                // HQ models were ~30 m wide (three tank lengths); 0.7 is the interim until the field-HQ replacement lands
+                height = AttachModel(buildVisual.gameObject, buildingModel, out buildingTeamRenderers, isHQ ? HqScale : 1f);
+                Weathering.ApplyToModel(buildVisual.Find("Model").gameObject);
             }
             else
             {

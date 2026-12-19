@@ -22,17 +22,22 @@ namespace YellowFront.Core
         [SerializeField] Vector2 minBounds = new(-200, -200);
         [SerializeField] Vector2 maxBounds = new(200, 200);
         [Header("Pitch (varies with zoom)")]
-        [SerializeField, Range(30f, 80f)] float pitchNear = 42f;
-        [SerializeField, Range(30f, 80f)] float pitchFar = 58f;
-        [SerializeField, Range(30f, 80f)] float pitch = 50f;   // current, derived each frame
+        [SerializeField, Range(30f, 80f)] float pitchNear = 40f;
+        [SerializeField, Range(30f, 80f)] float pitchFar = 52f;
+        [SerializeField, Range(30f, 80f)] float pitch = 48f;   // current, derived each frame
+
+        [Header("HUD")]
+        [Tooltip("Fraction of the screen height covered by the bottom console. The look-at point sits in the middle of the area above it.")]
+        [SerializeField, Range(0f, 0.4f)] float consoleFraction = UI.ConsoleFrame.Base / 1080f;
 
         float targetHeight;
         Transform cam;
+        Camera camera_;
 
         void Awake()
         {
-            cam = GetComponentInChildren<Camera>().transform;
-            targetHeight = Mathf.Clamp(cam.localPosition.y > 0 ? cam.localPosition.y : 57f, minHeight, maxHeight);
+            camera_ = GetComponentInChildren<Camera>(); cam = camera_.transform;
+            targetHeight = Mathf.Clamp(cam.localPosition.y > 0 ? cam.localPosition.y : 74f, minHeight, maxHeight);
         }
 
         public void Focus(Vector3 p) => transform.position = new Vector3(Mathf.Clamp(p.x, minBounds.x, maxBounds.x), transform.position.y, Mathf.Clamp(p.z, minBounds.y, maxBounds.y));
@@ -97,6 +102,17 @@ namespace YellowFront.Core
             float back = h / Mathf.Tan(pitch * Mathf.Deg2Rad);
             cam.localPosition = new Vector3(0f, h, -back);
             cam.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
+        /// <summary>Slides the image up by half the console's height, so the rig's look-at point is centred in the visible area above the HUD
+        /// (Focus / jump-to / minimap clicks all land there). Done in the projection, so rotation and zoom stay symmetric.</summary>
+        void LateUpdate()
+        {
+            if (camera_ == null) return;
+            camera_.ResetProjectionMatrix();
+            var p = camera_.projectionMatrix;
+            p.m12 = -consoleFraction;
+            camera_.projectionMatrix = p;
         }
     }
 }

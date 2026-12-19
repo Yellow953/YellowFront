@@ -31,7 +31,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4408523640762826792}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1094800809044682527
+--- !u!1 &2569223203315909932
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -39,7 +39,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1819014521372604425}
+  - component: {fileID: 4106118900077571125}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -47,13 +47,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1819014521372604425
+--- !u!4 &4106118900077571125
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1094800809044682527}
+  m_GameObject: {fileID: 2569223203315909932}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -94,7 +94,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1819014521372604425}
+  - {fileID: 4106118900077571125}
   m_Father: {fileID: 4408523640762826792}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8580523358737935134
@@ -109,7 +109,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 55bb54d4db3444d91abe8cbbe2da7333, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.HealthBar
-  visual: {fileID: 1094800809044682527}
+  visual: {fileID: 2569223203315909932}
   fill: {fileID: 356679595462529040}
   width: 6
 --- !u!1 &7626209261845588561
@@ -143,7 +143,7 @@ Transform:
   m_LocalScale: {x: 6, y: 0.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1819014521372604425}
+  m_Father: {fileID: 4106118900077571125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &1070272705100462066
 MeshFilter:
@@ -441,7 +441,7 @@ Transform:
   m_LocalScale: {x: 6.2, y: 0.7, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1819014521372604425}
+  m_Father: {fileID: 4106118900077571125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3285491675465499949
 MeshFilter:
@@ -580,6 +580,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 9bc344f50010946ffb209f075af9970e, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 360339d3579f1428384c61a10e77fe47, type: 2}
     - target: {fileID: 919132149155446097, guid: 9bc344f50010946ffb209f075af9970e, type: 3}
       propertyPath: m_Name
       value: Model

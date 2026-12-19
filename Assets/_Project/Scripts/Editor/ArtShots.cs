@@ -12,6 +12,7 @@ namespace YellowFront.EditorTools
         static readonly (string n, float x, float z, float yaw, float h)[] Spots =
         {
             ("hq", 0f, -48f, 0f, 74f),
+            ("pile", -36f, -60f, 0f, 22f),
             ("village", -24f, -12f, 0f, 42f),
             ("field", -100f, -50f, 0f, 50f),
             ("wide", 0f, 0f, 0f, 112f),

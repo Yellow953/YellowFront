@@ -94,15 +94,39 @@ namespace YellowFront.EditorTools
             return best;
         }
 
+        /// <summary>Signed distance to field fi in metres (negative inside): rotated, rounded corners, a wandering edge. Same function paints the ground and places the edge plants.</summary>
+        public float FieldDist(int fi, float x, float z, out float lx, out float lz)
+        {
+            var f = Def.fields[fi];
+            float yaw = Def.fieldYaw != null && fi < Def.fieldYaw.Length ? Def.fieldYaw[fi] * Mathf.Deg2Rad : 0f;
+            float c = Mathf.Cos(yaw), sn = Mathf.Sin(yaw), dx = x - f.x, dz = z - f.y;
+            lx = dx * c + dz * sn; lz = -dx * sn + dz * c;
+            float qx = Mathf.Abs(lx) - f.z / 2f + 4f, qz = Mathf.Abs(lz) - f.w / 2f + 4f;   // rounded box, 4 m corner radius
+            float d = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qz, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qz), 0f) - 4f;
+            float wander = (Mathf.PerlinNoise(x * 0.07f + fi * 17f, z * 0.07f + 3f) - 0.5f) * 5f + (Mathf.PerlinNoise(x * 0.23f, z * 0.23f + fi) - 0.5f) * 1.2f;
+            return d + wander;
+        }
+
+        public float FieldDist(int fi, float x, float z) => FieldDist(fi, x, z, out _, out _);
+
         public bool InSunflowers(float x, float z)
         {
             if (Def.fieldKinds == null) return false;
             for (int i = 0; i < Def.fields.Length && i < Def.fieldKinds.Length; i++)
-            {
-                var f = Def.fields[i];
-                if (Def.fieldKinds[i] == 3 && Mathf.Abs(x - f.x) < f.z / 2f - 1.5f && Mathf.Abs(z - f.y) < f.w / 2f - 1.5f) return true;
-            }
+                if (Def.fieldKinds[i] == 3 && FieldDist(i, x, z) < -1.5f) return true;
             return false;
+        }
+
+        /// <summary>0..1: how far into the weed strip between fields (2-4 m wide, outside every field edge) the point is.</summary>
+        public float WeedStrip(float x, float z)
+        {
+            float best = 0f;
+            for (int i = 0; i < Def.fields.Length; i++)
+            {
+                float d = FieldDist(i, x, z);
+                best = Mathf.Max(best, Smooth(-0.5f, 0.8f, d) * (1f - Smooth(2.6f, 4.2f, d)));
+            }
+            return best;
         }
 
         static float Dist(float x, float z, Vector3 p) => Vector2.Distance(new Vector2(x, z), new Vector2(p.x, p.z));
@@ -121,6 +145,14 @@ namespace YellowFront.EditorTools
             float rolling = Mathf.Max(0f, n - 0.35f) * (Def.amplitude / 0.65f) * flat;
             float edge = Smooth(150f, 200f, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z))) * 8.5f * (0.75f + 0.5f * Mathf.PerlinNoise(x * 0.03f, z * 0.03f));
             float hgt = Mathf.Min(rolling, Def.amplitude) + edge;
+            if (Def.fieldRoll > 0f && Def.fields != null)
+            {
+                float cover = 0f;
+                foreach (var f in Def.fields)
+                    cover = Mathf.Max(cover, 1f - Smooth(0f, 10f, Mathf.Max(Mathf.Abs(x - f.x) - f.z / 2f, Mathf.Abs(z - f.y) - f.w / 2f)));
+                float swell = (Mathf.PerlinNoise(x * 0.024f + 5f, z * 0.024f + 77f) - 0.5f) * 2f + (Mathf.PerlinNoise(x * 0.07f, z * 0.07f + 12f) - 0.5f) * 0.7f;
+                hgt += swell * Def.fieldRoll * cover * Smooth(6f, 14f, DistToRoad(x, z));
+            }
 
             float road = DistToRoad(x, z);
             if (!Def.urban)
@@ -179,12 +211,14 @@ namespace YellowFront.EditorTools
             string path = $"{TerrainDir}/{name}.terrainlayer";
             var layer = AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
             if (layer == null) { layer = new TerrainLayer(); AssetDatabase.CreateAsset(layer, path); }
-            var n = (TextureImporter)AssetImporter.GetAtPath($"{TexDir}/{name}_n.png");
+            var n = (TextureImporter)AssetImporter.GetAtPath($"{TexDir}/{(name is "Rye" or "WheatLight" or "Sunflower" ? "Wheat" : name)}_n.png");
             if (n != null && n.textureType != TextureImporterType.NormalMap) { n.textureType = TextureImporterType.NormalMap; n.SaveAndReimport(); }
-            layer.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{name}.png");
-            layer.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{name}_n.png");
+            // Rye, WheatLight and Sunflower reuse the wheat texture with their own colour
+            string src = name is "Rye" or "WheatLight" or "Sunflower" ? "Wheat" : name;
+            layer.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{src}.png");
+            layer.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/{src}_n.png");
             if (layer.diffuseTexture == null) Debug.LogWarning($"Terrain texture '{name}' missing: run Tools/Terrain/gen_textures.py");
-            string maskPath = $"{TexDir}/{name}_m.png";
+            string maskPath = $"{TexDir}/{src}_m.png";
             var mi = (TextureImporter)AssetImporter.GetAtPath(maskPath);
             if (mi != null && mi.sRGBTexture) { mi.sRGBTexture = false; mi.SaveAndReimport(); }
             layer.maskMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath);
@@ -195,7 +229,16 @@ namespace YellowFront.EditorTools
             layer.maskMapRemapMin = Vector4.zero;
             layer.maskMapRemapMax = new Vector4(1f, 1f, 1f, name == "LPPuddle" ? 0.7f : name == "RoadGravel" ? 0.14f : name == "LPMud" ? 0.3f : 0.2f);
             layer.diffuseRemapMin = Vector4.zero;
-            layer.diffuseRemapMax = name == "RoadGravel" ? new Vector4(0.44f, 0.37f, 0.29f, 1f) : name == "Wheat" ? new Vector4(0.95f, 0.78f, 0.45f, 1f) : Vector4.one;
+            layer.diffuseRemapMax = name switch
+            {
+                "RoadGravel" => new Vector4(0.44f, 0.37f, 0.29f, 1f),
+                // remaps act on linear colour; the wheat texture averages #CCBE90, so these land on pale straw gold ~#C9B27C, a greener gold, a greyer rye and a yellow-green sunflower crop
+                "Wheat" => new Vector4(0.74f, 0.68f, 0.60f, 1f),
+                "WheatLight" => new Vector4(0.84f, 0.78f, 0.64f, 1f),
+                "Rye" => new Vector4(0.72f, 0.72f, 0.64f, 1f),
+                "Sunflower" => new Vector4(0.80f, 0.86f, 0.34f, 1f),
+                _ => Vector4.one,
+            };
             layer.smoothness = name == "LPPuddle" ? 0.82f : name == "LPMud" ? 0.22f : 0.03f; layer.metallic = 0f; layer.normalScale = Def.urban ? 0.9f : 0.6f;
             EditorUtility.SetDirty(layer);
             return layer;
@@ -367,11 +410,56 @@ namespace YellowFront.EditorTools
             // two octaves: a slow wander for organic edges plus a little fine grain (a single 0.42 octave gave a zigzag fringe along the road)
             float ragged = (Mathf.PerlinNoise(x * 0.11f + 2f, z * 0.11f + 8f) - 0.5f) * 0.8f + (Mathf.PerlinNoise(x * 0.31f, z * 0.31f) - 0.5f) * 0.2f;
             bool rich = w.Length > 8;   // 9-layer palette: gravel road, ploughed, stubble
+            float cropCover = 0f;
             for (int fi = 0; fi < Def.fields.Length; fi++)
             {
                 var f = Def.fields[fi];
                 int kind = rich && Def.fieldKinds != null && fi < Def.fieldKinds.Length ? Def.fieldKinds[fi] : 0;
-                Blend(w, kind == 1 || kind == 3 ? 7 : kind == 2 ? 8 : 3, 1f - Smooth(-1.2f, 1.6f, Mathf.Max(Mathf.Abs(x - f.x) - f.z / 2f, Mathf.Abs(z - f.y) - f.w / 2f) + ragged * 1.4f));
+                float d = FieldDist(fi, x, z, out float lx, out float lz);
+                float inside = 1f - Smooth(-1.4f, 1.4f, d);   // soft edge, no hard rectangle
+                if (inside > 0.001f)
+                {
+                    cropCover = Mathf.Max(cropCover, inside);
+                    float slow = Mathf.PerlinNoise(x * 0.03f + fi * 9f, z * 0.03f + 41f);
+                    if (kind == 2)          // fallow: dry stubble with steppe grass coming through
+                    {
+                        Blend(w, 8, inside);
+                        Blend(w, 1, inside * Smooth(0.45f, 0.7f, slow) * 0.55f);
+                    }
+                    else if (kind == 3)     // sunflowers: yellow-green crop in rows with dark soil showing between
+                    {
+                        Blend(w, 11, inside);
+                        float row = 0.5f + 0.5f * Mathf.Sin(lz * 6.2832f / 1.5f + slow * 2f);
+                        Blend(w, 7, inside * Smooth(0.55f, 0.95f, row) * 0.5f);
+                    }
+                    else                    // wheat (layer 3) and rye (layer 9): drill rows along the field's own x axis, slow patches of greener gold
+                    {
+                        Blend(w, kind == 4 ? 9 : 3, inside);
+                        float row = 0.5f + 0.5f * Mathf.Sin(lz * 6.2832f / 1.4f + slow * 2.5f);
+                        Blend(w, 10, inside * (0.10f * Smooth(0.35f, 0.75f, row) + 0.55f * Smooth(0.5f, 0.72f, Mathf.PerlinNoise(x * 0.045f + 3f, z * 0.045f + fi * 5f))));
+                        if (kind == 4) Blend(w, 3, inside * Smooth(0.45f, 0.7f, Mathf.PerlinNoise(x * 0.05f + 70f, z * 0.05f)) * 0.35f);
+                    }
+                    // trampled patches: flattened straw, paler and greyer
+                    Blend(w, 8, inside * Smooth(0.66f, 0.76f, Mathf.PerlinNoise(x * 0.085f + fi * 31f, z * 0.085f + 8f)) * 0.6f);
+                    // burnt patches: black core, ash-pale edge (Kursk's fields burned); two to three per field at fixed spots
+                    var hr = new System.Random(1000 + fi);
+                    for (int bp = 0; bp < 3; bp++)
+                    {
+                        if (bp > (kind == 3 ? 0 : 1)) break;
+                        float bx = f.x + ((float)hr.NextDouble() - 0.5f) * f.z * 0.6f, bz = f.y + ((float)hr.NextDouble() - 0.5f) * f.w * 0.6f, br = 2.2f + (float)hr.NextDouble() * 2.4f;
+                        float bd = Vector2.Distance(new Vector2(x, z), new Vector2(bx, bz)) + (Mathf.PerlinNoise(x * 0.35f + bp, z * 0.35f) - 0.5f) * br * 0.9f;
+                        Blend(w, 8, inside * 0.7f * (1f - Smooth(br * 0.7f, br * 1.35f, bd)) * Smooth(br * 0.35f, br * 0.8f, bd));   // ash ring
+                        Blend(w, 4, inside * 0.95f * (1f - Smooth(br * 0.35f, br * 0.8f, bd)));
+                    }
+                }
+            }
+            // the strip of rank weeds and tall grass between fields
+            Blend(w, 1, WeedStrip(x, z) * 0.85f);
+            // trampled stubble flanking each tank trail, so the track blends into the crop instead of cutting a fringe
+            if (Def.trails.Length > 0 && cropCover > 0.05f)
+            {
+                float dT = DistToTrails(x, z) + ragged * 1.2f;
+                Blend(w, 8, 0.8f * (1f - Smooth(1.3f, 3.4f, dT)) * Smooth(0.05f, 0.5f, cropCover));
             }
 
             float road = DistToRoad(x, z);
@@ -423,8 +511,8 @@ namespace YellowFront.EditorTools
             td.SetDetailResolution(res, 32);
             td.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
             bool rich = a.GetLength(2) > 8;
-            var prefabs = new List<GameObject> { Tuft("TuftOlive", new Color32(0x6f, 0x6a, 0x3a, 255), 3), Tuft("TuftStraw", new Color32(0x97, 0x83, 0x4a, 255), 8) };
-            if (rich) { prefabs.Add(Tuft("TuftWheat", new Color32(0xc4, 0x9a, 0x3c, 255), 14, 2.4f, 30, 0.05f)); prefabs.Add(Tuft("TuftStubble", new Color32(0x8d, 0x7a, 0x48, 255), 21, 0.45f)); prefabs.Add(Tuft("TuftSunStalk", new Color32(0x4a, 0x5e, 0x26, 255), 33, 2.6f, 22, 0.06f)); prefabs.Add(Tuft("TuftSunBloom", new Color32(0xd6, 0xa6, 0x1c, 255), 34, 2.8f, 10, 0.12f)); }
+            var prefabs = new List<GameObject> { Tuft("TuftOlive", new Color32(0x6f, 0x6a, 0x3a, 255), 3), Tuft("TuftStraw", new Color32(0x86, 0x70, 0x34, 255), 8) };
+            if (rich) { prefabs.Add(Tuft("TuftWheat", new Color32(0xb8, 0x9a, 0x58, 255), 14, 1.7f, 22, 0.03f)); prefabs.Add(Tuft("TuftStubble", new Color32(0x8d, 0x7a, 0x48, 255), 21, 0.45f)); prefabs.Add(Tuft("TuftSunStalk", new Color32(0x4a, 0x5e, 0x26, 255), 33, 2.6f, 22, 0.06f)); prefabs.Add(Tuft("TuftSunBloom", new Color32(0xd6, 0xa6, 0x1c, 255), 34, 2.8f, 10, 0.12f)); }
             var protos = new DetailPrototype[prefabs.Count];
             for (int k = 0; k < protos.Length; k++)
                 protos[k] = new DetailPrototype
@@ -447,10 +535,25 @@ namespace YellowFront.EditorTools
                     if (grassy > 0.7f && R() < 0.05f + 0.34f * clump) maps[R() < 0.6f ? 0 : 1][j, i] = 1;
                     if (rich)
                     {
-                        if (a[v, u, 3] > 0.6f && R() < 0.85f) maps[2][j, i] = 1;
-                        if (a[v, u, 8] > 0.6f && R() < 0.4f) maps[3][j, i] = 1;
-                        if (a[v, u, 7] > 0.5f && InSunflowers(x, z)) { if (R() < 0.45f) maps[4][j, i] = 1; if (R() < 0.06f) maps[5][j, i] = 1; }
-                        if (a[v, u, 8] > 0.6f && R() < 0.12f) maps[1][j, i] = 1;   // tall steppe grass seeding the fallow
+                        // the ground carries the crop; 3D plants only where the eye is drawn: field edges, beside tracks, the weed strip between fields
+                        float crop = a[v, u, 3] + a[v, u, 9] + a[v, u, 10], sun = a[v, u, 11], stub = a[v, u, 8];
+                        float ws = WeedStrip(x, z);
+                        if (ws > 0.05f) { if (R() < 0.7f * ws) maps[1][j, i] = 1; else if (R() < 0.22f * ws) maps[0][j, i] = 1; }
+                        if (crop + sun + stub > 0.4f)
+                        {
+                            float depth = -1e9f;
+                            for (int fi = 0; fi < Def.fields.Length; fi++) depth = Mathf.Max(depth, -FieldDist(fi, x, z));
+                            float edge = 1f - Smooth(1.2f, 7f, depth), dT = Def.trails.Length > 0 ? DistToTrails(x, z) : 99f;
+                            float nearTrack = Smooth(2.5f, 3.3f, dT) * (1f - Smooth(3.3f, 7f, dT));   // none right at the track edge: that made a hairy fringe
+                            if (crop > 0.55f && R() < 0.004f + 0.3f * edge * edge + 0.12f * nearTrack) maps[2][j, i] = 1;
+                            if (stub > 0.6f && R() < 0.22f) maps[3][j, i] = 1;
+                            if (stub > 0.6f && R() < 0.1f) maps[1][j, i] = 1;   // tall steppe grass seeding the fallow
+                            if (sun > 0.4f && dT > 2.4f)
+                            {
+                                if (R() < 0.1f + 0.7f * edge) maps[4][j, i] = 1;
+                                if (R() < 0.03f + 0.22f * edge) maps[5][j, i] = 1;
+                            }
+                        }
                         if (a[v, u, 1] > 0.55f && R() < 0.18f * Smooth(0.4f, 0.7f, Mathf.PerlinNoise(x * 0.07f, z * 0.07f))) maps[1][j, i] = 1;   // rank weeds on dark grass
                     }
                 }
@@ -920,12 +1023,13 @@ namespace YellowFront.EditorTools
             foreach (var sx in new[] { -1f, 1f })
             {
                 Solid("Sandbags", hq.x + sx * 17f, hq.z + forward * 27f, face - sx * forward * -14f, new Vector3(5.6f, 1f, 1.4f), 0f, false);
-                Solid("Sandbags", hq.x + sx * 28f, hq.z + forward * 13f, face + sx * forward * 55f, new Vector3(5.6f, 1f, 1.4f), 0f, false);
-                Put("Crates", hq.x + sx * 15.5f, hq.z + forward * 6f, R(0f, 360f));
-                Put("Barrels", hq.x + sx * 16.5f, hq.z - forward * 2f, R(0f, 360f));
-                Put("LogPile", hq.x + sx * 17f, hq.z - forward * 11f, 90f + R(-15f, 15f));
-                Put("Crates", hq.x + sx * 19f, hq.z + forward * 27f - forward * 3f, R(0f, 360f), 0.8f);
-                for (int i = 0; i < 5; i++)
+                if (sx > 0f)   // one supply dump per headquarters, on the rear flank
+                {
+                    Put("Crates", hq.x + sx * 17f, hq.z - forward * 6f, R(0f, 360f));
+                    Put("Barrels", hq.x + sx * 19.5f, hq.z - forward * 4f, R(0f, 360f));
+                    Put("Barrels", hq.x + sx * 19f, hq.z - forward * 8f, R(0f, 360f), 0.9f);
+                }
+                for (int i = 0; i < 3; i++)
                     Put("PlankFence", hq.x + sx * (14f + i * 6f), hq.z - forward * 20f, R(-3f, 3f));
             }
         }

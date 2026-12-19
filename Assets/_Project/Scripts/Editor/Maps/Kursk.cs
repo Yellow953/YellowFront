@@ -53,11 +53,14 @@ namespace YellowFront.EditorTools
                 new(-18, -20), new(-9, -26), new(14, -18), new(22, -28), new(-30, -8), new(31, -12), new(-5, -6), new(9, 3), new(-14, 14),
                 new(18, 18), new(-26, 28), new(8, 30), new(26, 38), new(-12, 44), new(-22, -36), new(36, -42), new(-40, 18), new(42, 12),
                 new(0, -12), new(-3, 22), new(12, -48), new(-16, -56), new(6, 56), new(-32, 52),
+                new(-93, -58), new(-118, -72), new(96, 66), new(122, 50), new(-122, 72), new(116, -64),
             },
             lowPoly = true,
-            layers = new[] { "LPGrass", "LPGrassDark", "LPMud", "Wheat", "Scorched", "LPPuddle", "RoadGravel", "Ploughed", "Stubble" },
-            tiles = new[] { 7f, 9f, 6f, 7f, 6f, 6f, 4f, 5f, 4f },
-            fieldKinds = new[] { 0, 0, 2, 3, 2, 0 },      // ripe wheat / fallow with steppe grass / sunflowers
+            layers = new[] { "LPGrass", "LPGrassDark", "LPMud", "Wheat", "Scorched", "LPPuddle", "RoadGravel", "Ploughed", "Stubble", "Rye", "WheatLight", "Sunflower" },
+            tiles = new[] { 7f, 9f, 6f, 7f, 6f, 6f, 4f, 5f, 4f, 7f, 7f, 6f },
+            fieldKinds = new[] { 0, 0, 4, 3, 2, 0 },      // wheat (most) / rye / sunflowers / fallow with steppe grass
+            fieldYaw = new[] { 7f, -9f, 13f, -6f, 22f, -15f },
+            fieldRoll = 0.7f,
             berms = new[] { new Vector4(-40f, -35f, 14f, 7f), new Vector4(40f, -35f, 14f, 7f), new Vector4(-40f, 45f, 14f, 7f), new Vector4(40f, 45f, 14f, 7f) },
             ravines = new[]
             {
@@ -82,9 +85,9 @@ namespace YellowFront.EditorTools
             foreach (var bm in m.Def.berms)
             {
                 m.BermBlocker(bm.x, bm.y, new Vector3(5f, 2.4f, bm.z * 2f));
-                for (int i = 0; i < 16; i++)
+                for (int i = 0; i < 8; i++)
                     m.Put(Shrubs[m.Rng.Next(3)], bm.x + m.R(-bm.w * 0.6f, bm.w * 0.6f), bm.y + m.R(-bm.z * 0.9f, bm.z * 0.9f), m.R(0f, 360f), m.R(0.5f, 1f));
-                for (int i = 0; i < 9; i++)
+                for (int i = 0; i < 3; i++)
                     m.Put("Boulder", bm.x + m.R(-bm.w * 0.5f, bm.w * 0.5f), bm.y + m.R(-bm.z * 0.8f, bm.z * 0.8f), m.R(0f, 360f), m.R(0.12f, 0.35f));
             }
 
@@ -135,17 +138,15 @@ namespace YellowFront.EditorTools
                     if (m.R() < 0.3f) m.Put(m.R() < 0.6f ? "Poplar" : "Willow", x + m.R(6f, 9f) * (m.R() < 0.5f ? 1f : -1f), zz + side * m.R(2f, 7f), m.R(0f, 360f), m.R(0.85f, 1.15f));
                     // kitchen garden: fence stretch, woodpile or cart by the gate
                     if (m.R() < 0.7f) m.Put("PlankFence", x + m.R(-3f, 3f), zz + side * m.R(4.5f, 6f), m.R(-8f, 8f));
-                    if (m.R() < 0.35f) m.Put("LogPile", x + m.R(4f, 6f), zz + m.R(-2f, 2f), m.R(0f, 360f));
+                    if (m.R() < 0.3f) m.Put("LogPile", x + m.R(4f, 6f), zz + m.R(-2f, 2f), m.R(0f, 360f));   // woodpile by the house
                     if (m.R() < 0.2f) m.Put("Cart", x + m.R(-6f, 6f), zz - side * m.R(4f, 6f), m.R(0f, 360f));
+                    if (m.R() < 0.3f) m.Put("Haystack", x + m.R(-7f, 7f), zz + side * m.R(7f, 10f), m.R(0f, 360f), m.R(0.9f, 1.2f));
                     home++;
                     break;
                 }
             }
             m.Solid("Church", 88f, -36f, 0f, new Vector3(8f, 6f, 16f), 0.8f);
             m.Solid("Windmill", -48f, 44f, 0f, new Vector3(4f, 6f, 4f));
-            m.Put("Crates", 66f, 6f, 20f);
-            m.Put("Barrels", 74f, -10f, 0f);
-            m.Put("Barrels", 70f, 11f, 80f);
 
             // the blockers stay (they shape the lanes); what grows on them is a small grove, not a wood
             m.Forest(-100f, -30f, 20f, 20f, Wood, "BushA", 0.3f);
@@ -173,20 +174,17 @@ namespace YellowFront.EditorTools
                 for (int i = 0; i + 1 < road.Length; i++)
                 {
                     Vector2 a = road[i], b = road[i + 1], side = new Vector2((b - a).y, -(b - a).x).normalized;
-                    for (float t = m.R(5f, 14f); t < (b - a).magnitude; t += m.R(11f, 24f))
+                    for (float t = m.R(8f, 20f); t < (b - a).magnitude; t += m.R(18f, 36f))
                     {
                         var p = a + (b - a).normalized * t + side * ((m.R() < 0.5f ? -1f : 1f) * m.R(7f, 13f));
                         if (!m.Open(p.x, p.y, 6f) || Mathf.Abs(p.x) < 6f) continue;
                         float roll = m.R();
-                        if (roll < 0.1f) m.Put(RoadTrees[m.Rng.Next(RoadTrees.Length)], p.x, p.y, m.R(0f, 360f), m.R(0.85f, 1.15f));
-                        else if (roll < 0.55f) m.Put("PlankFence", p.x, p.y, Mathf.Atan2((b - a).x, (b - a).y) * Mathf.Rad2Deg + 90f + m.R(-9f, 9f));
-                        else m.Put("LogPile", p.x, p.y, m.R(0f, 360f), m.R(0.6f, 0.9f));
+                        if (roll < 0.14f) m.Put(RoadTrees[m.Rng.Next(RoadTrees.Length)], p.x, p.y, m.R(0f, 360f), m.R(0.85f, 1.15f));
+                        else if (roll < 0.3f) m.Put("PlankFence", p.x, p.y, Mathf.Atan2((b - a).x, (b - a).y) * Mathf.Rad2Deg + 90f + m.R(-9f, 9f));   // a broken stretch, nothing else
                     }
                 }
 
-            foreach (var p in new[] { new Vector2(-65f, -6f), new Vector2(-82f, 6f), new Vector2(-18f, 10f), new Vector2(17f, -10f), new Vector2(66f, -5f), new Vector2(-58f, 6f) })
-                m.Put("Cart", p.x, p.y, m.R(0f, 360f));
-            m.Decals("Scorch", 30, 3f, 6f);
+            m.Decals("Scorch", 14, 3f, 6f);
 
             // knocked-out armour from the first days of the offensive
             m.Wreck("SovietT34", -15f, -29f, 150f, true);
@@ -203,10 +201,6 @@ namespace YellowFront.EditorTools
             for (int fi = 0; fi < m.Def.fields.Length; fi++)
             {
                 var f = m.Def.fields[fi];
-                float x0 = f.x - f.z / 2f - 1.6f, x1 = f.x + f.z / 2f + 1.6f, z0 = f.y - f.w / 2f - 1.6f, z1 = f.y + f.w / 2f + 1.6f;
-                // the near side is a plank fence with gaps, not a hedge
-                for (float x = x0 + 3f; x < x1 - 3f; x += 5.8f)
-                    if (m.R() < 0.85f && m.Open(x, z0, 3.5f)) m.Put("PlankFence", x, z0, m.R(-2f, 2f));
             }
             m.TreeLine(new Vector2(-6f, 108f), new Vector2(-70f, 100f), RoadTrees, 11f, 1.5f, 0.9f, 1.15f);
             foreach (var orchard in new[] { new Vector2(62f, -62f), new Vector2(-72f, 78f), new Vector2(-80f, -26f), new Vector2(80f, 26f) })
@@ -241,10 +235,10 @@ namespace YellowFront.EditorTools
                 var c = m.Def.craters[ci];
                 m.Decal("Crater", c.x, c.y, m.R(3.4f, 5f), m.R(0f, 360f), m.R(0.8f, 1.3f));
                 m.Decal("Blast", c.x, c.y, m.R(4.2f, 6.2f), m.R(0f, 360f), m.R(0.7f, 1.4f));
-                for (int k = 0; k < 7; k++)   // flung clods on the rim
+                for (int k = 0; k < 3; k++)   // flung clods on the rim
                 {
                     float a = m.R(0f, 6.28f), rr = m.R(3.2f, 6f);
-                    m.Put("Boulder", c.x + Mathf.Cos(a) * rr, c.y + Mathf.Sin(a) * rr, m.R(0f, 360f), m.R(0.05f, 0.14f));
+                    m.Put("Boulder", c.x + Mathf.Cos(a) * rr, c.y + Mathf.Sin(a) * rr, m.R(0f, 360f), m.R(0.05f, 0.11f));
                 }
                 if (ci % 3 == 0) m.Decal("MudSplash", c.x + m.R(-1f, 1f), c.y + m.R(-1f, 1f), m.R(6f, 9f), m.R(0f, 360f));
                 if (ci % 3 == 1 && m.Open(c.x + 5f, c.y + 3f, 6f)) m.Put("BurntTreeA", c.x + m.R(3.5f, 6f), c.y + m.R(-4f, 4f), m.R(0f, 360f), m.R(0.8f, 1.1f));
@@ -260,16 +254,29 @@ namespace YellowFront.EditorTools
                 m.Put("Crates", sx * 15f, -37f, m.R(0f, 360f), 0.85f);
                 m.Solid("Sandbags", sx * 13f, 41f, 180f, new Vector3(5.6f, 1f, 1.4f), 0f, false);
                 m.Solid("Sandbags", sx * 18.5f, 39.5f, 180f + sx * 38f, new Vector3(5.6f, 1f, 1.4f), 0f, false);
-                m.Put("Barrels", sx * 15f, 45f, m.R(0f, 360f), 0.9f);
             }
-            // stores round every supply point
+            // each rail yard keeps one tight stores cluster on its quiet side; the other points are villages and the works, which dress themselves
             foreach (var sup in m.Def.supplies)
-                for (int i = 0; i < 5; i++)
+                if (sup.home)
                 {
-                    float ang = m.R(0f, 6.28f), r = sup.radius * m.R(0.75f, 1.05f);
-                    var prop = new[] { "Crates", "Barrels", "LogPile", "Crates", "Cart" }[i];
-                    float px = sup.pos.x + Mathf.Cos(ang) * r, pz = sup.pos.z + Mathf.Sin(ang) * r;
-                    if (m.DistToRoad(px, pz) > m.Def.roadWidth + 1.5f) m.Put(prop, px, pz, m.R(0f, 360f), m.R(0.85f, 1.05f));
+                    float sgn = sup.pos.x < 0f ? 1f : -1f;
+                    float px = sup.pos.x + sgn * (sup.radius + 1f), pz = sup.pos.z;
+                    if (m.DistToRoad(px, pz) > m.Def.roadWidth + 2f)
+                    {
+                        m.Put("Crates", px, pz, m.R(0f, 360f), 0.95f);
+                        m.Put("Barrels", px + 2.6f, pz + 1.4f, m.R(0f, 360f), 0.9f);
+                        m.Put("Cart", px - 0.5f, pz - 3.8f, m.R(0f, 360f));
+                    }
+                }
+
+            // village-edge positions facing the approach from the centre: sandbag arcs, set off the road, with one stores crate
+            foreach (var sx in new[] { -1f, 1f })
+                foreach (var dz in new[] { -9f, 10f })
+                {
+                    float px = sx * 47f, pz = dz;
+                    if (m.DistToRoad(px, pz) < m.Def.roadWidth + 3f) continue;
+                    m.Solid("Sandbags", px, pz, sx * -90f + m.R(-8f, 8f), new Vector3(5.6f, 1f, 1.4f), 0f, false);
+                    if (dz < 0f) m.Put("Crates", px + sx * 3f, pz - 1.5f, m.R(0f, 360f), 0.8f);
                 }
 
             m.BaseCamp(MapBuilder.PlayerHq, 1f);
@@ -286,17 +293,13 @@ namespace YellowFront.EditorTools
             for (float z = -66f; z <= 80f; z += 22f) m.Put("Pole", 7.5f - Mathf.Sin(z * 0.05f) * 3f, z, 0f);
             for (float x = -150f; x <= 150f; x += 32f) m.Put("Pole", x, RoadZ(x) + 6.5f, 90f);
 
-            foreach (var f in m.Def.fields)
-                for (int i = 0; i < 3; i++)
-                    m.Put("Haystack", f.x + m.R(-0.5f, 0.5f) * (f.z + 6f), f.y + (m.R() > 0.5f ? 1f : -1f) * (f.w / 2f + 4f), m.R(0f, 360f), m.R(0.9f, 1.3f));
-
             // rubble where the fighting has been, then bushes and stones everywhere
             foreach (var c in m.Def.craters)
-                if (m.R() < 0.6f && m.DistToRoad(c.x, c.y) > 3f)
+                if (m.R() < 0.25f && m.DistToRoad(c.x, c.y) > 3f)
                     m.Put("Debris", c.x + m.R(-2f, 2f), c.y + m.R(-2f, 2f), m.R(0f, 360f), m.R(0.4f, 0.8f));
-            m.Scatter(Shrubs, 22, 3, 2.2f, 0.4f, 0.8f);
-            m.Scatter(new[] { "Boulder" }, 30, 3, 2.5f, 0.1f, 0.25f);
-            m.Scatter(new[] { "Boulder" }, 10, 2, 3f, 0.6f, 1f);
+            m.Scatter(Shrubs, 10, 3, 2.2f, 0.4f, 0.8f);
+            m.Scatter(new[] { "Boulder" }, 8, 2, 2.5f, 0.1f, 0.25f);
+            m.Scatter(new[] { "Boulder" }, 4, 2, 3f, 0.6f, 1f);
             m.Scatter(Leafy, 6, 3, 5f, 0.9f, 1.15f);   // a few small groves out in the fields
 
             m.Border(Wood, 200);
@@ -314,10 +317,10 @@ namespace YellowFront.EditorTools
             // (positive scale only: negative scale breaks BoxColliders and NavMesh carving; variety comes from yaw + footprint)
             float sc = m.R(0.94f, 1.1f);
             root.transform.localScale = new Vector3(sc * m.R(0.92f, 1.08f), sc, sc * m.R(0.92f, 1.08f));
-            for (int i = 0; i < 5; i++)    // rubble spilt inside and outside the walls
+            for (int i = 0; i < 3; i++)    // rubble spilt inside and outside the walls
                 m.Put("Debris", x + m.R(-size.x * 0.6f, size.x * 0.6f), z + m.R(-size.z * 0.6f, size.z * 0.6f), m.R(0f, 360f), m.R(0.4f, 0.95f));
-            if (m.R() < 0.6f) m.Put("LogPile", x + m.R(-3f, 3f), z + m.R(-2f, 2f), m.R(0f, 360f), 0.35f);    // fallen, charred beams
-            for (int i = 0; i < 3; i++)
+            if (m.R() < 0.25f) m.Put("LogPile", x + m.R(-3f, 3f), z + m.R(-2f, 2f), m.R(0f, 360f), 0.35f);    // fallen, charred beams
+            for (int i = 0; i < 1; i++)
                 m.Put("BushB", x + m.R(-6.5f, 6.5f), z + (m.R() > 0.5f ? 1f : -1f) * (size.z * 0.5f + m.R(0.5f, 2f)), m.R(0f, 360f), m.R(0.6f, 1f));
         }
     }

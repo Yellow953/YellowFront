@@ -209,7 +209,7 @@ def supply_pile():
     for ix in range(4):
         for iz in range(4):
             x, z = -2.1 + ix * 1.4, -2.1 + iz * 1.4
-            rows = 3 - max(abs(ix - 1.5), abs(iz - 1.5)) + r.choice((0, 0, 1))
+            rows = 2 - max(abs(ix - 1.5), abs(iz - 1.5)) * 0.7 + r.choice((0, 0, 1))
             y = 0.08
             for k in range(max(1, int(rows))):
                 s = r.uniform(1.0, 1.2)

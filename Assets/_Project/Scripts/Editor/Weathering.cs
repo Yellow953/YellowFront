@@ -89,7 +89,7 @@ namespace YellowFront.EditorTools
                     m.SetFloat("_GrimeStrength", 0f); m.SetFloat("_DetailStrength", 0.1f); m.SetFloat("_Desaturate", 0.04f);
                     m.SetFloat("_WindStrength", 0.14f); m.SetFloat("_WindHeight", 0.5f); m.SetFloat("_WindSpeed", 2.2f);
                     m.SetFloat("_VarHue", 0.008f); m.SetFloat("_VarValue", 0.2f); m.SetFloat("_Cull", 0f); m.SetFloat("_UpNormals", 1f);
-                    { var c = m.GetColor("_BaseColor"); m.SetColor("_BaseColor", new Color(Mathf.Min(c.r * 1.7f, 1f), Mathf.Min(c.g * 1.7f, 1f), Mathf.Min(c.b * 1.5f, 1f), 1f)); }
+                    { var c = m.GetColor("_BaseColor"); m.SetColor("_BaseColor", new Color(Mathf.Min(c.r * 1.2f, 1f), Mathf.Min(c.g * 1.15f, 1f), Mathf.Min(c.b * 1.0f, 1f), 1f)); }
                     break;
             }
             // grass: no shadow or depth-normal writes (thin blades produce speckle in SSAO and self-shadow acne, and cost a lot)

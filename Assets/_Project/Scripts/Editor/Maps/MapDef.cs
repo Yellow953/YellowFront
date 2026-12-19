@@ -49,7 +49,9 @@ namespace YellowFront.EditorTools
         public float bermHeight = 2.2f;
         public Vector2[][] ravines = Array.Empty<Vector2[]>();
         public float ravineWidth = 9f, ravineDepth = 2.3f;
-        public int[] fieldKinds;            // per field: 0 ripe wheat, 1 ploughed, 2 stubble/fallow, 3 sunflowers (needs the 9-layer palette)
+        public float[] fieldYaw;            // per field: rotation in degrees (drill rows and edges follow it)
+        public float fieldRoll;             // metres of gentle undulation inside and around the fields
+        public int[] fieldKinds;            // per field: 0 ripe wheat, 1 ploughed, 2 stubble/fallow, 3 sunflowers, 4 rye (needs the 9-layer palette)
 
         public string weather;              // particle prefab drifting round the camera (Resources/Fx), or null
         public Action<MapBuilder> populate;

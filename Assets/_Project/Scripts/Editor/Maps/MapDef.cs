@@ -46,6 +46,9 @@ namespace YellowFront.EditorTools
 
         // terrain shaping (Kursk): earth berms (x, z, half length along z, half width), balka ravines, field crops
         public Vector4[] berms = Array.Empty<Vector4>();
+        public struct Fold { public Vector2[] pts; public float halfWidth, height; public Fold(float halfWidth, float height, params Vector2[] pts) { this.pts = pts; this.halfWidth = halfWidth; this.height = height; } }
+        public Fold[] folds = Array.Empty<Fold>();         // curved earth folds: a polyline, half width, and a height factor on bermHeight
+        public float[][] burns = Array.Empty<float[]>();   // wind-driven burnt streaks: x, z, half length, half width, yaw (the way the wind blew the fire)
         public float bermHeight = 2.2f;
         public Vector2[][] ravines = Array.Empty<Vector2[]>();
         public float ravineWidth = 9f, ravineDepth = 2.3f;

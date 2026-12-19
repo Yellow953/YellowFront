@@ -115,7 +115,7 @@ namespace YellowFront.EditorTools
 
         // ---------------------------------------------------------------------------------- crop plan
 
-        public struct CropSample { public float cover, strip, lx, lz; public int kind, region; }
+        public struct CropSample { public float cover, strip, lx, lz, edgeDist; public int kind, region; }
 
         /// <summary>
         /// What the ground is at (x, z) under the crop plan: one big field per seed (nearest seed, borders wandering), a narrow weed strip on every border,
@@ -137,7 +137,8 @@ namespace YellowFront.EditorTools
             c.region = i1; c.kind = Mathf.RoundToInt(seeds[i1].z);
             float yaw = seeds[i1].w * Mathf.Deg2Rad, cs = Mathf.Cos(yaw), sn = Mathf.Sin(yaw), dx = x - seeds[i1].x, dz = z - seeds[i1].y;
             c.lx = dx * cs + dz * sn; c.lz = -dx * sn + dz * cs;
-            c.strip = 1f - Smooth(0.6f, 1.5f, (d2 - d1) * 0.5f);   // ~2.5 m wide
+            c.edgeDist = (d2 - d1) * 0.5f;
+            c.strip = 1f - Smooth(0.6f, 1.5f, c.edgeDist);   // ~2.5 m wide
 
             float e = Smooth(Def.roadWidth + 0.2f, Def.roadWidth + 1.8f, DistToRoad(x, z));
             if (Def.noCrop != null) foreach (var v in Def.noCrop) e *= Smooth(v.z, v.z + 3f, Mathf.Sqrt((x - v.x) * (x - v.x) + (z - v.y) * (z - v.y)));
@@ -149,6 +150,8 @@ namespace YellowFront.EditorTools
             c.strip *= Smooth(0.15f, 0.7f, e);   // a weed strip only where there is crop to border
             return c;
         }
+
+        public float Weed(float x, float z) => Def.cropSeeds != null ? Crop(x, z).strip : WeedStrip(x, z);
 
         public bool InSunflowers(float x, float z)
         {
@@ -188,10 +191,10 @@ namespace YellowFront.EditorTools
             float edge = Smooth(150f, 200f, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z))) * 8.5f * (0.75f + 0.5f * Mathf.PerlinNoise(x * 0.03f, z * 0.03f));
             float hgt = Mathf.Min(rolling, Def.amplitude) + edge;
             foreach (var hl in Def.hills) hgt += hl.w * (1f - Smooth(hl.z * 0.1f, hl.z, Mathf.Sqrt((x - hl.x) * (x - hl.x) + (z - hl.y) * (z - hl.y))));
-            if (Def.fieldRoll > 0f && Def.fields != null)
+            if (Def.fieldRoll > 0f && (Def.fields != null || Def.cropSeeds != null))
             {
-                float cover = 0f;
-                foreach (var f in Def.fields)
+                float cover = Def.cropSeeds != null ? 1f : 0f;
+                if (Def.cropSeeds == null) foreach (var f in Def.fields)
                     cover = Mathf.Max(cover, 1f - Smooth(0f, 10f, Mathf.Max(Mathf.Abs(x - f.x) - f.z / 2f, Mathf.Abs(z - f.y) - f.w / 2f)));
                 float swell = (Mathf.PerlinNoise(x * 0.024f + 5f, z * 0.024f + 77f) - 0.5f) * 2f + (Mathf.PerlinNoise(x * 0.07f, z * 0.07f + 12f) - 0.5f) * 0.7f;
                 hgt += swell * Def.fieldRoll * cover * Smooth(6f, 14f, DistToRoad(x, z));
@@ -224,7 +227,8 @@ namespace YellowFront.EditorTools
         {
             if (Def.ravines.Length == 0) return 0f;
             float best = 1e9f;
-            var p = new Vector2(x, z);
+            // the banks meander: the query point is pushed about by slow noise so the bends are smooth, not the corners of a polyline
+            var p = new Vector2(x + (Mathf.PerlinNoise(x * 0.028f + 3f, z * 0.028f) - 0.5f) * 10f, z + (Mathf.PerlinNoise(x * 0.028f, z * 0.028f + 8f) - 0.5f) * 10f);
             foreach (var line in Def.ravines)
                 for (int i = 0; i + 1 < line.Length; i++)
                 {
@@ -246,7 +250,34 @@ namespace YellowFront.EditorTools
                 float across = 1f - Smooth(b.w * 0.3f, b.w, Mathf.Abs(x - b.x));
                 h = Mathf.Max(h, Def.bermHeight * along * across);
             }
+            foreach (var f in Def.folds)
+            {
+                float acc = 0f, bestD = 1e9f, bestAlong = 0f; var p = new Vector2(x, z);
+                for (int i = 0; i + 1 < f.pts.Length; i++)
+                {
+                    Vector2 a = f.pts[i], b = f.pts[i + 1], ab = b - a;
+                    float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude), d = (p - (a + ab * t)).magnitude;
+                    if (d < bestD) { bestD = d; bestAlong = acc + t * ab.magnitude; }
+                    acc += ab.magnitude;
+                }
+                if (bestD > f.halfWidth) continue;
+                float taper = 0.3f + 0.7f * Mathf.Sqrt(Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01(bestAlong / acc) * Mathf.PI)));
+                h = Mathf.Max(h, Def.bermHeight * f.height * taper * (1f - Smooth(f.halfWidth * 0.3f, f.halfWidth, bestD)));
+            }
             return h;
+        }
+
+        /// <summary>The collision and cover of a curved fold: one box per segment, sunk to follow the ridge.</summary>
+        public void FoldBlockers(MapDef.Fold f)
+        {
+            for (int i = 0; i + 1 < f.pts.Length; i++)
+            {
+                Vector2 a = f.pts[i], b = f.pts[i + 1], mid = (a + b) / 2f;
+                float yaw = Mathf.Atan2(b.x - a.x, b.y - a.y) * Mathf.Rad2Deg;
+                var root = Blocker("Embankment", mid.x, mid.y, yaw, new Vector3(5f, 2.4f, (b - a).magnitude + 1f), 0f, false);
+                root.transform.position -= Vector3.up * (Def.bermHeight * f.height - 0.15f);
+                root.AddComponent<Cover>();
+            }
         }
 
         TerrainLayer MakeLayer(string name, float tile)
@@ -269,20 +300,27 @@ namespace YellowFront.EditorTools
             // packed earth with gravel in it, not a white path: darker and warmer than the source photo
             // with a mask map the terrain shader takes smoothness from its alpha (layer.smoothness is ignored), so cap it here:
             // dry gravel must not mirror the low sun back into the lens
-            layer.maskMapRemapMin = Vector4.zero;
+            layer.maskMapRemapMin = name is "Wheat" or "WheatLight" or "Rye" or "Sunflower" ? new Vector4(0f, 0.7f, 0f, 0f) : Vector4.zero;   // crop layers: less baked ambient occlusion, so the drill rows stay faint
             layer.maskMapRemapMax = new Vector4(1f, 1f, 1f, name == "LPPuddle" ? 0.7f : name == "RoadGravel" ? 0.14f : name == "LPMud" ? 0.3f : 0.2f);
             layer.diffuseRemapMin = Vector4.zero;
             layer.diffuseRemapMax = name switch
             {
                 "RoadGravel" => new Vector4(0.44f, 0.37f, 0.29f, 1f),
                 // remaps act on linear colour; the wheat texture averages #CCBE90, so these land on pale straw gold ~#C9B27C, a greener gold, a greyer rye and a yellow-green sunflower crop
-                "Wheat" => new Vector4(0.74f, 0.68f, 0.60f, 1f),
-                "WheatLight" => new Vector4(0.84f, 0.78f, 0.64f, 1f),
-                "Rye" => new Vector4(0.72f, 0.72f, 0.64f, 1f),
+                "Wheat" => new Vector4(0.68f, 0.70f, 0.67f, 1f),
+                "WheatLight" => new Vector4(0.80f, 0.82f, 0.72f, 1f),
+                "Rye" => new Vector4(0.66f, 0.70f, 0.68f, 1f),
                 "Sunflower" => new Vector4(0.80f, 0.86f, 0.34f, 1f),
                 _ => Vector4.one,
             };
-            layer.smoothness = name == "LPPuddle" ? 0.82f : name == "LPMud" ? 0.22f : 0.03f; layer.metallic = 0f; layer.normalScale = Def.urban ? 0.9f : 0.6f;
+            if (name is "Wheat" or "WheatLight" or "Rye" or "Sunflower")
+            {
+                // the photo texture of wheat has hard drill-row stripes that read as corduroy from the camera: use a 48 px blur of it (same colour, no rows)
+                // with no normal or mask map; the faint rows are painted instead, in the splat map
+                var soft = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/WheatSoft.png");
+                if (soft != null) { layer.diffuseTexture = soft; layer.normalMapTexture = null; layer.maskMapTexture = null; }
+            }
+            layer.smoothness = name == "LPPuddle" ? 0.82f : name == "LPMud" ? 0.22f : 0.03f; layer.metallic = 0f; layer.normalScale = Def.urban ? 0.9f : name is "Wheat" or "WheatLight" or "Rye" or "Sunflower" ? 0.22f : 0.6f;
             EditorUtility.SetDirty(layer);
             return layer;
         }
@@ -454,6 +492,55 @@ namespace YellowFront.EditorTools
             float ragged = (Mathf.PerlinNoise(x * 0.11f + 2f, z * 0.11f + 8f) - 0.5f) * 0.8f + (Mathf.PerlinNoise(x * 0.31f, z * 0.31f) - 0.5f) * 0.2f;
             bool rich = w.Length > 8;   // 9-layer palette: gravel road, ploughed, stubble
             float cropCover = 0f;
+            if (Def.cropSeeds != null)
+            {
+                var cr = Crop(x, z);
+                float inside = cr.cover;
+                if (inside > 0.001f)
+                {
+                    cropCover = inside;
+                    int fi = cr.region, kind = cr.kind;
+                    float slow = Mathf.PerlinNoise(x * 0.03f + fi * 9f, z * 0.03f + 41f);
+                    if (kind == 2)
+                    {
+                        Blend(w, 8, inside);
+                        Blend(w, 1, inside * Smooth(0.45f, 0.7f, slow) * 0.55f);
+                    }
+                    else if (kind == 3)     // sunflowers: yellow-green crop in rows, dark soil between
+                    {
+                        Blend(w, 11, inside);
+                        float row = 0.5f + 0.5f * Mathf.Sin(cr.lz * 6.2832f / 1.5f + slow * 2f);
+                        Blend(w, 7, inside * Smooth(0.55f, 0.95f, row) * 0.4f);
+                    }
+                    else                    // wheat and rye: one even colour, faint drill stripes, a slow drift towards greener gold
+                    {
+                        Blend(w, kind == 4 ? 9 : 3, inside);
+                        float row = 0.5f + 0.5f * Mathf.Sin(cr.lz * 6.2832f / 1.6f + slow * 2.5f);
+                        Blend(w, 10, inside * (0.55f * Smooth(0.45f, 0.7f, row) + 0.2f * Smooth(0.5f, 0.75f, Mathf.PerlinNoise(x * 0.04f + 3f, z * 0.04f + fi * 5f))));
+                    }
+                    Blend(w, 8, inside * Smooth(0.72f, 0.8f, Mathf.PerlinNoise(x * 0.085f + fi * 31f, z * 0.085f + 8f)) * 0.12f);   // flattened straw
+                    // burnt streaks: the fire ran with the wind, wide where it started and narrowing downwind, with a ragged edge and an ash rim
+                    foreach (var bn in Def.burns)
+                    {
+                        float dx = x - bn[0], dz = z - bn[1];
+                        if (dx * dx + dz * dz > bn[2] * bn[2] * 4.5f) continue;
+                        float yw = bn[4] * Mathf.Deg2Rad, u = dx * Mathf.Sin(yw) + dz * Mathf.Cos(yw), v = dx * Mathf.Cos(yw) - dz * Mathf.Sin(yw);
+                        float tt = Mathf.Clamp01((u / bn[2] + 1f) * 0.5f), wid = bn[3] * (1.05f - 0.75f * tt);
+                        float dd = Mathf.Sqrt((u / bn[2]) * (u / bn[2]) + (v / wid) * (v / wid));
+                        dd += (Mathf.PerlinNoise(x * 0.3f + 4f, z * 0.3f) - 0.5f) * 0.5f + (Mathf.PerlinNoise(u * 0.1f + 9f, v * 0.9f) - 0.5f) * 0.6f;
+                        Blend(w, 8, inside * 0.7f * (1f - Smooth(0.75f, 1.2f, dd)) * Smooth(0.4f, 0.75f, dd));
+                        Blend(w, 4, inside * 0.95f * (1f - Smooth(0.4f, 0.85f, dd)));
+                    }
+                }
+                // tank tracks: two dark rails 1.15 m either side of the line and crushed crop between them: the main detail in a big field
+                if (Def.trails.Length > 0 && cropCover > 0.05f)
+                {
+                    float dT = DistToTrails(x, z);
+                    float fade = Smooth(0.05f, 0.5f, cropCover);
+                    Blend(w, 8, 0.75f * (1f - Smooth(1.0f, 1.7f, dT)) * fade);
+                    Blend(w, 2, 0.92f * (1f - Smooth(0.13f, 0.4f, Mathf.Abs(dT - 1.15f + ragged * 0.12f))) * fade);
+                }
+            }
             for (int fi = 0; fi < Def.fields.Length; fi++)
             {
                 var f = Def.fields[fi];
@@ -497,9 +584,9 @@ namespace YellowFront.EditorTools
                 }
             }
             // the strip of rank weeds and tall grass between fields
-            Blend(w, 1, WeedStrip(x, z) * 0.85f);
+            Blend(w, 1, Weed(x, z) * 0.85f);
             // trampled stubble flanking each tank trail, so the track blends into the crop instead of cutting a fringe
-            if (Def.trails.Length > 0 && cropCover > 0.05f)
+            if (Def.trails.Length > 0 && cropCover > 0.05f && Def.cropSeeds == null)
             {
                 float dT = DistToTrails(x, z) + ragged * 1.2f;
                 Blend(w, 8, 0.8f * (1f - Smooth(1.3f, 3.4f, dT)) * Smooth(0.05f, 0.5f, cropCover));
@@ -526,10 +613,11 @@ namespace YellowFront.EditorTools
                                          * Smooth(0.5f, 0.6f, Mathf.PerlinNoise(x * 0.2f + 7f, z * 0.2f + 19f)));
             float hollow = Mathf.PerlinNoise(x * 0.12f + 90f, z * 0.12f + 40f) * 0.8f + Mathf.PerlinNoise(x * 0.5f, z * 0.5f) * 0.2f;
             float near = 1f - Smooth(9f, 16f, road);
+            near *= 1f - Smooth(0.05f, 0.6f, cropCover);   // no brown stains on the wheat beside a road
             mud = Mathf.Max(mud, Smooth(0.6f, 0.68f, hollow) * near);
             water = Mathf.Max(water, Smooth(0.7f, 0.725f, hollow) * near);
 
-            if (Def.trails.Length > 0) mud = Mathf.Max(mud, 0.9f * (1f - Smooth(0.9f, 1.9f, DistToTrails(x, z) + ragged * 0.8f)));
+            if (Def.trails.Length > 0 && Def.cropSeeds == null) mud = Mathf.Max(mud, 0.9f * (1f - Smooth(0.9f, 1.9f, DistToTrails(x, z) + ragged * 0.8f)));
             Blend(w, 2, mud);
             if (rich)
             {
@@ -555,13 +643,13 @@ namespace YellowFront.EditorTools
             td.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
             bool rich = a.GetLength(2) > 8;
             var prefabs = new List<GameObject> { Tuft("TuftOlive", new Color32(0x6f, 0x6a, 0x3a, 255), 3), Tuft("TuftStraw", new Color32(0x86, 0x70, 0x34, 255), 8) };
-            if (rich) { prefabs.Add(Tuft("TuftWheat", new Color32(0xb8, 0x9a, 0x58, 255), 14, 1.7f, 22, 0.03f)); prefabs.Add(Tuft("TuftStubble", new Color32(0x8d, 0x7a, 0x48, 255), 21, 0.45f)); prefabs.Add(Tuft("TuftSunStalk", new Color32(0x4a, 0x5e, 0x26, 255), 33, 2.6f, 22, 0.06f)); prefabs.Add(Tuft("TuftSunBloom", new Color32(0xd6, 0xa6, 0x1c, 255), 34, 2.8f, 10, 0.12f)); }
+            if (rich) { prefabs.Add(Tuft("TuftWheat", new Color32(0xd8, 0xb0, 0x5c, 255), 14, 1.15f, 26, 0.03f)); prefabs.Add(Tuft("TuftStubble", new Color32(0xb8, 0xa4, 0x68, 255), 21, 0.45f)); prefabs.Add(Tuft("TuftSunStalk", new Color32(0x4a, 0x5e, 0x26, 255), 33, 2.6f, 22, 0.06f)); prefabs.Add(Tuft("TuftSunBloom", new Color32(0xd6, 0xa6, 0x1c, 255), 34, 2.8f, 10, 0.12f)); }
             var protos = new DetailPrototype[prefabs.Count];
             for (int k = 0; k < protos.Length; k++)
                 protos[k] = new DetailPrototype
                 {
                     prototype = prefabs[k], usePrototypeMesh = true, useInstancing = true, renderMode = DetailRenderMode.VertexLit,
-                    minWidth = k == 2 ? 1.4f : 1.1f, maxWidth = k == 2 ? 2.2f : 2f, minHeight = k == 2 ? 0.9f : 0.9f, maxHeight = k == 2 ? 1.5f : 1.7f, noiseSpread = 0.3f,
+                    minWidth = k == 2 ? 1.4f : 1.1f, maxWidth = k == 2 ? 2.2f : 2f, minHeight = k == 2 ? 0.75f : 0.9f, maxHeight = k == 2 ? 1.1f : 1.7f, noiseSpread = 0.3f,
                     healthyColor = Color.white, dryColor = Color.white,
                 };
             td.detailPrototypes = protos;
@@ -580,16 +668,21 @@ namespace YellowFront.EditorTools
                     {
                         // the ground carries the crop; 3D plants only where the eye is drawn: field edges, beside tracks, the weed strip between fields
                         float crop = a[v, u, 3] + a[v, u, 9] + a[v, u, 10], sun = a[v, u, 11], stub = a[v, u, 8];
-                        float ws = WeedStrip(x, z);
+                        float ws = Weed(x, z);
                         if (ws > 0.05f) { if (R() < 0.7f * ws) maps[1][j, i] = 1; else if (R() < 0.22f * ws) maps[0][j, i] = 1; }
                         if (crop + sun + stub > 0.4f)
                         {
-                            float depth = -1e9f;
-                            for (int fi = 0; fi < Def.fields.Length; fi++) depth = Mathf.Max(depth, -FieldDist(fi, x, z));
-                            float edge = 1f - Smooth(1.2f, 7f, depth), dT = Def.trails.Length > 0 ? DistToTrails(x, z) : 99f;
-                            float nearTrack = Smooth(2.5f, 3.3f, dT) * (1f - Smooth(3.3f, 7f, dT));   // none right at the track edge: that made a hairy fringe
-                            if (crop > 0.55f && R() < 0.004f + 0.3f * edge * edge + 0.12f * nearTrack) maps[2][j, i] = 1;
-                            if (stub > 0.6f && R() < 0.22f) maps[3][j, i] = 1;
+                            float edge, dT = Def.trails.Length > 0 ? DistToTrails(x, z) : 99f, nearTrack = 0f;
+                            if (Def.cropSeeds != null) edge = 1f - Smooth(0.9f, 4.5f, Crop(x, z).edgeDist);
+                            else
+                            {
+                                float depth = -1e9f;
+                                for (int fi = 0; fi < Def.fields.Length; fi++) depth = Mathf.Max(depth, -FieldDist(fi, x, z));
+                                edge = 1f - Smooth(1.2f, 7f, depth);
+                                nearTrack = Smooth(2.5f, 3.3f, dT) * (1f - Smooth(3.3f, 7f, dT));
+                            }
+                            if (crop > 0.55f && R() < 0.0015f + 0.42f * edge * edge + 0.12f * nearTrack) maps[2][j, i] = 1;
+                            if (stub > 0.6f && R() < 0.09f) maps[3][j, i] = 1;
                             if (stub > 0.6f && R() < 0.1f) maps[1][j, i] = 1;   // tall steppe grass seeding the fallow
                             if (sun > 0.4f && dT > 2.4f)
                             {
@@ -718,11 +811,13 @@ namespace YellowFront.EditorTools
         }
 
         /// <summary>Decoration without collision.</summary>
+        public readonly Dictionary<string, int> Placed = new();   // how many of each prop this build placed, for budget reports
         public GameObject Put(string prop, float x, float z, float yaw, float scale = 1f, Transform parent = null)
         {
             var model = Model(prop);
             if (model == null) return null;
             var go = (GameObject)PrefabUtility.InstantiatePrefab(model, parent != null ? parent : Deco);
+            Placed[prop] = Placed.TryGetValue(prop, out var pc) ? pc + 1 : 1;
             go.transform.SetPositionAndRotation(Ground(new Vector3(x, 0f, z)), Quaternion.Euler(0f, yaw, 0f));
             go.transform.localScale = Vector3.one * scale;
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);

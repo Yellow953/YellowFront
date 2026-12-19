@@ -72,6 +72,7 @@ namespace YellowFront.EditorTools
             sb.Append(Label(X(-170f), Y(-8f), "E-W ROAD", 12, "#fff", 0.8f));
             // berms
             foreach (var b in def.berms) sb.Append($"<rect x='{X(b.x - b.w)}' y='{Y(b.y + b.z)}' width='{2 * b.w * 2.6f}' height='{2 * b.z * 2.6f}' fill='#6b4a2a' fill-opacity='.8' stroke='#e8c89a'/>");
+            foreach (var f in def.folds) { var pts = string.Join(" ", System.Linq.Enumerable.Select(f.pts, q => $"{X(q.x)},{Y(q.y)}")); sb.Append($"<polyline points='{pts}' fill='none' stroke='#6b4a2a' stroke-opacity='.9' stroke-width='{f.halfWidth * 2.6f * 1.2f}' stroke-linecap='round' stroke-linejoin='round'/>"); }
             // trails
             foreach (var t in KurskLayout.Trails)
             {
@@ -94,7 +95,7 @@ namespace YellowFront.EditorTools
             foreach (var h in KurskLayout.Village) sb.Append(House(h));
             foreach (var h in KurskLayout.Hamlet) sb.Append(House(h));
             sb.Append($"<rect x='{X(KurskLayout.Church.x) - 9}' y='{Y(KurskLayout.Church.y) - 14}' width='18' height='28' fill='#f2efe6' stroke='#222' stroke-width='2'/>{Label(X(KurskLayout.Church.x) + 14, Y(KurskLayout.Church.y) + 4, "CHURCH", 11, "#fff", 1f)}");
-            sb.Append($"<circle cx='{X(KurskLayout.Windmill.x)}' cy='{Y(KurskLayout.Windmill.y)}' r='10' fill='#f2efe6' stroke='#222' stroke-width='2'/>{Label(X(KurskLayout.Windmill.x) + 14, Y(KurskLayout.Windmill.y) + 4, "WINDMILL (on a rise)", 11, "#fff", 1f)}");
+            sb.Append($"<circle cx='{X(KurskLayout.Windmill.x)}' cy='{Y(KurskLayout.Windmill.y)}' r='10' fill='#f2efe6' stroke='#222' stroke-width='2'/>{Label(X(KurskLayout.Windmill.x) + 14, Y(KurskLayout.Windmill.y) + 4, "WINDMILL (own rise)", 11, "#fff", 1f)}");
             sb.Append(Label(X(-98f), Y(30f), "VILLAGE STRIP (5 houses)", 13, "#fff", 1f, "middle"));
             foreach (var t in KurskLayout.ChurchTrees) sb.Append(Tree(X(t.x), Y(t.y), 5));
             foreach (var t in KurskLayout.LoneTrees) sb.Append(Tree(X(t.x), Y(t.y), 7));
@@ -138,7 +139,7 @@ namespace YellowFront.EditorTools
                 "Props: 5 clusters = 2 supply dumps (one per base),",
                 "  1 defence line on Hill 252's crest, 2 wreck sites",
                 "Wrecks: 3 tanks (2 at the west site, 1 at the east site)",
-                "Lane cover: 4 groves -> 4 earth berms; 4 groves -> small clumps",
+                "Lane cover: 8 curved earth folds (asymmetric, equal cover); 4 clumps",
                 "Hill 252: gentle rise in open wheat; windmill on a small rise",
                 "Bases: dressed area shrunk, fields come to ~25 m of each HQ",
                 "Deleted: all other buildings, ruins, carts, logs, crates,",

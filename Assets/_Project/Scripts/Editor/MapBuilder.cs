@@ -318,7 +318,7 @@ namespace YellowFront.EditorTools
                 "WheatLight" => new Vector4(0.80f, 0.82f, 0.72f, 1f),
                 "Rye" => new Vector4(0.66f, 0.70f, 0.68f, 1f),
                 "Sunflower" => new Vector4(0.80f, 0.86f, 0.34f, 1f),
-                "WheatRich" => new Vector4(0.50f, 0.44f, 0.22f, 1f),
+                "WheatRich" => new Vector4(0.50f, 0.46f, 0.20f, 1f),
                 "WheatGreen" => new Vector4(0.42f, 0.42f, 0.20f, 1f),
                 "WheatLodged" => new Vector4(0.56f, 0.49f, 0.32f, 1f),
                 _ => Vector4.one,
@@ -522,6 +522,16 @@ namespace YellowFront.EditorTools
                         Blend(w, 11, inside);
                         float row = 0.5f + 0.5f * Mathf.Sin(cr.lz * 6.2832f / 1.5f + slow * 2f);
                         Blend(w, 7, inside * Smooth(0.55f, 0.95f, row) * 0.4f);
+                    }
+                    else if (kind == 5)     // tall steppe grass: green-ochre, dark grass and dry patches
+                    {
+                        Blend(w, 1, inside * 0.7f); Blend(w, 13, inside * 0.5f);
+                        Blend(w, 8, inside * Smooth(0.5f, 0.72f, Mathf.PerlinNoise(x * 0.05f + 11f, z * 0.05f)) * 0.45f);
+                        Blend(w, 0, inside * Smooth(0.55f, 0.75f, Mathf.PerlinNoise(x * 0.09f + 3f, z * 0.09f + 6f)) * 0.4f);
+                    }
+                    else if (kind == 6)     // meadow: short green grass
+                    {
+                        Blend(w, 0, inside); Blend(w, 1, inside * Smooth(0.5f, 0.7f, Mathf.PerlinNoise(x * 0.06f + 9f, z * 0.06f)) * 0.5f);
                     }
                     else if (nl)            // the new look: ripe gold with green-brown undertones, greener / thinner and lodged patches, rows barely there (the 3D crop carries them)
                     {

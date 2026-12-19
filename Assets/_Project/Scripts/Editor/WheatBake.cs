@@ -11,41 +11,76 @@ namespace YellowFront.EditorTools
     {
         const string Dir = "Assets/_Project/Models/Foliage";
 
-        public static Mesh ClumpMesh()
+        // crop types: 0 wheat (and rye), 1 tall steppe grass with feather-grass plumes, 2 short meadow with wildflowers
+        public static readonly string[] TypeNames = { "Wheat", "Steppe", "Meadow" };
+        static readonly float[] Spacing = { 0.4f, 0.34f, 0.42f };
+
+        static void Add(List<Vector3> v, List<Color> col, List<int> tri, Vector3 root, Vector3 lean3, float lean, float H, Vector3 side, float w0, float w1, float ao0, int segs, float head)
         {
-            string path = $"{Dir}/WheatClump.asset";
+            int start = v.Count;
+            for (int k = 0; k <= segs; k++)
+            {
+                float t = k / (float)segs;
+                var p = root + lean3 * (lean * t * t) + Vector3.up * (H * t);
+                var sd = side * Mathf.Lerp(w0, w1, t); var c = new Color(Mathf.Lerp(ao0, 1f, t), t, 0f);
+                v.Add(p - sd); v.Add(p + sd); col.Add(c); col.Add(c);
+            }
+            for (int k = 0; k < segs; k++) { int a = start + k * 2; tri.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 }); }
+        }
+
+        static void Head(List<Vector3> v, List<Color> col, List<int> tri, Vector3 top, Vector3 dir, Vector3 side, float len, float width)
+        {
+            int es = v.Count;
+            var c = new Color(1f, 1f, 1f);
+            v.Add(top - side * width * 0.4f); v.Add(top + side * width * 0.4f);
+            v.Add(top + dir * len * 0.5f - side * width); v.Add(top + dir * len * 0.5f + side * width);
+            v.Add(top + dir * len - side * width * 0.1f); v.Add(top + dir * len + side * width * 0.1f);
+            for (int i = 0; i < 6; i++) col.Add(c);
+            for (int k = 0; k < 2; k++) { int a = es + k * 2; tri.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 }); }
+        }
+
+        public static Mesh ClumpMesh(int type)
+        {
+            string path = $"{Dir}/{TypeNames[type]}Clump.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (mesh != null) return mesh;
-            var r = new System.Random(77);
+            var r = new System.Random(77 + type);
             float Next(float a, float b) => a + (float)r.NextDouble() * (b - a);
             var v = new List<Vector3>(); var col = new List<Color>(); var tri = new List<int>();
-            void Ring(Vector3 centre, Vector3 side, float ao, float g, float ear) { v.Add(centre - side); v.Add(centre + side); col.Add(new Color(ao, g, ear)); col.Add(new Color(ao, g, ear)); }
-            void Strip(int fromRing, int rings) { for (int k = 0; k + 1 < rings; k++) { int a = fromRing + k * 2; tri.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 }); } }
-            for (int s = 0; s < 16; s++)
+            Vector3 Ring(float a) => new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+            int stalks = type == 0 ? 18 : type == 1 ? 22 : 26;
+            for (int s = 0; s < stalks; s++)
             {
-                float a = Next(0f, 6.283f), rad = Next(0.02f, 0.32f), b = a + Next(-0.6f, 0.6f), lean = Next(0.06f, 0.24f), H = Next(0.85f, 1.05f);
-                var root = new Vector3(Mathf.Cos(a) * rad, 0f, Mathf.Sin(a) * rad);
-                var lean3 = new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b));
-                float face = Next(0f, 6.283f);
-                var side = new Vector3(Mathf.Cos(face), 0f, Mathf.Sin(face));
-                int start = v.Count;
-                for (int k = 0; k <= 3; k++)
+                float a = Next(0f, 6.283f), rad = Next(0.02f, type == 2 ? 0.22f : 0.32f), b = a + Next(-0.6f, 0.6f), face = Next(0f, 6.283f);
+                var root = Ring(a) * rad; var lean3 = Ring(b); var side = Ring(face);
+                if (type == 0)
                 {
-                    float t = k / 3f;
-                    var p = root + lean3 * (lean * t * t) + Vector3.up * (H * t);
-                    Ring(p, side * Mathf.Lerp(0.032f, 0.01f, t), Mathf.Lerp(0.22f, 1f, t), t, 0f);
+                    float lean = Next(0.06f, 0.24f), H = Next(0.85f, 1.05f);
+                    Add(v, col, tri, root, lean3, lean, H, side, 0.032f, 0.01f, 0.22f, 3, 0f);
+                    var top = root + lean3 * lean + Vector3.up * H;
+                    Head(v, col, tri, top, (lean3 * 0.6f + Vector3.up * 0.9f).normalized, side, 0.1f, 0.036f);
                 }
-                Strip(start, 4);
-                // the ear: a droop of grain on the tip
-                var top = root + lean3 * lean + Vector3.up * H;
-                var d = (lean3 * 0.6f + Vector3.up * 0.9f).normalized;
-                int es = v.Count;
-                Ring(top, side * 0.012f, 1f, 1f, 1f);
-                Ring(top + d * 0.05f, side * 0.036f, 1f, 1f, 1f);
-                Ring(top + d * 0.1f, side * 0.004f, 1f, 1f, 1f);
-                Strip(es, 3);
+                else if (type == 1)
+                {
+                    bool plume = s < 4;
+                    float lean = Next(0.12f, 0.4f), H = plume ? Next(0.68f, 0.85f) : Next(0.45f, 0.72f);
+                    Add(v, col, tri, root, lean3, lean, H, side, plume ? 0.008f : 0.03f, plume ? 0.004f : 0.004f, 0.25f, 3, 0f);
+                    if (plume) Head(v, col, tri, root + lean3 * lean + Vector3.up * H, (lean3 * 1.2f + Vector3.up * 0.25f).normalized, side, 0.13f, 0.012f);
+                }
+                else
+                {
+                    bool flower = s < 3;
+                    float lean = Next(0.03f, 0.1f), H = flower ? Next(0.2f, 0.3f) : Next(0.14f, 0.26f);
+                    Add(v, col, tri, root, lean3, lean, H, side, flower ? 0.006f : 0.026f, flower ? 0.004f : 0.004f, 0.3f, 2, 0f);
+                    if (flower)
+                    {
+                        var top = root + lean3 * lean + Vector3.up * H;
+                        Head(v, col, tri, top, Vector3.up, side, 0.05f, 0.04f);
+                        Head(v, col, tri, top, Vector3.up, Vector3.Cross(Vector3.up, side), 0.05f, 0.04f);
+                    }
+                }
             }
-            mesh = new Mesh { name = "WheatClump" };
+            mesh = new Mesh { name = TypeNames[type] + "Clump" };
             mesh.SetVertices(v); mesh.SetColors(col); mesh.SetTriangles(tri, 0);
             var n = new Vector3[v.Count]; for (int i = 0; i < n.Length; i++) n[i] = Vector3.up;
             mesh.normals = n;
@@ -55,68 +90,92 @@ namespace YellowFront.EditorTools
             return mesh;
         }
 
-        public static Material WheatMaterial()
+        public static Material Mat(int type)
         {
-            string path = $"{Dir}/WheatInstanced.mat";
+            string path = $"{Dir}/{TypeNames[type]}Instanced.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (m == null) { m = new Material(Shader.Find("YellowFront/WheatInstanced")); AssetDatabase.CreateAsset(m, path); }
+            Color C(double r, double g, double b) => new Color((float)r, (float)g, (float)b, 1f);
+            switch (type)
+            {
+                case 0:
+                    m.SetColor("_ColorRipe", C(0.64, 0.53, 0.15)); m.SetColor("_ColorGreen", C(0.46, 0.42, 0.12)); m.SetColor("_ColorPale", C(0.70, 0.62, 0.30)); m.SetColor("_EarTint", C(0.76, 0.60, 0.18));
+                    m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.0f, 0.5f)); m.SetVector("_Fade", new Vector4(75f, 108f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
+                case 1:
+                    m.SetColor("_ColorRipe", C(0.20, 0.32, 0.07)); m.SetColor("_ColorGreen", C(0.26, 0.38, 0.09)); m.SetColor("_ColorPale", C(0.44, 0.46, 0.18)); m.SetColor("_EarTint", C(0.64, 0.60, 0.40));
+                    m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 0.9f, 0.3f)); m.SetVector("_Fade", new Vector4(88f, 124f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
+                default:
+                    m.SetColor("_ColorRipe", C(0.22, 0.34, 0.08)); m.SetColor("_ColorGreen", C(0.30, 0.38, 0.10)); m.SetColor("_ColorPale", C(0.34, 0.40, 0.14)); m.SetColor("_EarTint", C(0.8, 0.8, 0.6));
+                    m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.2f, 0.07f)); m.SetVector("_Fade", new Vector4(32f, 48f, 0f, 0f)); m.SetFloat("_HeadMode", 1f); break;
+            }
+            EditorUtility.SetDirty(m);
             return m;
         }
 
-        /// <summary>Bake the clumps of one map and add the WheatField object. Only the area in Def.wheatArea (or the whole map when its half-size is 0).</summary>
+        public static readonly float[] DrawDistance = { 108f, 126f, 48f };
+
+        /// <summary>Bake the clumps of one map, one object per crop type. Only the area in Def.wheatArea (or the whole map when its half-size is 0).</summary>
         public static void Create(MapBuilder m)
         {
             var def = m.Def;
             float cx = def.wheatArea.x, cz = def.wheatArea.y, half = def.wheatArea.z > 0f ? def.wheatArea.z : 170f;
             if (def.wheatArea.z <= 0f) { cx = 0f; cz = 0f; }
-            const float cell = 16f, spacing = 0.55f;
-            var cells = new List<(Vector2 centre, List<(Vector2 xz, byte tint, byte lodge)> pts)>();
-            var rng = new System.Random(4242);
-            int cx0 = Mathf.FloorToInt((cx - half) / cell), cx1 = Mathf.FloorToInt((cx + half) / cell), cz0 = Mathf.FloorToInt((cz - half) / cell), cz1 = Mathf.FloorToInt((cz + half) / cell);
-            for (int gz = cz0; gz <= cz1; gz++)
-                for (int gx = cx0; gx <= cx1; gx++)
-                {
-                    var pts = new List<(Vector2, byte, byte)>();
-                    for (float z = gz * cell; z < (gz + 1) * cell; z += spacing)
-                        for (float x = gx * cell; x < (gx + 1) * cell; x += spacing)
-                        {
-                            float px = x + (float)rng.NextDouble() * spacing, pz = z + (float)rng.NextDouble() * spacing;
-                            if (Mathf.Abs(px - cx) > half || Mathf.Abs(pz - cz) > half) continue;
-                            if (!Keep(m, def, px, pz, rng, out byte tint, out byte lodge)) continue;
-                            pts.Add((new Vector2(px, pz), tint, lodge));
-                        }
-                    if (pts.Count == 0) continue;
-                    for (int i = pts.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (pts[i], pts[j]) = (pts[j], pts[i]); }   // shuffled: the first N of a cell are an even thinning
-                    cells.Add((new Vector2((gx + 0.5f) * cell, (gz + 0.5f) * cell), pts));
-                }
-            string file = $"Assets/_Project/Terrain/{def.id}Wheat.bytes";
-            int total = 0;
-            using (var w = new BinaryWriter(File.Create(file)))
+            const float cell = 16f;
+            for (int type = 0; type < 3; type++)
             {
-                w.Write(cells.Count);
-                foreach (var c in cells)
+                float spacing = Spacing[type];
+                var cells = new List<(Vector2 centre, List<(Vector2 xz, byte tint, byte lodge)> pts)>();
+                var rng = new System.Random(4242 + type);
+                int cx0 = Mathf.FloorToInt((cx - half) / cell), cx1 = Mathf.FloorToInt((cx + half) / cell), cz0 = Mathf.FloorToInt((cz - half) / cell), cz1 = Mathf.FloorToInt((cz + half) / cell);
+                for (int gz = cz0; gz <= cz1; gz++)
+                    for (int gx = cx0; gx <= cx1; gx++)
+                    {
+                        var pts = new List<(Vector2, byte, byte)>();
+                        for (float z = gz * cell; z < (gz + 1) * cell; z += spacing)
+                            for (float x = gx * cell; x < (gx + 1) * cell; x += spacing)
+                            {
+                                float px = x + (float)rng.NextDouble() * spacing, pz = z + (float)rng.NextDouble() * spacing;
+                                if (Mathf.Abs(px - cx) > half || Mathf.Abs(pz - cz) > half) continue;
+                                if (!Keep(m, def, px, pz, rng, type, out byte tint, out byte lodge)) continue;
+                                pts.Add((new Vector2(px, pz), tint, lodge));
+                            }
+                        if (pts.Count == 0) continue;
+                        for (int i = pts.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); (pts[i], pts[j]) = (pts[j], pts[i]); }   // shuffled: the first N of a cell are an even thinning
+                        cells.Add((new Vector2((gx + 0.5f) * cell, (gz + 0.5f) * cell), pts));
+                    }
+                string file = $"Assets/_Project/Terrain/{def.id}{TypeNames[type]}.bytes";
+                int total = 0;
+                using (var w = new BinaryWriter(File.Create(file)))
                 {
-                    w.Write(c.centre.x); w.Write(c.centre.y); w.Write(c.pts.Count); total += c.pts.Count;
-                    foreach (var p in c.pts) { w.Write(p.xz.x); w.Write(p.xz.y); w.Write(p.tint); w.Write(p.lodge); }
+                    w.Write(cells.Count);
+                    foreach (var c in cells)
+                    {
+                        w.Write(c.centre.x); w.Write(c.centre.y); w.Write(c.pts.Count); total += c.pts.Count;
+                        foreach (var p in c.pts) { w.Write(p.xz.x); w.Write(p.xz.y); w.Write(p.tint); w.Write(p.lodge); }
+                    }
                 }
+                AssetDatabase.ImportAsset(file);
+                var go = new GameObject(TypeNames[type]);
+                var wf = go.AddComponent<WheatField>();
+                wf.data = AssetDatabase.LoadAssetAtPath<TextAsset>(file);
+                wf.mesh = ClumpMesh(type); wf.material = Mat(type); wf.terrain = m.Terrain;
+                wf.drawDistance = DrawDistance[type]; wf.thinStart = type == 2 ? 18f : 35f; wf.shadowDistance = type == 2 ? 0f : 26f;
+                Debug.Log($"[Wheat] baked {total} {TypeNames[type]} clumps in {cells.Count} cells for {def.id}");
             }
-            AssetDatabase.ImportAsset(file);
-            var go = new GameObject("Wheat");
-            var wf = go.AddComponent<WheatField>();
-            wf.data = AssetDatabase.LoadAssetAtPath<TextAsset>(file);
-            wf.mesh = ClumpMesh(); wf.material = WheatMaterial(); wf.terrain = m.Terrain;
-            Debug.Log($"[Wheat] baked {total} clumps in {cells.Count} cells for {def.id}");
         }
 
-        static bool Keep(MapBuilder m, MapDef def, float x, float z, System.Random rng, out byte tint, out byte lodge)
+        static bool Keep(MapBuilder m, MapDef def, float x, float z, System.Random rng, int type, out byte tint, out byte lodge)
         {
             tint = 0; lodge = 0;
             var cr = m.Crop(x, z);
-            if (cr.cover < 0.7f || (cr.kind != 0 && cr.kind != 4)) return false;
+            int want = cr.kind == 5 ? 1 : cr.kind == 6 ? 2 : (cr.kind == 0 || cr.kind == 4) ? 0 : -1;
+            if (cr.cover < 0.7f || want != type) return false;
             // tracks: two crushed lanes with no standing crop, crop standing between and beside them
-            if (def.trails.Length > 0 && Mathf.Abs(m.DistToTrails(x, z) - 1.15f) < 0.5f) return false;
+            if (def.trails.Length > 0 && Mathf.Abs(m.DistToTrails(x, z) - 1.15f) < (type == 2 ? 0.45f : 0.55f)) return false;
             foreach (var cl in def.clearings) if ((cl.x - x) * (cl.x - x) + (cl.y - z) * (cl.y - z) < cl.z * cl.z) return false;
             float keep = 1f, lodgeAmt = 0f;
+            // grass fields are not ploughed: their edges are ragged, thinning out over a few metres; wheat keeps a clean wall
+            if (type != 0) keep *= MapBuilder.Smooth(0f, 2.6f, cr.edgeDist + (Mathf.PerlinNoise(x * 0.35f + 7f, z * 0.35f) - 0.5f) * 5.5f);
             for (int ci = 0; ci < def.craters.Length; ci++)
             {
                 var c = def.craters[ci];
@@ -133,7 +192,8 @@ namespace YellowFront.EditorTools
             float lp = MapBuilder.Smooth(0.72f, 0.82f, Mathf.PerlinNoise(x * 0.035f + 50f, z * 0.035f + 9f));
             lodgeAmt = Mathf.Max(lodgeAmt, lp * 0.85f);
             float g = MapBuilder.Smooth(0.35f, 0.78f, Mathf.PerlinNoise(x * 0.022f + 31f, z * 0.022f + 13f));
-            float tn = Mathf.Clamp01(g * 0.85f + (cr.kind == 4 ? 0.45f : 0f) + ((float)rng.NextDouble() - 0.5f) * 0.12f);
+            float tn = type == 2 ? (float)rng.NextDouble() : Mathf.Clamp01(g * 0.85f + (cr.kind == 4 ? 0.45f : 0f) + ((float)rng.NextDouble() - 0.5f) * 0.12f);
+            if (type == 2) lodgeAmt = 0f;
             tint = (byte)(tn * 255f); lodge = (byte)(Mathf.Clamp01(lodgeAmt) * 255f);
             return true;
         }

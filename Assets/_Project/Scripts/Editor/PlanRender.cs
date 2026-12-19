@@ -19,12 +19,12 @@ namespace YellowFront.EditorTools
             var m = MapBuilder.ForPlan(def);
             var tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
             var px = new Color32[N * N];
-            string[] names = { "Wheat", "Rye", "Sunflowers", "Fallow", "Weed strips / grass", "Balka (ravine + banks)", "Groves", "Villages &amp; gardens", "Roads / tracks / resource earth", "Base areas", "Outside play area" };
+            string[] names = { "Wheat", "Rye", "Sunflowers", "Fallow", "Weed strips / grass", "Balka (ravine + banks)", "Groves", "Villages &amp; gardens", "Roads / tracks / resource earth", "Base areas", "Outside play area", "Tall steppe grass", "Meadow / pasture" };
             var tally = new double[names.Length];
             Color32[] col =
             {
                 new(0xDC, 0xC4, 0x7C, 255), new(0xC4, 0xB8, 0x8E, 255), new(0xC9, 0xC2, 0x30, 255), new(0xA8, 0x98, 0x66, 255), new(0x7E, 0x9E, 0x4A, 255), new(0x35, 0x5E, 0x3A, 255),
-                new(0x2D, 0x7A, 0x3A, 255), new(0xC9, 0x7C, 0x5C, 255), new(0x84, 0x66, 0x48, 255), new(0x76, 0x80, 0x9A, 255), new(0x3A, 0x3F, 0x36, 255),
+                new(0x2D, 0x7A, 0x3A, 255), new(0xC9, 0x7C, 0x5C, 255), new(0x84, 0x66, 0x48, 255), new(0x76, 0x80, 0x9A, 255), new(0x3A, 0x3F, 0x36, 255), new(0x9A, 0xA6, 0x52, 255), new(0x6C, 0xC0, 0x5A, 255),
             };
             int hq = 9;
             for (int j = 0; j < N; j++)
@@ -42,7 +42,7 @@ namespace YellowFront.EditorTools
                     else if (m.Ravine(x, z) > 0.02f) cls = 5;
                     else if (InZone(def, x, z, 0, 7)) cls = 7;
                     else if (InZone(def, x, z, 7, 11)) cls = 6;
-                    else if (c.cover > 0.5f) cls = c.kind switch { 3 => 2, 4 => 1, 2 => 3, _ => 0 };
+                    else if (c.cover > 0.5f) cls = c.kind switch { 3 => 2, 4 => 1, 2 => 3, 5 => 11, 6 => 12, _ => 0 };
                     else cls = 4;
                     px[j * N + i] = col[cls];
                     tally[cls] += 1;
@@ -51,7 +51,7 @@ namespace YellowFront.EditorTools
             string b64 = System.Convert.ToBase64String(tex.EncodeToPNG());
             Object.DestroyImmediate(tex);
 
-            double playTotal = 0; for (int k = 0; k < 10; k++) playTotal += tally[k];
+            double playTotal = 0; for (int k = 0; k < tally.Length; k++) if (k != 10) playTotal += tally[k];
             var sb = new StringBuilder();
             sb.Append("<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='1500' height='1500' font-family='Helvetica, Arial, sans-serif'>");
             sb.Append("<rect width='1500' height='1500' fill='#1d1f1b'/>");
@@ -117,17 +117,19 @@ namespace YellowFront.EditorTools
             sb.Append("<g transform='translate(1060,30)' fill='#fff'>");
             sb.Append("<text font-size='22' font-weight='bold'>KURSK - LAND USE PLAN</text>");
             sb.Append("<text y='24' font-size='12' fill='#bbb'>top-down, north up; 330 x 330 m play area (dashed)</text>");
-            double crops = tally[0] + tally[1] + tally[2] + tally[3];
+            double crops = tally[0] + tally[1] + tally[2] + tally[3] + tally[11] + tally[12];
             double balka = tally[5] + tally[6], rest = playTotal;
             string P(double v) => $"{100.0 * v / rest:F0}%";
-            string[] legend = { "Wheat", "Rye", "Sunflowers", "Fallow", "Weed strips / grass", "Balka (ravine + banks)", "Groves (lane blockers)", "Villages &amp; gardens", "Roads / tracks / resource earth", "Base areas" };
-            for (int k = 0; k < 10; k++)
+            string[] legend = { "Wheat", "Rye", "Sunflowers", "Fallow", "Weed strips / grass", "Balka (ravine + banks)", "Groves (lane blockers)", "Villages &amp; gardens", "Roads / tracks / resource earth", "Base areas", "Tall steppe grass", "Meadow / pasture" };
+            int[] order = { 0, 11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+            for (int r = 0; r < 12; r++)
             {
-                sb.Append($"<rect y='{50 + k * 26}' width='20' height='16' fill='rgb({col[k].r},{col[k].g},{col[k].b})' stroke='#000'/><text x='30' y='{63 + k * 26}' font-size='14'>{legend[k]}</text><text x='400' y='{63 + k * 26}' font-size='14' text-anchor='end'>{P(tally[k])}</text>");
+                int k = order[r];
+                sb.Append($"<rect y='{50 + r * 24}' width='20' height='16' fill='rgb({col[k].r},{col[k].g},{col[k].b})' stroke='#000'/><text x='30' y='{63 + r * 24}' font-size='14'>{legend[k]}</text><text x='400' y='{63 + r * 24}' font-size='14' text-anchor='end'>{P(tally[k])}</text>");
             }
-            sb.Append($"<text y='{330}' font-size='15' font-weight='bold'>CROP FIELDS TOTAL {P(crops)}  (target ~70%)</text>");
-            sb.Append($"<text y='{352}' font-size='13' fill='#ddd'>balka+groves {P(balka)}  |  villages {P(tally[7])}  |  roads/earth {P(tally[8])}  |  bases {P(tally[9])}</text>");
-            sb.Append("<text y='392' font-size='16' font-weight='bold'>HARD BUDGETS</text>");
+            sb.Append($"<text y='{356}' font-size='15' font-weight='bold'>CROP FIELDS TOTAL {P(crops)}  (wheat {P(tally[0])}, steppe {P(tally[11])}, meadow {P(tally[12])})</text>");
+            sb.Append($"<text y='{378}' font-size='13' fill='#ddd'>balka+groves {P(balka)}  |  villages {P(tally[7])}  |  roads/earth {P(tally[8])}  |  bases {P(tally[9])}</text>");
+            sb.Append("<text y='418' font-size='16' font-weight='bold'>HARD BUDGETS</text>");
             string[] bud =
             {
                 "Buildings: 5 village houses (2 intact, 2 damaged, 1 chimney)",
@@ -145,15 +147,15 @@ namespace YellowFront.EditorTools
                 "Deleted: all other buildings, ruins, carts, logs, crates,",
                 "  barrels, fences, haystacks, sandbag arcs, hedgehogs",
             };
-            for (int k = 0; k < bud.Length; k++) sb.Append($"<text y='{416 + k * 19}' font-size='13' fill='#e8e8e8' xml:space='preserve'>{bud[k]}</text>");
-            sb.Append("<text y='700' font-size='16' font-weight='bold'>KEY</text>");
-            sb.Append("<rect y='714' width='14' height='14' fill='#fff' stroke='#000' stroke-width='2'/><text x='22' y='726' font-size='13'>house: intact</text>");
-            sb.Append("<rect y='734' width='14' height='14' fill='#f0a030' stroke='#000' stroke-width='2'/><text x='22' y='746' font-size='13'>house: damaged</text>");
-            sb.Append("<rect y='754' width='14' height='14' fill='#222' stroke='#fff' stroke-width='2'/><text x='22' y='766' font-size='13'>chimney only (burnt)</text>");
-            sb.Append("<circle cx='7' cy='784' r='5' fill='#2f8f3a' stroke='#0a2'/><text x='22' y='788' font-size='13'>tree</text>");
-            sb.Append("<line x1='0' y1='806' x2='14' y2='806' stroke='#3a2a1a' stroke-width='3'/><text x='22' y='810' font-size='13'>tank track (leads to a wreck)</text>");
-            sb.Append("<rect y='820' width='14' height='10' fill='#6b4a2a' stroke='#e8c89a'/><text x='22' y='830' font-size='13'>earth berm (lane shaper; 4 new ones replace groves)</text>");
-            sb.Append("<text y='860' font-size='12' fill='#bbb'>Spawns, resource points, objective and lane structure unchanged (see notes).</text>");
+            for (int k = 0; k < bud.Length; k++) sb.Append($"<text y='{442 + k * 19}' font-size='13' fill='#e8e8e8' xml:space='preserve'>{bud[k]}</text>");
+            sb.Append("<text y='726' font-size='16' font-weight='bold'>KEY</text>");
+            sb.Append("<rect y='740' width='14' height='14' fill='#fff' stroke='#000' stroke-width='2'/><text x='22' y='752' font-size='13'>house: intact</text>");
+            sb.Append("<rect y='760' width='14' height='14' fill='#f0a030' stroke='#000' stroke-width='2'/><text x='22' y='772' font-size='13'>house: damaged</text>");
+            sb.Append("<rect y='780' width='14' height='14' fill='#222' stroke='#fff' stroke-width='2'/><text x='22' y='792' font-size='13'>chimney only (burnt)</text>");
+            sb.Append("<circle cx='7' cy='810' r='5' fill='#2f8f3a' stroke='#0a2'/><text x='22' y='814' font-size='13'>tree</text>");
+            sb.Append("<line x1='0' y1='832' x2='14' y2='832' stroke='#3a2a1a' stroke-width='3'/><text x='22' y='836' font-size='13'>tank track (leads to a wreck)</text>");
+            sb.Append("<rect y='846' width='14' height='10' fill='#6b4a2a' stroke='#e8c89a'/><text x='22' y='856' font-size='13'>earth berm (lane shaper; 4 new ones replace groves)</text>");
+            sb.Append("<text y='886' font-size='12' fill='#bbb'>Spawns, resource points, objective and lane structure unchanged (see notes).</text>");
             sb.Append("</g></svg>");
 
             string dir = "Screenshots/ArtPass";

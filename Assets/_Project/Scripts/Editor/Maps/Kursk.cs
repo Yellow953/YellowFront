@@ -40,7 +40,7 @@ namespace YellowFront.EditorTools
                 new(-18, -20), new(-9, -26), new(14, -18), new(22, -28), new(-30, -8), new(31, -12), new(-5, -6), new(9, 3), new(-14, 14),
                 new(18, 18), new(-26, 28), new(8, 30), new(26, 38), new(-12, 44), new(-22, -36), new(36, -42), new(-40, 18), new(42, 12),
                 new(0, -12), new(-3, 22), new(12, -48), new(-16, -56), new(6, 56), new(-32, 52),
-                new(-93, -58), new(-118, -72), new(96, 66), new(122, 50), new(-112, 90), new(116, -64), new(-78, -50),
+                new(-93, -58), new(-118, -72), new(96, 66), new(122, 50), new(-112, 90), new(116, -64), new(-68, -74),
             }),
             lowPoly = true,
             layers = new[] { "LPGrass", "LPGrassDark", "LPMud", "Wheat", "Scorched", "LPPuddle", "RoadGravel", "Ploughed", "Stubble", "Rye", "WheatLight", "Sunflower", "WheatRich", "WheatGreen", "WheatLodged" },

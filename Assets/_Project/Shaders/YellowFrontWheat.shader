@@ -12,6 +12,7 @@ Shader "YellowFront/WheatInstanced"
         _EarTint("Ear tint", Color) = (0.66, 0.47, 0.18, 1)
         _Wind("Wind: dir x, dir z, speed, strength", Vector) = (0.86, 0.5, 1.0, 0.34)
         _Fade("Fade start, end (m)", Vector) = (70, 105, 0, 0)
+        _HeadMode("0 ears, 1 wildflowers", Float) = 0
     }
     SubShader
     {
@@ -21,7 +22,7 @@ Shader "YellowFront/WheatInstanced"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         StructuredBuffer<float4> _Data;
         CBUFFER_START(UnityPerMaterial)
-            float4 _ColorRipe, _ColorGreen, _ColorPale, _EarTint, _Wind, _Fade;
+            float4 _ColorRipe, _ColorGreen, _ColorPale, _EarTint, _Wind, _Fade; float _HeadMode;
         CBUFFER_END
 
         struct Attr { float3 pos : POSITION; float4 col : COLOR; uint iid : SV_InstanceID; };
@@ -77,8 +78,9 @@ Shader "YellowFront/WheatInstanced"
                 // tint: ripe gold to green-brown across the field, pale where lodged; ears warmer; stalks bleach a little where the gust bends them
                 float3 body = lerp(_ColorRipe.rgb, _ColorGreen.rgb, smoothstep(0.15, 0.7, d1.y));
                 body = lerp(body, _ColorPale.rgb, saturate(d1.z * 0.8 + smoothstep(0.8, 1.0, d1.y) * 0.5));
-                body = lerp(body, _EarTint.rgb, v.col.b * 0.8);
-                body *= 1.0 + 0.10 * gust;
+                float3 flower = d1.y < 0.3 ? float3(0.85, 0.82, 0.7) : d1.y < 0.55 ? float3(0.7, 0.1, 0.06) : d1.y < 0.8 ? float3(0.22, 0.3, 0.75) : float3(0.8, 0.62, 0.08);
+                body = lerp(body, lerp(_EarTint.rgb, flower, _HeadMode), v.col.b * 0.85);
+                body *= 0.92 + 0.22 * gust;
                 o.tint = body;
                 o.col = float4(v.col.r, gust, v.col.g, v.col.b);
                 o.fog = ComputeFogFactor(o.pos.z);
@@ -91,7 +93,7 @@ Shader "YellowFront/WheatInstanced"
                 Light l = GetMainLight(sc);
                 float3 n = float3(0, 1, 0);
                 float ndl = saturate(dot(n, l.direction) * 0.6 + 0.4);
-                float ao = lerp(0.28, 1.0, saturate(i.col.x));
+                float ao = lerp(0.4, 1.0, saturate(i.col.x));
                 float3 amb = SampleSH(n);
                 float3 c = i.tint * (l.color * ndl * l.shadowAttenuation + amb) * ao;
                 c = MixFog(c, i.fog);

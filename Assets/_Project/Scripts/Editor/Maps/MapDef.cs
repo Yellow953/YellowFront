@@ -16,6 +16,7 @@ namespace YellowFront.EditorTools
         public SupplyDef[] supplies;
         public Vector4[] fields = Array.Empty<Vector4>();   // x, z, width, depth
         public Vector2[] craters = Array.Empty<Vector2>();
+        public Vector2[][] trails = Array.Empty<Vector2[]>();   // narrow tank trails pressed through the crops (painted + track decals, no road banks)
         public bool urban;                   // paved streets, pavements and garden plots instead of open country
         public float drifts;                 // snow heaped over kerbs and street edges, 0 for none
         public float clouds;                 // strength of drifting cloud shadows, 0 for none
@@ -48,7 +49,7 @@ namespace YellowFront.EditorTools
         public float bermHeight = 2.2f;
         public Vector2[][] ravines = Array.Empty<Vector2[]>();
         public float ravineWidth = 9f, ravineDepth = 2.3f;
-        public int[] fieldKinds;            // per field: 0 ripe wheat, 1 ploughed, 2 stubble (needs the 9-layer palette)
+        public int[] fieldKinds;            // per field: 0 ripe wheat, 1 ploughed, 2 stubble/fallow, 3 sunflowers (needs the 9-layer palette)
 
         public string weather;              // particle prefab drifting round the camera (Resources/Fx), or null
         public Action<MapBuilder> populate;

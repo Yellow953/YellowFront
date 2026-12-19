@@ -5,8 +5,11 @@ namespace YellowFront.EditorTools
     /// <summary>Kursk, 1943: wet steppe, churned roads, a shelled village and the fight for Hill 252.</summary>
     public static class Kursk
     {
-        static readonly string[] Wood = { "LPTreeA", "LPTreeB", "LPTreeC", "LPTreeA", "LPTreeD" };
-        static readonly string[] Leafy = { "LPTreeA", "LPTreeB", "LPTreeC", "LPTreeD" };
+        // 1943 forest-steppe: trees belong to balkas, streams and villages; the open ground between is crops and grass
+        static readonly string[] Wood = { "Oak", "Ash", "Linden", "Oak", "Poplar" };
+        static readonly string[] Leafy = { "Oak", "Ash", "Linden" };
+        static readonly string[] RoadTrees = { "Poplar", "Poplar", "Willow" };
+        static readonly string[] BalkaTrees = { "Willow", "Oak", "Ash", "Willow" };
         static readonly string[] Shrubs = { "BushA", "BushB", "BushB" };
 
         public static MapDef Def => new()
@@ -33,8 +36,17 @@ namespace YellowFront.EditorTools
             },
             fields = new Vector4[]
             {
-                new(-105, -62, 60, 50), new(112, 58, 60, 50), new(-112, 62, 50, 50), new(108, -58, 50, 46),
+                new(-100, -64, 86, 52), new(104, 60, 86, 52), new(-116, 62, 64, 52), new(112, -60, 70, 50),
                 new(-46, 30, 26, 24), new(48, -30, 26, 24),
+            },
+            trails = new[]
+            {
+                new[] { new Vector2(-136f, -90f), new Vector2(-108f, -66f), new Vector2(-80f, -46f), new Vector2(-62f, -22f) },
+                new[] { new Vector2(-142f, -50f), new Vector2(-120f, -58f), new Vector2(-106f, -65f) },
+                new[] { new Vector2(136f, 92f), new Vector2(110f, 66f), new Vector2(82f, 44f), new Vector2(66f, 20f) },
+                new[] { new Vector2(142f, 52f), new Vector2(120f, 60f), new Vector2(106f, 64f) },
+                new[] { new Vector2(-150f, 40f), new Vector2(-122f, 52f), new Vector2(-96f, 70f) },
+                new[] { new Vector2(150f, -42f), new Vector2(122f, -52f), new Vector2(96f, -70f) },
             },
             craters = new Vector2[]
             {
@@ -45,7 +57,7 @@ namespace YellowFront.EditorTools
             lowPoly = true,
             layers = new[] { "LPGrass", "LPGrassDark", "LPMud", "Wheat", "Scorched", "LPPuddle", "RoadGravel", "Ploughed", "Stubble" },
             tiles = new[] { 7f, 9f, 6f, 7f, 6f, 6f, 4f, 5f, 4f },
-            fieldKinds = new[] { 1, 0, 2, 0, 1, 2 },      // ploughed / ripe wheat / stubble
+            fieldKinds = new[] { 0, 0, 2, 3, 2, 0 },      // ripe wheat / fallow with steppe grass / sunflowers
             berms = new[] { new Vector4(-40f, -35f, 14f, 7f), new Vector4(40f, -35f, 14f, 7f), new Vector4(-40f, 45f, 14f, 7f), new Vector4(40f, 45f, 14f, 7f) },
             ravines = new[]
             {
@@ -53,13 +65,13 @@ namespace YellowFront.EditorTools
                 new[] { new Vector2(-150f, 130f), new Vector2(-142f, 80f), new Vector2(-152f, 30f), new Vector2(-145f, -30f), new Vector2(-152f, -85f), new Vector2(-143f, -135f) },
             },
             sunAngles = new Vector3(40f, 225f, 0f),   // 40 deg up, shadows fall toward camera-left
-            sunColor = new Color(1f, 0.89f, 0.72f),   // ~5200K, #FFE3B8
+            sunColor = new Color(1f, 0.92f, 0.78f),   // ~5200K, #FFE3B8
             sunIntensity = 3.2f, shadowStrength = 0.85f,
             skyAmbient = new Color(0.58f, 0.68f, 0.88f), equatorAmbient = new Color(0.62f, 0.62f, 0.60f), groundAmbient = new Color(0.40f, 0.34f, 0.26f),
-            fogColor = new Color(0.74f, 0.70f, 0.62f),   // light warm haze
-            fogStart = 120f, fogEnd = 520f,
-            exposure = 1.0f, contrast = 8f, vignette = 0.1f, saturation = -10f, temperature = 6f,   // Kursk summer
-            shadowTint = new Color(0.88f, 0.95f, 1.06f), highlightTint = new Color(1.07f, 1.0f, 0.90f), greenShift = -6f,
+            fogColor = new Color(0.80f, 0.75f, 0.64f),   // dust haze
+            fogStart = 100f, fogEnd = 450f,
+            exposure = 1.1f, contrast = 3f, vignette = 0.08f, saturation = -17f, temperature = 8f,   // Kursk summer
+            shadowTint = new Color(0.92f, 0.96f, 1.04f), highlightTint = new Color(1.06f, 1.02f, 0.94f), greenShift = -6f,
             clouds = 0.12f,
             populate = Populate,
         };
@@ -70,7 +82,7 @@ namespace YellowFront.EditorTools
             foreach (var bm in m.Def.berms)
             {
                 m.BermBlocker(bm.x, bm.y, new Vector3(5f, 2.4f, bm.z * 2f));
-                for (int i = 0; i < 46; i++)
+                for (int i = 0; i < 16; i++)
                     m.Put(Shrubs[m.Rng.Next(3)], bm.x + m.R(-bm.w * 0.6f, bm.w * 0.6f), bm.y + m.R(-bm.z * 0.9f, bm.z * 0.9f), m.R(0f, 360f), m.R(0.5f, 1f));
                 for (int i = 0; i < 9; i++)
                     m.Put("Boulder", bm.x + m.R(-bm.w * 0.5f, bm.w * 0.5f), bm.y + m.R(-bm.z * 0.8f, bm.z * 0.8f), m.R(0f, 360f), m.R(0.12f, 0.35f));
@@ -118,6 +130,9 @@ namespace YellowFront.EditorTools
                     var (model, w, d) = cottages[m.Rng.Next(cottages.Length)];
                     m.Solid(model, x, zz, (side > 0 ? 180f : 0f) + m.R(-10f, 10f) + (m.R() < 0.2f ? 90f : 0f), new Vector3(w, 3.6f, d));
                     taken.Add(new Vector2(x, zz));
+                    // cherry/apple behind the house, a poplar or willow at the corner: the villages are where the trees are
+                    if (m.R() < 0.8f) m.Put("Apple", x + m.R(-4f, 4f), zz + side * m.R(6f, 9f), m.R(0f, 360f), m.R(0.9f, 1.2f));
+                    if (m.R() < 0.3f) m.Put(m.R() < 0.6f ? "Poplar" : "Willow", x + m.R(6f, 9f) * (m.R() < 0.5f ? 1f : -1f), zz + side * m.R(2f, 7f), m.R(0f, 360f), m.R(0.85f, 1.15f));
                     // kitchen garden: fence stretch, woodpile or cart by the gate
                     if (m.R() < 0.7f) m.Put("PlankFence", x + m.R(-3f, 3f), zz + side * m.R(4.5f, 6f), m.R(-8f, 8f));
                     if (m.R() < 0.35f) m.Put("LogPile", x + m.R(4f, 6f), zz + m.R(-2f, 2f), m.R(0f, 360f));
@@ -132,25 +147,24 @@ namespace YellowFront.EditorTools
             m.Put("Barrels", 74f, -10f, 0f);
             m.Put("Barrels", 70f, 11f, 80f);
 
-            m.Forest(-100f, -30f, 20f, 20f, Wood);
-            m.Forest(100f, -30f, 20f, 20f, Wood);
-            m.Forest(-100f, 40f, 20f, 20f, Wood);
-            m.Forest(100f, 40f, 20f, 20f, Wood);
-            m.Forest(-22f, -38f, 12f, 14f, Wood);
-            m.Forest(22f, -38f, 12f, 14f, Wood);
-            m.Forest(-22f, 48f, 12f, 14f, Wood);
-            m.Forest(22f, 48f, 12f, 14f, Wood);
+            // the blockers stay (they shape the lanes); what grows on them is a small grove, not a wood
+            m.Forest(-100f, -30f, 20f, 20f, Wood, "BushA", 0.3f);
+            m.Forest(100f, -30f, 20f, 20f, Wood, "BushA", 0.5f);
+            m.Forest(-100f, 40f, 20f, 20f, Wood, "BushA", 0.5f);
+            m.Forest(100f, 40f, 20f, 20f, Wood, "BushA", 0.3f);
+            m.Forest(-22f, -38f, 12f, 14f, Wood, "BushA", 0.3f);
+            m.Forest(22f, -38f, 12f, 14f, Wood, "BushA", 0.3f);
+            m.Forest(-22f, 48f, 12f, 14f, Wood, "BushA", 0.3f);
+            m.Forest(22f, 48f, 12f, 14f, Wood, "BushA", 0.3f);
 
             // lone trees and orchard rows
             foreach (var p in new[]
             {
-                new Vector2(-33, -58), new Vector2(34, -60), new Vector2(31, -52), new Vector2(-30, 66), new Vector2(33, 62),
-                new Vector2(-56, -50), new Vector2(57, 52), new Vector2(-14, -92), new Vector2(18, -94), new Vector2(-34, -88),
-                new Vector2(33, -82), new Vector2(-8, -100), new Vector2(54, -68), new Vector2(-62, 62),
+                new Vector2(-33, -58), new Vector2(34, -60), new Vector2(-30, 66), new Vector2(57, 52), new Vector2(-14, -96), new Vector2(54, -74),
             })
             {
-                m.Put(Leafy[m.Rng.Next(Leafy.Length)], p.x, p.y, m.R(0f, 360f), m.R(0.8f, 1.1f));
-                for (int i = 0; i < 4; i++)
+                m.Put(Leafy[m.Rng.Next(Leafy.Length)], p.x, p.y, m.R(0f, 360f), m.R(0.9f, 1.15f));
+                for (int i = 0; i < 2; i++)
                     m.Put(Shrubs[m.Rng.Next(3)], p.x + m.R(-3.5f, 3.5f), p.y + m.R(-3.5f, 3.5f), m.R(0f, 360f), m.R(0.6f, 1f));
             }
 
@@ -164,8 +178,8 @@ namespace YellowFront.EditorTools
                         var p = a + (b - a).normalized * t + side * ((m.R() < 0.5f ? -1f : 1f) * m.R(7f, 13f));
                         if (!m.Open(p.x, p.y, 6f) || Mathf.Abs(p.x) < 6f) continue;
                         float roll = m.R();
-                        if (roll < 0.55f) m.Put(Leafy[m.Rng.Next(Leafy.Length)], p.x, p.y, m.R(0f, 360f), m.R(0.7f, 1f));
-                        else if (roll < 0.8f) m.Put("PlankFence", p.x, p.y, Mathf.Atan2((b - a).x, (b - a).y) * Mathf.Rad2Deg + 90f + m.R(-9f, 9f));
+                        if (roll < 0.1f) m.Put(RoadTrees[m.Rng.Next(RoadTrees.Length)], p.x, p.y, m.R(0f, 360f), m.R(0.85f, 1.15f));
+                        else if (roll < 0.55f) m.Put("PlankFence", p.x, p.y, Mathf.Atan2((b - a).x, (b - a).y) * Mathf.Rad2Deg + 90f + m.R(-9f, 9f));
                         else m.Put("LogPile", p.x, p.y, m.R(0f, 360f), m.R(0.6f, 0.9f));
                     }
                 }
@@ -190,23 +204,22 @@ namespace YellowFront.EditorTools
             {
                 var f = m.Def.fields[fi];
                 float x0 = f.x - f.z / 2f - 1.6f, x1 = f.x + f.z / 2f + 1.6f, z0 = f.y - f.w / 2f - 1.6f, z1 = f.y + f.w / 2f + 1.6f;
-                m.Hedgerow(new Vector2(x0, z1), new Vector2(x1, z1), Shrubs, Leafy);
-                m.Hedgerow(new Vector2(x0, z0), new Vector2(x0, z1), Shrubs, Leafy, 2.6f, 0.2f);
-                m.Hedgerow(new Vector2(x1, z0), new Vector2(x1, z1), Shrubs, Leafy, 2.6f, 0.2f);
                 // the near side is a plank fence with gaps, not a hedge
                 for (float x = x0 + 3f; x < x1 - 3f; x += 5.8f)
                     if (m.R() < 0.85f && m.Open(x, z0, 3.5f)) m.Put("PlankFence", x, z0, m.R(-2f, 2f));
             }
-            m.TreeLine(new Vector2(-135f, -106f), new Vector2(-62f, -113f), Leafy, 6.5f);
-            m.TreeLine(new Vector2(135f, 108f), new Vector2(62f, 116f), Leafy, 6.5f);
-            m.TreeLine(new Vector2(-6f, 108f), new Vector2(-70f, 100f), Leafy, 7f);
-            foreach (var orchard in new[] { new Vector2(62f, -62f), new Vector2(-72f, 78f) })
-                for (int i = 0; i < 6; i++)
-                    for (int j = 0; j < 4; j++)
+            m.TreeLine(new Vector2(-6f, 108f), new Vector2(-70f, 100f), RoadTrees, 11f, 1.5f, 0.9f, 1.15f);
+            foreach (var orchard in new[] { new Vector2(62f, -62f), new Vector2(-72f, 78f), new Vector2(-80f, -26f), new Vector2(80f, 26f) })
+            {
+                int cols = orchard.y * orchard.y > 1500f ? 6 : 4, rows = orchard.y * orchard.y > 1500f ? 4 : 3;
+                for (int i = 0; i < cols; i++)
+                    for (int j = 0; j < rows; j++)
                     {
-                        float ox = orchard.x + (i - 2.5f) * 6.4f + m.R(-0.5f, 0.5f), oz = orchard.y + (j - 1.5f) * 6.4f + m.R(-0.5f, 0.5f);
-                        if (m.R() < 0.9f) m.Put(Leafy[m.Rng.Next(Leafy.Length)], ox, oz, m.R(0f, 360f), m.R(0.5f, 0.68f));
+                        // rows with a little irregularity, a gap where a tree died
+                        float ox = orchard.x + (i - (cols - 1) / 2f) * 6.2f + m.R(-0.4f, 0.4f), oz = orchard.y + (j - (rows - 1) / 2f) * 6.2f + m.R(-0.4f, 0.4f);
+                        if (m.R() < 0.92f && m.Open(ox, oz, 3f)) m.Put("Apple", ox, oz, m.R(0f, 360f), m.R(0.9f, 1.12f));
                     }
+            }
             // balka: scrub and the odd tree on the banks, rank bushes in the bed
             foreach (var line in m.Def.ravines)
                 for (int i = 0; i + 1 < line.Length; i++)
@@ -218,7 +231,7 @@ namespace YellowFront.EditorTools
                         float off = m.R(-1f, 1f) * m.Def.ravineWidth * 1.1f;
                         var q = c + n * off;
                         if (m.DistToRoad(q.x, q.y) < 8f) continue;
-                        if (Mathf.Abs(off) > m.Def.ravineWidth * 0.55f && m.R() < 0.3f) m.Put(Leafy[m.Rng.Next(Leafy.Length)], q.x, q.y, m.R(0f, 360f), m.R(0.6f, 0.95f));
+                        if (Mathf.Abs(off) > m.Def.ravineWidth * 0.55f && m.R() < 0.34f) m.Put(BalkaTrees[m.Rng.Next(BalkaTrees.Length)], q.x, q.y, m.R(0f, 360f), m.R(0.85f, 1.15f));
                         else m.Put(Shrubs[m.Rng.Next(3)], q.x, q.y, m.R(0f, 360f), m.R(0.6f, 1.1f));
                     }
                 }
@@ -227,7 +240,7 @@ namespace YellowFront.EditorTools
             {
                 var c = m.Def.craters[ci];
                 m.Decal("Crater", c.x, c.y, m.R(3.4f, 5f), m.R(0f, 360f), m.R(0.8f, 1.3f));
-                m.Decal("Blast", c.x, c.y, m.R(5.5f, 8f), m.R(0f, 360f), m.R(0.7f, 1.4f));
+                m.Decal("Blast", c.x, c.y, m.R(4.2f, 6.2f), m.R(0f, 360f), m.R(0.7f, 1.4f));
                 for (int k = 0; k < 7; k++)   // flung clods on the rim
                 {
                     float a = m.R(0f, 6.28f), rr = m.R(3.2f, 6f);
@@ -237,6 +250,7 @@ namespace YellowFront.EditorTools
                 if (ci % 3 == 1 && m.Open(c.x + 5f, c.y + 3f, 6f)) m.Put("BurntTreeA", c.x + m.R(3.5f, 6f), c.y + m.R(-4f, 4f), m.R(0f, 360f), m.R(0.8f, 1.1f));
             }
             m.TrackRoads();
+            m.TrackTrails();
             m.Decals("MudSplash", 30, 4f, 8f, 110f);
             // strongpoints dug in on both lanes, facing the likely approach
             foreach (var sx in new[] { -1f, 1f })
@@ -270,6 +284,7 @@ namespace YellowFront.EditorTools
                     m.Put("WireFence", -24f + i * 6.2f, z, 0f);
 
             for (float z = -66f; z <= 80f; z += 22f) m.Put("Pole", 7.5f - Mathf.Sin(z * 0.05f) * 3f, z, 0f);
+            for (float x = -150f; x <= 150f; x += 32f) m.Put("Pole", x, RoadZ(x) + 6.5f, 90f);
 
             foreach (var f in m.Def.fields)
                 for (int i = 0; i < 3; i++)
@@ -279,12 +294,12 @@ namespace YellowFront.EditorTools
             foreach (var c in m.Def.craters)
                 if (m.R() < 0.6f && m.DistToRoad(c.x, c.y) > 3f)
                     m.Put("Debris", c.x + m.R(-2f, 2f), c.y + m.R(-2f, 2f), m.R(0f, 360f), m.R(0.4f, 0.8f));
-            m.Scatter(Shrubs, 55, 3, 2.2f, 0.4f, 0.8f);
+            m.Scatter(Shrubs, 22, 3, 2.2f, 0.4f, 0.8f);
             m.Scatter(new[] { "Boulder" }, 30, 3, 2.5f, 0.1f, 0.25f);
             m.Scatter(new[] { "Boulder" }, 10, 2, 3f, 0.6f, 1f);
-            m.Scatter(Leafy, 40, 2, 4f, 0.65f, 0.95f);
+            m.Scatter(Leafy, 6, 3, 5f, 0.9f, 1.15f);   // a few small groves out in the fields
 
-            m.Border(Wood, 600);
+            m.Border(Wood, 200);
         }
 
         static void Ruin(MapBuilder m, string prop, float x, float z, float yaw)

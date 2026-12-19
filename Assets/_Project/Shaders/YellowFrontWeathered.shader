@@ -34,6 +34,10 @@ Shader "YellowFront/Weathered"
         [Toggle] _UpNormals("Light as ground (grass)", Float) = 0
         _Translucency("Translucency", Range(0,1)) = 0
         _TranslucencyColor("Translucency Colour", Color) = (0.55,0.62,0.18,1)
+        [Toggle] _VertexWind("Vertex colour: R=AO G=flutter B=sway", Float) = 0
+
+        [Header(Snow)]
+        _SnowAffect("Takes Snow (0/1)", Float) = 1
     }
 
     SubShader
@@ -43,15 +47,17 @@ Shader "YellowFront/Weathered"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST; half4 _BaseColor; half _BumpScale, _Smoothness, _Cutoff;
             half4 _GrimeColor; float _GrimeHeight; half _GrimeStrength; float _DetailScale; half _DetailStrength, _Desaturate, _VarHue, _VarValue;
-            float _UpNormals, _WindStrength, _WindSpeed, _WindHeight, _Flutter; half _Translucency; half4 _TranslucencyColor;
+            float _UpNormals, _WindStrength, _WindSpeed, _WindHeight, _Flutter, _VertexWind, _SnowAffect; half _Translucency; half4 _TranslucencyColor;
         CBUFFER_END
 
+        float _YF_SnowAmount;   // global, set per map by MapSnow: 0 = none, 1 = everything upward-facing is white
         float Hash13(float3 p) { p = frac(p * 0.1031); p += dot(p, p.zyx + 31.32); return frac((p.x + p.y) * p.z); }
         float VNoise(float3 p)
         {
@@ -61,15 +67,17 @@ Shader "YellowFront/Weathered"
         }
         // terrain detail instancing does not supply unity_WorldToObject, so build normals from the object matrix (uniform scale)
         float3 NormalToWorld(float3 n) { float3 w = mul((float3x3)unity_ObjectToWorld, n); return dot(w, w) < 1e-4 ? float3(0, 1, 0) : normalize(w); }   // detail meshes can arrive without normals: treat as up, lit like the ground
-        float3 Wind(float3 posOS, float3 originWS, float3 posWS)
+        float3 Wind(float3 posOS, float3 originWS, float3 posWS, float4 vc)
         {
             if (_WindStrength <= 0 && _Flutter <= 0) return float3(0,0,0);
             float h = saturate(posOS.y / max(_WindHeight, 0.01));
+            float swayW = _VertexWind > 0.5 ? vc.b : h * h;
+            float flutW = _VertexWind > 0.5 ? vc.g : h;
             float phase = originWS.x * 0.37 + originWS.z * 0.23;
             float t = _Time.y * _WindSpeed;
             float gust = sin(t + phase) * 0.6 + sin(t * 2.3 + phase * 1.7) * 0.4 + 0.35;
-            float3 sway = float3(gust, 0, gust * 0.45) * _WindStrength * h * h;
-            float3 flut = sin(posWS * 3.1 + t * 4.0 + phase) * _Flutter * h;
+            float3 sway = float3(gust, 0, gust * 0.45) * _WindStrength * swayW;
+            float3 flut = sin(posWS * 3.1 + t * 4.0 + phase) * _Flutter * flutW;
             return sway + flut;
         }
         ENDHLSL
@@ -84,6 +92,7 @@ Shader "YellowFront/Weathered"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local _NORMALMAP
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
@@ -94,11 +103,11 @@ Shader "YellowFront/Weathered"
             #pragma multi_compile_fog
             #pragma multi_compile _ LIGHTMAP_ON
 
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 positionWS : TEXCOORD1; float3 normalWS : TEXCOORD2;
-                float4 tangentWS : TEXCOORD3; float3 originWS : TEXCOORD4; float fogFactor : TEXCOORD5; float localY : TEXCOORD6;
+                float4 tangentWS : TEXCOORD3; float3 originWS : TEXCOORD4; float fogFactor : TEXCOORD5; float localY : TEXCOORD6; float4 vcol : TEXCOORD7;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -108,9 +117,9 @@ Shader "YellowFront/Weathered"
                 UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o);
                 float3 posWS = TransformObjectToWorld(v.positionOS.xyz);
                 float3 originWS = float3(unity_ObjectToWorld._m03, unity_ObjectToWorld._m13, unity_ObjectToWorld._m23);
-                posWS += Wind(v.positionOS.xyz * length(unity_ObjectToWorld._m01_m11_m21), originWS, posWS);
+                posWS += Wind(v.positionOS.xyz * length(unity_ObjectToWorld._m01_m11_m21), originWS, posWS, v.color);
                 o.positionWS = posWS; o.originWS = originWS;
-                o.localY = posWS.y - originWS.y;
+                o.localY = posWS.y - originWS.y; o.vcol = v.color;
                 o.positionCS = TransformWorldToHClip(posWS);
                 o.normalWS = NormalToWorld(v.normalOS);
                 o.tangentWS = float4(TransformObjectToWorldDir(v.tangentOS.xyz), v.tangentOS.w * GetOddNegativeScale());
@@ -129,6 +138,9 @@ Shader "YellowFront/Weathered"
             half4 frag(Varyings i, half facing : VFACE) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(i.positionCS);
+                #endif
                 half4 albedoA = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 #if defined(_ALPHATEST_ON)
                     clip(albedoA.a - _Cutoff);
@@ -139,6 +151,8 @@ Shader "YellowFront/Weathered"
                 float seed = Hash13(floor(i.originWS * 0.5));
                 albedo = HueShift(albedo, (seed - 0.5) * 2 * _VarHue);
                 albedo *= 1 + (Hash13(floor(i.originWS * 0.5) + 7.3) - 0.5) * 2 * _VarValue;
+
+                if (_VertexWind > 0.5) albedo *= lerp(0.35, 1.0, i.vcol.r);   // baked ambient occlusion
 
                 // palette: pull everything slightly toward grey
                 half lum = dot(albedo, half3(0.299, 0.587, 0.114));
@@ -165,6 +179,15 @@ Shader "YellowFront/Weathered"
                 #endif
 
                 if (_UpNormals > 0.5) nWS = float3(0, 1, 0);
+
+                // snow: anything facing the sky takes it, ragged by noise; amount is a per-map global
+                half snow = 0;
+                if (_YF_SnowAmount > 0.001 && _SnowAffect > 0.5 && _UpNormals < 0.5)
+                {
+                    float sn = nWS.y + (VNoise(i.positionWS * 2.3) - 0.5) * 0.55 + (VNoise(i.positionWS * 9.0) - 0.5) * 0.18;
+                    snow = smoothstep(1.0 - 0.75 * _YF_SnowAmount, 1.02 - 0.6 * _YF_SnowAmount, sn) * saturate(_YF_SnowAmount * 1.4);
+                    albedo = lerp(albedo, half3(0.86, 0.9, 0.97), snow);
+                }
                 InputData inputData = (InputData)0;
                 inputData.positionWS = i.positionWS;
                 inputData.normalWS = nWS;
@@ -176,7 +199,7 @@ Shader "YellowFront/Weathered"
                 inputData.shadowMask = half4(1,1,1,1);
 
                 SurfaceData s = (SurfaceData)0;
-                s.albedo = albedo; s.smoothness = _Smoothness; s.metallic = 0; s.occlusion = 1; s.alpha = 1; s.normalTS = nTS;
+                s.albedo = albedo; s.smoothness = lerp(_Smoothness, 0.35, snow); s.metallic = 0; s.occlusion = 1; s.alpha = 1; s.normalTS = nTS;
                 half4 col = UniversalFragmentPBR(inputData, s);
 
                 // translucency: light leaking through leaves when the sun is behind them
@@ -204,17 +227,18 @@ Shader "YellowFront/Weathered"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
             float3 _LightDirection; float3 _LightPosition;
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             Varyings vert(Attributes v)
             {
                 Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o);
                 float3 posWS = TransformObjectToWorld(v.positionOS.xyz);
                 float3 originWS = float3(unity_ObjectToWorld._m03, unity_ObjectToWorld._m13, unity_ObjectToWorld._m23);
-                posWS += Wind(v.positionOS.xyz * length(unity_ObjectToWorld._m01_m11_m21), originWS, posWS);
+                posWS += Wind(v.positionOS.xyz * length(unity_ObjectToWorld._m01_m11_m21), originWS, posWS, v.color);
                 float3 nWS = NormalToWorld(v.normalOS);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                     float3 ld = normalize(_LightPosition - posWS);
@@ -233,6 +257,9 @@ Shader "YellowFront/Weathered"
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(i.positionCS);
+                #endif
                 #if defined(_ALPHATEST_ON)
                     clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
                 #endif
@@ -251,21 +278,25 @@ Shader "YellowFront/Weathered"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma shader_feature_local_fragment _ALPHATEST_ON
-            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             Varyings vert(Attributes v)
             {
                 Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o);
                 float3 posWS = TransformObjectToWorld(v.positionOS.xyz);
                 float3 originWS = float3(unity_ObjectToWorld._m03, unity_ObjectToWorld._m13, unity_ObjectToWorld._m23);
-                posWS += Wind(v.positionOS.xyz * length(unity_ObjectToWorld._m01_m11_m21), originWS, posWS);
+                posWS += Wind(v.positionOS.xyz * length(unity_ObjectToWorld._m01_m11_m21), originWS, posWS, v.color);
                 o.positionCS = TransformWorldToHClip(posWS); o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 return o;
             }
             half frag(Varyings i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(i.positionCS);
+                #endif
                 #if defined(_ALPHATEST_ON)
                     clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
                 #endif
@@ -284,17 +315,18 @@ Shader "YellowFront/Weathered"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/UnityInstancing.hlsl"
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 normalWS : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
             Varyings vert(Attributes v)
             {
                 Varyings o = (Varyings)0; UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o);
                 float3 posWS = TransformObjectToWorld(v.positionOS.xyz);
                 float3 originWS = float3(unity_ObjectToWorld._m03, unity_ObjectToWorld._m13, unity_ObjectToWorld._m23);
-                posWS += Wind(v.positionOS.xyz * length(unity_ObjectToWorld._m01_m11_m21), originWS, posWS);
+                posWS += Wind(v.positionOS.xyz * length(unity_ObjectToWorld._m01_m11_m21), originWS, posWS, v.color);
                 o.positionCS = TransformWorldToHClip(posWS); o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 o.normalWS = NormalToWorld(v.normalOS);
                 return o;
@@ -302,6 +334,9 @@ Shader "YellowFront/Weathered"
             void frag(Varyings i, out half4 outNormalWS : SV_Target0)
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                #if defined(LOD_FADE_CROSSFADE)
+                    LODFadeCrossFade(i.positionCS);
+                #endif
                 #if defined(_ALPHATEST_ON)
                     clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a * _BaseColor.a - _Cutoff);
                 #endif

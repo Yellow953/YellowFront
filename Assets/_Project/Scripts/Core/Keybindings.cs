@@ -7,7 +7,7 @@ namespace YellowFront.Core
     {
         PanUp, PanDown, PanLeft, PanRight, RotateLeft, RotateRight,
         AttackMove, Evacuate, Deselect, Pause, JumpToEvent, SelectArmy, IdleDozer, Menu,
-        Power1, Power2, Power3, ToggleFog, ToggleSkin,
+        Power1, Power2, Power3, ToggleFog, ToggleSkin, CycleQuality,
         Group1, Group2, Group3, Group4, Group5, Group6, Group7, Group8, Group9,
     }
 
@@ -23,7 +23,7 @@ namespace YellowFront.Core
             { Cmd.RotateLeft, Key.Comma }, { Cmd.RotateRight, Key.Period },
             { Cmd.AttackMove, Key.A }, { Cmd.Evacuate, Key.E },
             { Cmd.Deselect, Key.Escape }, { Cmd.SelectArmy, Key.A }, { Cmd.IdleDozer, Key.Home }, { Cmd.Menu, Key.F10 }, { Cmd.Pause, Key.P }, { Cmd.JumpToEvent, Key.Space },
-            { Cmd.Power1, Key.F1 }, { Cmd.Power2, Key.F2 }, { Cmd.Power3, Key.F3 }, { Cmd.ToggleFog, Key.F9 }, { Cmd.ToggleSkin, Key.F8 },
+            { Cmd.Power1, Key.F1 }, { Cmd.Power2, Key.F2 }, { Cmd.Power3, Key.F3 }, { Cmd.ToggleFog, Key.F9 }, { Cmd.ToggleSkin, Key.F8 }, { Cmd.CycleQuality, Key.F7 },
             { Cmd.Group1, Key.Digit1 }, { Cmd.Group2, Key.Digit2 }, { Cmd.Group3, Key.Digit3 }, { Cmd.Group4, Key.Digit4 },
             { Cmd.Group5, Key.Digit5 }, { Cmd.Group6, Key.Digit6 }, { Cmd.Group7, Key.Digit7 }, { Cmd.Group8, Key.Digit8 },
             { Cmd.Group9, Key.Digit9 },

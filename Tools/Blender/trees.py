@@ -20,19 +20,20 @@ TEX_DIR = os.path.join(ROOT, 'Assets', '_Project', 'Models', 'Trees', 'Textures'
 
 # species: kind, height, trunk radius, crown params, leaf texture style/colours, card size
 SPECIES = {
-    'Oak':     dict(kind='broad', h=11, r=0.42, clear=0.30, nb=7, elev=32, blen=0.46, droop=0.10, depth=3, card=2.1, leaf='oak', col=(0x5a, 0x77, 0x2d), bark=(0x4a, 0x3a, 0x2c)),
-    'Ash':     dict(kind='broad', h=14, r=0.30, clear=0.38, nb=8, elev=45, blen=0.42, droop=0.04, depth=3, card=1.9, leaf='ash', col=(0x6c, 0x8c, 0x38), bark=(0x6a, 0x62, 0x55)),
-    'Willow':  dict(kind='broad', h=9, r=0.36, clear=0.28, nb=9, elev=45, blen=0.42, droop=0.75, depth=3, card=1.5, leaf='willow', col=(0x86, 0x9a, 0x55), bark=(0x58, 0x4a, 0x38)),
-    'Poplar':  dict(kind='column', h=18, r=0.30, clear=0.18, nb=22, elev=72, blen=0.16, droop=0.0, depth=2, card=1.7, leaf='poplar', col=(0x5c, 0x7e, 0x34), bark=(0x62, 0x5a, 0x4a)),
-    'Apple':   dict(kind='broad', h=4.6, r=0.17, clear=0.30, nb=6, elev=45, blen=0.55, droop=0.12, depth=3, card=1.1, leaf='apple', col=(0x63, 0x8c, 0x38), bark=(0x4f, 0x42, 0x38)),
-    'Birch':   dict(kind='broad', h=12, r=0.17, clear=0.40, nb=8, elev=50, blen=0.34, droop=0.30, depth=3, card=1.5, leaf='birch', col=(0x86, 0xa2, 0x40), bark=(0xdc, 0xd8, 0xcc)),
-    'Linden':  dict(kind='broad', h=13, r=0.38, clear=0.30, nb=8, elev=40, blen=0.48, droop=0.05, depth=3, card=1.9, leaf='linden', col=(0x4f, 0x72, 0x2c), bark=(0x4a, 0x40, 0x36)),
-    'Spruce':  dict(kind='spruce', h=14, r=0.28, clear=0.12, nb=0, elev=0, blen=0.30, droop=0.0, depth=1, card=1.0, leaf='spruce', col=(0x2a, 0x50, 0x38), bark=(0x4a, 0x38, 0x2c)),
-    'Pine':    dict(kind='pine', h=15, r=0.26, clear=0.58, nb=6, elev=35, blen=0.20, droop=0.0, depth=2, card=2.6, leaf='pine', col=(0x3a, 0x5c, 0x30), bark=(0x8a, 0x5a, 0x3a)),
-    'Dead':    dict(kind='dead', h=9, r=0.30, clear=0.40, nb=7, elev=45, blen=0.40, droop=0.0, depth=3, card=0, leaf='oak', col=(0x2a, 0x26, 0x22), bark=(0x2a, 0x26, 0x22)),
-    'Stump':   dict(kind='stump', h=1.4, r=0.38, clear=1, nb=0, elev=0, blen=0, droop=0, depth=0, card=0, leaf='oak', col=(0x30, 0x2a, 0x24), bark=(0x30, 0x2a, 0x24)),
+    'Oak':     dict(kind='broad', h=11, r=0.42, clear=0.30, nb=7, elev=32, blen=0.38, droop=0.10, depth=3, card=1.7, crown=0.40, cz=0.64, fill=10, leaf='oak', col=(0x5a, 0x77, 0x2d), bark=(0x4a, 0x3a, 0x2c)),
+    'Ash':     dict(kind='broad', h=14, r=0.30, clear=0.38, nb=8, elev=48, blen=0.30, droop=0.04, depth=3, card=1.6, crown=0.30, cz=0.66, fill=10, leaf='ash', col=(0x6c, 0x8c, 0x38), bark=(0x6a, 0x62, 0x55)),
+    'Willow':  dict(kind='broad', h=9, r=0.36, clear=0.28, nb=9, elev=45, blen=0.36, droop=0.75, depth=3, card=1.5, crown=0.42, cz=0.6, fill=0, leaf='willow', col=(0x86, 0x9a, 0x55), bark=(0x58, 0x4a, 0x38)),
+    'Poplar':  dict(kind='column', h=18, r=0.30, clear=0.18, nb=22, elev=72, blen=0.14, droop=0.0, depth=2, card=1.7, crown=0.17, cz=0.62, fill=12, leaf='poplar', col=(0x5c, 0x7e, 0x34), bark=(0x62, 0x5a, 0x4a)),
+    'Apple':   dict(kind='broad', h=4.6, r=0.17, clear=0.16, nb=9, elev=58, blen=0.40, droop=0.14, depth=3, card=1.3, crown=0.52, cz=0.62, fill=16, leaf='apple', col=(0x63, 0x8c, 0x38), bark=(0x4f, 0x42, 0x38)),
+    'Birch':   dict(kind='broad', h=12, r=0.17, clear=0.40, nb=8, elev=52, blen=0.28, droop=0.30, depth=3, card=1.5, crown=0.28, cz=0.68, fill=8, leaf='birch', col=(0x86, 0xa2, 0x40), bark=(0xdc, 0xd8, 0xcc)),
+    'Linden':  dict(kind='broad', h=13, r=0.38, clear=0.30, nb=8, elev=42, blen=0.34, droop=0.05, depth=3, card=1.6, crown=0.36, cz=0.64, fill=12, leaf='linden', col=(0x4f, 0x72, 0x2c), bark=(0x4a, 0x40, 0x36)),
+    'Spruce':  dict(kind='spruce', h=14, r=0.28, clear=0.10, nb=0, elev=0, blen=0.24, droop=0.0, depth=1, card=1.0, crown=0.24, cz=0.5, fill=0, leaf='spruce', col=(0x1f, 0x3f, 0x37), bark=(0x3a, 0x2c, 0x24)),
+    'Pine':    dict(kind='pine', h=15, r=0.26, clear=0.58, nb=6, elev=35, blen=0.20, droop=0.0, depth=2, card=2.6, crown=0.22, cz=0.8, fill=0, leaf='pine', col=(0x3a, 0x5c, 0x30), bark=(0x8a, 0x5a, 0x3a)),
+    'Dead':    dict(kind='dead', h=9, r=0.30, clear=0.40, nb=7, elev=45, blen=0.40, droop=0.0, depth=3, card=0, crown=0.4, cz=0.6, fill=0, leaf='oak', col=(0x2a, 0x26, 0x22), bark=(0x2a, 0x26, 0x22)),
+    'Stump':   dict(kind='stump', h=1.4, r=0.38, clear=1, nb=0, elev=0, blen=0, droop=0, depth=0, card=0, crown=0.4, cz=0.5, fill=0, leaf='oak', col=(0x30, 0x2a, 0x24), bark=(0x30, 0x2a, 0x24)),
 }
-LOD_DETAIL = (1.0, 0.55, 0.22)   # branch depth / card count scale per LOD
+DECIDUOUS = ('Oak', 'Ash', 'Willow', 'Poplar', 'Apple', 'Birch', 'Linden')   # these also ship a leafless winter ("Bare") mesh
+LOD_DETAIL = (1.0, 0.7, 0.28)   # branch depth / card count scale per LOD (LOD1 is the one the game mostly shows)
 SNOW = (0.93, 0.96, 1.0)
 
 
@@ -68,13 +69,13 @@ def leaf_texture(style, col, seed, snow=False):
                 apple=(20, 14, 9, 260, 0.0), birch=(16, 11, 8, 380, 0.0), linden=(22, 19, 14, 300, 0.0), spruce=(0, 0, 0, 0, 0), pine=(0, 0, 0, 0, 0))[style]
     if style in ('spruce', 'pine'):
         # a feathered spray: a central twig and short needle-clusters either side
-        for i in range(70 if style == 'spruce' else 55):
-            t = i / 70.0 if style == 'spruce' else i / 55.0
+        for i in range(120 if style == 'spruce' else 55):
+            t = i / 120.0 if style == 'spruce' else i / 55.0
             y = n * (0.06 + 0.88 * t)
             span = n * 0.46 * (math.sin(math.pi * min(1, t * 0.9 + 0.1)) ** 0.7)
             for side in (-1, 1):
                 x = n / 2 + side * span * rng.uniform(0.2, 1.0)
-                _stamp(img, x, y + rng.uniform(-6, 6), rng.uniform(26, 44), rng.uniform(5, 8), math.atan2(side * 0.35, 1) * side + rng.uniform(-0.25, 0.25), rng.choice(variants), rng)
+                _stamp(img, x, y + rng.uniform(-6, 6), (rng.uniform(46, 72) if style == 'spruce' else rng.uniform(26, 44)), (rng.uniform(10, 15) if style == 'spruce' else rng.uniform(5, 8)), math.atan2(side * 0.35, 1) * side + rng.uniform(-0.25, 0.25), rng.choice(variants), rng)
         _stamp(img, n / 2, n / 2, 10, n * 0.46, math.pi / 2, variants[0], rng)
     else:
         rx, ry, ry2, count, lobed = spec
@@ -95,7 +96,7 @@ def leaf_texture(style, col, seed, snow=False):
     return _save(img[::-1], name)
 
 
-def bark_texture(col, birch=False, seed=1):
+def bark_texture(col, birch=False, seed=1, tag=None):
     n = 256
     rng = np.random.default_rng(seed)
     base = np.array(col, dtype=np.float32) / 255.0
@@ -107,7 +108,7 @@ def bark_texture(col, birch=False, seed=1):
         for _ in range(26):
             y, x, w = rng.integers(0, n), rng.integers(0, n), rng.integers(10, 60)
             img[y:y + rng.integers(2, 5), x:x + w, :3] = 0.12
-    return _save(img, f'bark_{"birch" if birch else int(sum(col))}.png')
+    return _save(img, f'bark_{tag or ("birch" if birch else int(sum(col)))}.png')
 
 
 def _save(arr, name):
@@ -159,6 +160,7 @@ class Builder:
         self.uv = self.bm.loops.layers.uv.new('UVMap')
         self.leafpts = []   # (position, direction, size, weight)
         self.cards = []
+        self.bent = {}
 
     def _vert(self, p):
         return self.bm.verts.new(p)
@@ -255,75 +257,81 @@ class Builder:
                 self.leafpts.append((pts[-1] * 0.8 + Vector((0, 0, 0.2)), Vector((0, 0, 1)), 0.9))
 
     def spruce(self):
+        """A dense dark cone of stacked tiers: each tier a ring of broad drooping branch cards."""
         sp, rr = self.sp, self.rng
         H, r = sp['h'], sp['r']
         self.tube([Vector((0, 0, H * i / 4)) for i in range(5)], [r * (1.2 if i == 0 else 1 - 0.9 * i / 4) for i in range(5)], 0)
-        whorls = max(6, int(14 * (0.45 + 0.55 * self.detail)))
-        for w in range(whorls):
-            t = (w + 0.5) / whorls
-            z = H * (sp['clear'] + (0.98 - sp['clear']) * t)
-            L = H * sp['blen'] * (1 - t) ** 0.85 + 0.25
-            per = 5 if self.lod < 2 else 4
+        tiers = (13, 9, 6)[self.lod]
+        per = (9, 7, 5)[self.lod]
+        Rmax = H * sp['crown']
+        for w in range(tiers):
+            t = w / (tiers - 1)
+            z = H * (sp['clear'] + (0.985 - sp['clear']) * t)
+            R = Rmax * (1 - t) ** 0.92 + 0.35
             for k in range(per):
-                az = (w * 0.7 + k / per) * math.tau + rr.uniform(-0.2, 0.2)
-                d = Vector((math.cos(az), math.sin(az), -0.28 - 0.2 * (1 - t)))
-                self.leafpts.append((Vector((0, 0, z)) + d * L * 0.5, d * L, 'spray'))
+                az = (k + (0.5 if w % 2 else 0.0)) / per * math.tau + rr.uniform(-0.12, 0.12)
+                self.leafpts.append((z, az, R * rr.uniform(0.9, 1.1), per, t))
 
     # leaf cards -------------------------------------------------------------------------------------------------------------
     def add_cards(self):
-        sp, rr, bm = self.sp, self.rng, self.bm
-        if not sp['card'] or not self.leafpts:
+        sp, rr = self.sp, self.rng
+        if not sp['card']:
             return
         kind = sp['kind']
-        center = Vector((0, 0, sp['h'] * (0.62 if kind != 'pine' else 0.8)))
-        crown_r = max(0.5, sp['h'] * (0.45 if kind != 'column' else 0.2))
-        per = 3 if self.lod == 0 else 2 if self.lod == 1 else 1
-        scale = sp['card'] * 1.25 * (1.0 if self.lod == 0 else 1.3 if self.lod == 1 else 1.8)
-        if kind in ('broad', 'column') and sp['leaf'] != 'willow':
-            for _ in range(10 if self.lod == 0 else 6 if self.lod == 1 else 4):
-                a = rr.uniform(0, math.tau)
-                rad = crown_r * rr.uniform(0.0, 0.55)
-                q = center + Vector((math.cos(a) * rad, math.sin(a) * rad, rr.uniform(-0.3, 0.35) * sp['h'] * (0.6 if kind == 'column' else 0.35)))
-                self.quad(q, Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(0.1, 1))).normalized(), scale * 1.1, center, crown_r)
+        H = sp['h']
+        self.center = Vector((0, 0, H * sp['cz']))
+        self.crown_r = max(0.6, H * sp['crown'])
+        if kind == 'spruce':
+            for z, az, R, per, t in self.leafpts:
+                self.tier_card(z, az, R, per)
+            return
+        per = 3 if self.lod == 0 else 3 if self.lod == 1 else 1
+        scale = sp['card'] * 1.25 * (1.0, 1.15, 1.7)[self.lod]
+        nfill = int(sp['fill'] * (1.0, 0.85, 0.4)[self.lod])
+        for _ in range(nfill):
+            a = rr.uniform(0, math.tau)
+            rad = self.crown_r * rr.uniform(0.0, 0.7)
+            q = self.center + Vector((math.cos(a) * rad, math.sin(a) * rad, rr.uniform(-0.5, 0.5) * self.crown_r * (1.4 if kind == 'column' else 0.85)))
+            self.quad(q, Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(0.1, 1))).normalized(), scale * 1.1)
         for pos, d, w in self.leafpts:
-            if w == 'spray':
-                self.spray(pos, d, scale)
-                continue
             for _ in range(per):
                 size = scale * rr.uniform(0.8, 1.15) * (0.7 + 0.3 * w)
                 up = Vector((rr.uniform(-1, 1), rr.uniform(-1, 1), rr.uniform(-0.2, 1.0))).normalized()
+                tall = 1.0
                 if sp['leaf'] == 'willow':
                     up = Vector((rr.uniform(-0.2, 0.2), rr.uniform(-0.2, 0.2), -1)).normalized()
                     size *= 1.1
+                    tall = 1.5
                 if kind == 'pine':
                     up = Vector((rr.uniform(-0.15, 0.15), rr.uniform(-0.15, 0.15), 1)).normalized()
-                self.quad(pos + Vector((rr.uniform(-.3, .3), rr.uniform(-.3, .3), rr.uniform(-.2, .3))) * size * 0.5, up, size, center, crown_r,
-                          tall=1.5 if sp['leaf'] in ('willow',) else 1.0, flat=(kind == 'pine'))
+                self.quad(pos + Vector((rr.uniform(-.3, .3), rr.uniform(-.3, .3), rr.uniform(-.2, .3))) * size * 0.5, up, size, tall=tall, flat=(kind == 'pine'))
 
-    def spray(self, pos, d, scale):
-        """A feather-shaped needle spray lying along a spruce branch (two crossed cards, one drooping)."""
-        L = d.length
-        axis = d.normalized()
-        side = axis.cross(Vector((0, 0, 1))).normalized()
-        for tilt in (0.0, 1.0) if self.lod == 0 else (0.0,):
-            nrm = Vector((0, 0, 1)) if tilt == 0 else side
-            w = max(0.5, L * 0.55)
-            a = axis * (L * 0.5)
-            b = side * w * 0.5 if tilt == 0 else Vector((0, 0, w * 0.5))
-            self._card([pos - a - b, pos - a + b, pos + a + b, pos + a - b], pos, nrm)
+    def tier_card(self, z, az, R, per):
+        """A trapezoid card lying along a branch: narrow at the trunk, wide at the drooping tip."""
+        dirv = Vector((math.cos(az), math.sin(az), 0))
+        side = Vector((-dirv.y, dirv.x, 0))
+        drop = 0.42 * R + 0.35
+        wi = 0.30 * math.tau * 0.5 / per * 0.9
+        wo = max(0.5, math.tau * R / per * 1.45)
+        r_in = 0.12
+        c = [dirv * r_in - side * wi * 0.5 + Vector((0, 0, z)), dirv * r_in + side * wi * 0.5 + Vector((0, 0, z)),
+             dirv * R + side * wo * 0.5 + Vector((0, 0, z - drop)), dirv * R - side * wo * 0.5 + Vector((0, 0, z - drop))]
+        # texture: stem runs up the middle, tip at v=1
+        self._card(c[::-1], Vector((0, 0, z)), ((0, 1), (1, 1), (1, 0), (0, 0)), tier=True)   # wound so the front face looks up and out
 
-    def quad(self, p, up, size, center, crown_r, tall=1.0, flat=False):
+    def quad(self, p, up, size, tall=1.0, flat=False):
         rr = self.rng
         n = up
         a = Vector((1, 0, 0)) if abs(n.x) < 0.9 else Vector((0, 1, 0))
         u = n.cross(a).normalized() * size * 0.5
         v = n.cross(u).normalized() * size * 0.5 * tall
         if flat:
-            u = Vector((size * 0.5, 0, 0)).rotated(Vector((0, 0, 1)).to_track_quat('Z', 'Y'), ) if False else Vector((math.cos(rr.uniform(0, 3)), math.sin(rr.uniform(0, 3)), 0)) * size * 0.5
+            ang = rr.uniform(0, 6.28)
+            u = Vector((math.cos(ang), math.sin(ang), 0)) * size * 0.5
             v = Vector((-u.y, u.x, 0))
-        self._card([p - u - v, p + u - v, p + u + v, p - u + v], p, n, center, crown_r)
+        self._card([p - u - v, p + u - v, p + u + v, p - u + v], p, ((0, 0), (1, 0), (1, 1), (0, 1)))
 
-    def _card(self, corners, pos, normal, center=None, crown_r=1.0):
+    def _card(self, corners, pos, uvs, tier=False):
         bm = self.bm
         vs = [self._vert(c) for c in corners]
         try:
@@ -332,50 +340,64 @@ class Builder:
             return
         f.material_index = 1
         H = self.sp['h']
-        out = (pos - (center if center else Vector((0, 0, H * 0.5)))).length / crown_r if center else 0.5
-        ao = max(0.45, min(1.0, 0.45 + 0.7 * out))
+        if tier:
+            out = 0.75
+            ao = 0.5 + 0.5 * min(1.0, (corners[2].xy.length) / max(0.5, H * self.sp['crown']))
+        else:
+            out = (pos - self.center).length / self.crown_r
+            ao = max(0.4, min(1.0, 0.42 + 0.62 * out))
         sway = max(0.0, min(1.0, pos.z / H)) ** 1.5
-        uvs = ((0, 0), (1, 0), (1, 1), (0, 1))
-        sub = self.rng.choice([(0, 0), (0.5, 0), (0, 0.5), (0.5, 0.5)]) if False else (0, 0)
         for loop, uv in zip(f.loops, uvs):
             loop[self.col] = (ao, 1.0, sway, 0.0)
             loop[self.uv].uv = uv
-        self.cards.append(f)
+        # bent normals: shade the crown as one soft volume. Cards take the direction away from the crown centre (tiers: away from the
+        # trunk, tilted up) instead of their own face direction.
+        for v in vs:
+            if tier:
+                rad = Vector((v.co.x, v.co.y, 0))
+                n = (rad.normalized() * 0.75 + Vector((0, 0, 0.65))) if rad.length > 0.05 else Vector((0, 0, 1))
+            else:
+                n = v.co - self.center
+                n = (n.normalized() * 0.85 + Vector((0, 0, 0.35))) if n.length > 0.01 else Vector((0, 0, 1))
+            self.bent[v] = n.normalized()
 
     def finish(self, name):
-        sp = self.sp
         bm = self.bm
-        if sp['card']:
+        if self.sp['card']:
             self.add_cards()
-        mesh = bpy.data.meshes.new(name)
-        # snow: bark faces facing up take the snow material (index 2)
-        if self.snow:
-            for f in bm.faces:
-                if f.material_index == 0 and f.normal.z > 0.35:
-                    f.material_index = 2
         bm.normal_update()
+        bm.verts.index_update()
+        normals = [self.bent.get(v, v.normal.copy()) for v in bm.verts]
+        mesh = bpy.data.meshes.new(name)
         bm.to_mesh(mesh)
         bm.free()
+        try:
+            mesh.normals_split_custom_set_from_vertices(normals)
+        except Exception as e:   # older Blender: leave the face normals
+            print('bent normals failed', e)
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         return obj
 
 
-def build_tree(species, lod=0, seed=1, snow=False, name=None, deciduous_bare=None):
+def build_tree(species, lod=0, seed=1, name=None, bare=False, scale=1.0):
     sp = dict(SPECIES[species])
-    bare = snow and sp['kind'] in ('broad', 'column') if deciduous_bare is None else deciduous_bare
     if bare:
         sp['card'] = 0
-    b = Builder(sp, lod, seed, snow, name or f'{species}_LOD{lod}')
+    sp['h'] *= scale
+    sp['r'] *= scale
+    b = Builder(sp, lod, seed, False, name or f'{species}_LOD{lod}')
+    b.bent = {}
+    b.center = Vector((0, 0, sp['h'] * sp['cz']))
+    b.crown_r = max(0.6, sp['h'] * sp['crown'])
     b.grow()
     obj = b.finish(name or f'{species}_LOD{lod}')
-    bark = bark_texture(sp['bark'], species == 'Birch')
+    bark = bark_texture(sp['bark'], species == 'Birch', tag=species)
     obj.data.materials.append(material(f'Bark_{species}', bark))
     if sp['card']:
-        obj.data.materials.append(material(f'Leaf_{species}{"_snow" if snow else ""}', leaf_texture(sp['leaf'], sp['col'], 7, snow and sp['kind'] in ('spruce', 'pine')), alpha=True))
+        obj.data.materials.append(material(f'Leaf_{species}', leaf_texture(sp['leaf'], sp['col'], 7), alpha=True))
     else:
         obj.data.materials.append(material('NoLeaf', None, tint=(0.3, 0.3, 0.3)))
-    obj.data.materials.append(material('Snow', None, tint=SNOW))
     return obj
 
 
@@ -384,31 +406,142 @@ def tri_count(obj):
     return len(obj.data.loop_triangles)
 
 
+def snowify(obj):
+    """Preview only: the same up-facing + noise snow mask the game shader applies, so the previews match what Moscow will look like."""
+    for m in obj.data.materials:
+        if not m or not m.use_nodes:
+            continue
+        nt = m.node_tree
+        bsdf = nt.nodes.get('Principled BSDF')
+        if not bsdf:
+            continue
+        src = bsdf.inputs['Base Color'].links[0].from_socket if bsdf.inputs['Base Color'].links else None
+        geo = nt.nodes.new('ShaderNodeNewGeometry')
+        sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+        nt.links.new(geo.outputs['Normal'], sep.inputs[0])
+        noise = nt.nodes.new('ShaderNodeTexNoise')
+        noise.inputs['Scale'].default_value = 2.3
+        add = nt.nodes.new('ShaderNodeMath'); add.operation = 'ADD'
+        nt.links.new(sep.outputs['Z'], add.inputs[0])
+        sub = nt.nodes.new('ShaderNodeMath'); sub.operation = 'SUBTRACT'
+        nt.links.new(noise.outputs['Fac'], sub.inputs[0]); sub.inputs[1].default_value = 0.5
+        mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
+        nt.links.new(sub.outputs[0], mul.inputs[0]); mul.inputs[1].default_value = 0.55
+        nt.links.new(mul.outputs[0], add.inputs[1])
+        ramp = nt.nodes.new('ShaderNodeMapRange')
+        ramp.inputs['From Min'].default_value = 0.3; ramp.inputs['From Max'].default_value = 0.65
+        nt.links.new(add.outputs[0], ramp.inputs['Value'])
+        mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'
+        mix.inputs['B'].default_value = (0.86, 0.9, 0.97, 1)
+        nt.links.new(ramp.outputs['Result'], mix.inputs['Factor'])
+        if src:
+            nt.links.new(src, mix.inputs['A'])
+        else:
+            mix.inputs['A'].default_value = bsdf.inputs['Base Color'].default_value
+        nt.links.new(mix.outputs['Result'], bsdf.inputs['Base Color'])
+
+
+# --- billboards --------------------------------------------------------------------------------------------------------------
+def render_billboard(species, bare=False):
+    """Front and side orthographic renders (flat ambient light) side by side in one transparent PNG, for the far LOD."""
+    sys.path.append(os.path.dirname(__file__))
+    from lib import use_gpu
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    o = build_tree(species, 0, 11, bare=bare)
+    corners = [o.matrix_world @ Vector(c) for c in o.bound_box]
+    lo = Vector([min(c[i] for c in corners) for i in range(3)])
+    hi = Vector([max(c[i] for c in corners) for i in range(3)])
+    half_w = max(hi.x - lo.x, hi.y - lo.y) / 2 + 0.2
+    height = hi.z + 0.1
+    world = bpy.data.worlds.new('w'); scene.world = world; world.use_nodes = True
+    world.node_tree.nodes['Background'].inputs[0].default_value = (0.85, 0.88, 0.92, 1)
+    world.node_tree.nodes['Background'].inputs[1].default_value = 1.0
+    sun = bpy.data.lights.new('s', 'SUN'); sun.energy = 1.2
+    lamp = bpy.data.objects.new('s', sun); lamp.rotation_euler = (math.radians(55), 0, math.radians(30)); scene.collection.objects.link(lamp)
+    scene.render.engine = 'CYCLES'; use_gpu(scene)
+    scene.cycles.samples = 24; scene.cycles.use_denoising = False
+    scene.render.film_transparent = True
+    res_h = 512
+    res_w = int(res_h * (2 * half_w) / height)
+    scene.render.resolution_x, scene.render.resolution_y = res_w, res_h
+    cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'
+    cam.ortho_scale = max(2 * half_w * res_h / res_w, height) if False else height * 1.0
+    cam.shift_y = 0.0
+    eye = bpy.data.objects.new('c', cam); scene.collection.objects.link(eye); scene.camera = eye
+    cam.ortho_scale = height   # vertical extent = full height; width follows from the aspect
+    out = []
+    for k, ang in enumerate((0, 90)):
+        dirv = Vector((math.sin(math.radians(ang)), -math.cos(math.radians(ang)), 0))
+        eye.location = Vector((0, 0, height / 2)) + dirv * 60
+        eye.rotation_euler = (-dirv).to_track_quat('-Z', 'Y').to_euler()
+        # to_track_quat gives a camera looking along -dirv; keep Z up
+        path = os.path.join(TEX_DIR, f'_bb_{species}_{k}.png')
+        scene.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        out.append(path)
+    # stitch the two views side by side
+    imgs = [bpy.data.images.load(p) for p in out]
+    w, h = imgs[0].size
+    arr = np.zeros((h, w * 2, 4), dtype=np.float32)
+    for k, im in enumerate(imgs):
+        px = np.array(im.pixels[:], dtype=np.float32).reshape(h, w, 4)
+        arr[:, k * w:(k + 1) * w] = px
+    for k in range(2):
+        os.remove(out[k])
+    name = f'bb_{species}{"_bare" if bare else ""}.png'
+    _save(arr[::-1][::-1], name)
+    return name, 2 * half_w, height
+
+
+def billboard_mesh(species, width, height, bare=False, name=None):
+    """Two crossed quads that carry the billboard texture (front view on one, side view on the other)."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new('UVMap')
+    col = bm.loops.layers.color.new('Col')
+    hw = width / 2
+    for k in range(2):
+        if k == 0:
+            pts = [Vector((-hw, 0, 0)), Vector((hw, 0, 0)), Vector((hw, 0, height)), Vector((-hw, 0, height))]
+        else:
+            pts = [Vector((0, hw, 0)), Vector((0, -hw, 0)), Vector((0, -hw, height)), Vector((0, hw, height))]
+        f = bm.faces.new([bm.verts.new(p) for p in pts])
+        f.material_index = 0
+        for loop, (u, v) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+            loop[uv].uv = (0.5 * k + 0.5 * u, v)
+            loop[col] = (1.0, 0.6, (loop.vert.co.z / height) ** 1.5, 0.0)
+    mesh = bpy.data.meshes.new('bb')
+    bm.to_mesh(mesh); bm.free()
+    obj = bpy.data.objects.new(name or f'{species}_LOD3', mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
 # --- preview ---------------------------------------------------------------------------------------------------------------
 def preview(argv):
     sys.path.append(os.path.dirname(__file__))
     from lib import use_gpu
     which = [s for s in argv if not s.startswith('-')]
     snow = '--snow' in argv
-    outname = 'trees_snow' if snow else 'trees'
+    lod = 0 if '--lod0' in argv else 1
+    outname = ('trees_snow' if snow else 'trees') + ('_lod0' if lod == 0 else '')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     order = ['Oak', 'Ash', 'Willow', 'Poplar', 'Apple', 'Birch', 'Linden', 'Spruce', 'Pine', 'Dead', 'Stump']
     if which:
         order = which
-    gap = 6.5
+    gap = 9.0
     x0 = -gap * (len(order) - 1) / 2
+    rr = random.Random(5)
     tris = {}
     for i, s in enumerate(order):
-        o = build_tree(s, 0, 3 + i, snow)
+        bare = snow and s in DECIDUOUS
+        o = build_tree(s, lod, 3 + i, bare=bare, scale=rr.uniform(0.88, 1.12))
         o.location = (x0 + i * gap, 0, 0)
-        tris[s] = tri_count(o)
-        for lod in (1, 2):
-            t = build_tree(s, lod, 3 + i, snow)
-            tris[f'{s}_LOD{lod}'] = tri_count(t)
-            bpy.data.objects.remove(t)
+        if snow:
+            snowify(o)
+        tris[f'{s}_LOD{lod}'] = tri_count(o)
     print('TRIS', tris)
-    # the Tiger, by the first tree, for scale
     import glob
     tiger = glob.glob(os.path.join(ROOT, 'Tools/Blender/source/newc42/tiger.fbx'))
     if tiger:
@@ -418,7 +551,7 @@ def preview(argv):
         top = [o for o in new if o.parent is None]
         pts = [o.matrix_world @ Vector(c) for o in new if o.type == 'MESH' for c in o.bound_box]
         longest = max(max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(2))
-        k = 8.4 / longest   # a Tiger I is ~8.4 m over the gun
+        k = 8.4 / longest
         for o in top:
             o.scale *= k
         bpy.context.view_layer.update()
@@ -426,28 +559,24 @@ def preview(argv):
         floor = min(p.z for p in pts)
         for o in top:
             o.location.z -= floor
-        for o in top:
-            o.location += Vector((x0 + gap * 0.5, -7.0, 0))
+            o.location += Vector((x0 + gap * 0.5, -8.0, 0))
             o.rotation_euler.z += math.radians(-25)
-        print('TIGER', tiger[0])
     world = bpy.data.worlds.new('w')
     scene.world = world
     world.use_nodes = True
     bg = world.node_tree.nodes['Background']
-    snowy = snow
-    bg.inputs[0].default_value = (0.62, 0.68, 0.78, 1) if snowy else (0.62, 0.7, 0.85, 1)
+    bg.inputs[0].default_value = (0.62, 0.68, 0.78, 1) if snow else (0.62, 0.7, 0.85, 1)
     bg.inputs[1].default_value = 1.0
     bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 0, -0.02))
     gmat = bpy.data.materials.new('ground')
     gmat.use_nodes = True
-    gmat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.78, 0.82, 0.88, 1) if snowy else (0.30, 0.34, 0.12, 1)
+    gmat.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.78, 0.82, 0.88, 1) if snow else (0.30, 0.34, 0.12, 1)
     bpy.context.object.data.materials.append(gmat)
     sun = bpy.data.lights.new('sun', 'SUN')
-    sun.energy = 3.5 if snowy else 4.5
+    sun.energy = 3.5 if snow else 4.5
     lamp = bpy.data.objects.new('sun', sun)
     lamp.rotation_euler = (math.radians(50), 0, math.radians(-40))
     scene.collection.objects.link(lamp)
-
     scene.render.engine = 'CYCLES'
     use_gpu(scene)
     scene.cycles.samples = 28
@@ -456,7 +585,7 @@ def preview(argv):
 
     def shot(path, center, dist):
         cam = bpy.data.cameras.new('cam')
-        cam.angle = math.radians(32)   # game FOV (vertical in game; horizontal here, close enough for a size comparison)
+        cam.angle = math.radians(32)
         eye = bpy.data.objects.new('cam', cam)
         scene.collection.objects.link(eye)
         scene.camera = eye
@@ -468,13 +597,12 @@ def preview(argv):
         bpy.ops.render.render(write_still=True)
     out = os.path.join(ROOT, 'Screenshots', 'ArtPass')
     os.makedirs(out, exist_ok=True)
-    mid = Vector((0, 0, 4))
     span = gap * len(order)
-    shot(os.path.join(out, f'{outname}_row.png'), Vector((0, 0, 3)), span / (2 * math.tan(math.radians(16))) * 1.12)
+    shot(os.path.join(out, f'{outname}_row.png'), Vector((0, 0, 3)), span / (2 * math.tan(math.radians(16))) * 1.08)
     if '--row' in argv:
         return
-    shot(os.path.join(out, f'{outname}_left.png'), Vector((x0 + gap * 2.5, 0, 4)), 48)
-    shot(os.path.join(out, f'{outname}_right.png'), Vector((-x0 - gap * 2.5, 0, 4)), 48)
+    shot(os.path.join(out, f'{outname}_left.png'), Vector((x0 + gap * 2.5, 0, 4)), 50)
+    shot(os.path.join(out, f'{outname}_right.png'), Vector((-x0 - gap * 2.5, 0, 4)), 50)
 
 
 def export(argv):
@@ -482,14 +610,21 @@ def export(argv):
     out = os.path.join(ROOT, 'Assets', '_Project', 'Models', 'Trees')
     os.makedirs(out, exist_ok=True)
     for s in names or list(SPECIES):
-        for snow in (False, True):
+        for bare in ((False, True) if s in DECIDUOUS else (False,)):
+            nm = f'{s}Bare' if bare else s
+            bbname, bw, bh = (None, 0, 0)
+            if s not in ('Stump',):
+                bbname, bw, bh = render_billboard(s, bare)
             bpy.ops.wm.read_factory_settings(use_empty=True)
-            objs = [build_tree(s, lod, 11, snow, name=f'{s}{"Snow" if snow else ""}_LOD{lod}') for lod in range(3)]
+            objs = [build_tree(s, lod, 11, name=f'{nm}_LOD{lod}', bare=bare) for lod in range(3)]
+            if bbname:
+                b = billboard_mesh(s, bw, bh, bare, name=f'{nm}_LOD3')
+                b.data.materials.append(material(f'Billboard_{s}', os.path.join(TEX_DIR, bbname), alpha=True))
+                objs.append(b)
             bpy.ops.object.select_all(action='SELECT')
-            nm = f'{s}{"Snow" if snow else ""}'
             bpy.ops.export_scene.fbx(filepath=os.path.join(out, nm + '.fbx'), use_selection=True, object_types={'MESH'}, apply_scale_options='FBX_SCALE_ALL',
                                      axis_forward='-Z', axis_up='Y', bake_space_transform=True, mesh_smooth_type='FACE', add_leaf_bones=False,
-                                     path_mode='COPY', embed_textures=False)
+                                     path_mode='COPY', embed_textures=False, colors_type='LINEAR')
             print('MODEL', nm, [tri_count(o) for o in objs])
 
 

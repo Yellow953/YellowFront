@@ -49,15 +49,17 @@ Material:
     - _GrimeHeight: 0.9
     - _GrimeStrength: 0
     - _Smoothness: 0
+    - _SnowAffect: 1
     - _Translucency: 0
     - _UpNormals: 1
     - _VarHue: 0.008
     - _VarValue: 0.2
+    - _VertexWind: 0
     - _WindHeight: 0.5
     - _WindSpeed: 2.2
     - _WindStrength: 0.14
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.9600001, b: 0.43529403, a: 1}
+    - _BaseColor: {r: 1, g: 1, b: 0.35294107, a: 1}
     - _GrimeColor: {r: 0.12999997, g: 0.09999997, b: 0.06999998, a: 1}
     - _TranslucencyColor: {r: 0.54999995, g: 0.62, b: 0.17999998, a: 1}
   m_BuildTextureStacks: []

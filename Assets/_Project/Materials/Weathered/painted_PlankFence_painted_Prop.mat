@@ -45,10 +45,12 @@ Material:
     - _GrimeHeight: 0.7
     - _GrimeStrength: 0.5
     - _Smoothness: 0.14999998
+    - _SnowAffect: 1
     - _Translucency: 0
     - _UpNormals: 0
     - _VarHue: 0.02
     - _VarValue: 0.12
+    - _VertexWind: 0
     - _WindHeight: 6
     - _WindSpeed: 1.3
     - _WindStrength: 0

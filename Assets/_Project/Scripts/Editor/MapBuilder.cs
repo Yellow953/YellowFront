@@ -80,6 +80,31 @@ namespace YellowFront.EditorTools
             return best;
         }
 
+        public float DistToTrails(float x, float z)
+        {
+            float best = 1e9f;
+            var p = new Vector2(x, z);
+            foreach (var line in Def.trails)
+                for (int i = 0; i + 1 < line.Length; i++)
+                {
+                    Vector2 a = line[i], b = line[i + 1], ab = b - a;
+                    float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                    best = Mathf.Min(best, (p - (a + ab * t)).magnitude);
+                }
+            return best;
+        }
+
+        public bool InSunflowers(float x, float z)
+        {
+            if (Def.fieldKinds == null) return false;
+            for (int i = 0; i < Def.fields.Length && i < Def.fieldKinds.Length; i++)
+            {
+                var f = Def.fields[i];
+                if (Def.fieldKinds[i] == 3 && Mathf.Abs(x - f.x) < f.z / 2f - 1.5f && Mathf.Abs(z - f.y) < f.w / 2f - 1.5f) return true;
+            }
+            return false;
+        }
+
         static float Dist(float x, float z, Vector3 p) => Vector2.Distance(new Vector2(x, z), new Vector2(p.x, p.z));
 
         /// <summary>Height above the flat play-field at (x, z). Zero around bases, sectors and roads so buildings sit level.</summary>
@@ -170,7 +195,7 @@ namespace YellowFront.EditorTools
             layer.maskMapRemapMin = Vector4.zero;
             layer.maskMapRemapMax = new Vector4(1f, 1f, 1f, name == "LPPuddle" ? 0.7f : name == "RoadGravel" ? 0.14f : name == "LPMud" ? 0.3f : 0.2f);
             layer.diffuseRemapMin = Vector4.zero;
-            layer.diffuseRemapMax = name == "RoadGravel" ? new Vector4(0.44f, 0.37f, 0.29f, 1f) : Vector4.one;
+            layer.diffuseRemapMax = name == "RoadGravel" ? new Vector4(0.44f, 0.37f, 0.29f, 1f) : name == "Wheat" ? new Vector4(0.95f, 0.78f, 0.45f, 1f) : Vector4.one;
             layer.smoothness = name == "LPPuddle" ? 0.82f : name == "LPMud" ? 0.22f : 0.03f; layer.metallic = 0f; layer.normalScale = Def.urban ? 0.9f : 0.6f;
             EditorUtility.SetDirty(layer);
             return layer;
@@ -306,7 +331,7 @@ namespace YellowFront.EditorTools
 
             float burn = 0f;
             foreach (var c in Def.craters)
-                burn = Mathf.Max(burn, 0.85f * (1f - Smooth(0.8f, 3.5f + Mathf.PerlinNoise(x * 0.7f, z * 0.7f) * 2.4f, Vector2.Distance(new Vector2(x, z), c))));
+                burn = Mathf.Max(burn, 0.5f * (1f - Smooth(0.8f, 3.5f + Mathf.PerlinNoise(x * 0.7f, z * 0.7f) * 2.4f, Vector2.Distance(new Vector2(x, z), c))));
             Blend(w, 4, burn);
         }
 
@@ -346,7 +371,7 @@ namespace YellowFront.EditorTools
             {
                 var f = Def.fields[fi];
                 int kind = rich && Def.fieldKinds != null && fi < Def.fieldKinds.Length ? Def.fieldKinds[fi] : 0;
-                Blend(w, kind == 1 ? 7 : kind == 2 ? 8 : 3, 1f - Smooth(-1.2f, 1.6f, Mathf.Max(Mathf.Abs(x - f.x) - f.z / 2f, Mathf.Abs(z - f.y) - f.w / 2f) + ragged * 1.4f));
+                Blend(w, kind == 1 || kind == 3 ? 7 : kind == 2 ? 8 : 3, 1f - Smooth(-1.2f, 1.6f, Mathf.Max(Mathf.Abs(x - f.x) - f.z / 2f, Mathf.Abs(z - f.y) - f.w / 2f) + ragged * 1.4f));
             }
 
             float road = DistToRoad(x, z);
@@ -373,6 +398,7 @@ namespace YellowFront.EditorTools
             mud = Mathf.Max(mud, Smooth(0.6f, 0.68f, hollow) * near);
             water = Mathf.Max(water, Smooth(0.7f, 0.725f, hollow) * near);
 
+            if (Def.trails.Length > 0) mud = Mathf.Max(mud, 0.9f * (1f - Smooth(0.9f, 1.9f, DistToTrails(x, z) + ragged * 0.8f)));
             Blend(w, 2, mud);
             if (rich)
             {
@@ -398,7 +424,7 @@ namespace YellowFront.EditorTools
             td.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
             bool rich = a.GetLength(2) > 8;
             var prefabs = new List<GameObject> { Tuft("TuftOlive", new Color32(0x6f, 0x6a, 0x3a, 255), 3), Tuft("TuftStraw", new Color32(0x97, 0x83, 0x4a, 255), 8) };
-            if (rich) { prefabs.Add(Tuft("TuftWheat", new Color32(0xa8, 0x90, 0x4a, 255), 14, 2.1f)); prefabs.Add(Tuft("TuftStubble", new Color32(0x8d, 0x7a, 0x48, 255), 21, 0.45f)); }
+            if (rich) { prefabs.Add(Tuft("TuftWheat", new Color32(0xc4, 0x9a, 0x3c, 255), 14, 2.4f, 30, 0.05f)); prefabs.Add(Tuft("TuftStubble", new Color32(0x8d, 0x7a, 0x48, 255), 21, 0.45f)); prefabs.Add(Tuft("TuftSunStalk", new Color32(0x4a, 0x5e, 0x26, 255), 33, 2.6f, 22, 0.06f)); prefabs.Add(Tuft("TuftSunBloom", new Color32(0xd6, 0xa6, 0x1c, 255), 34, 2.8f, 10, 0.12f)); }
             var protos = new DetailPrototype[prefabs.Count];
             for (int k = 0; k < protos.Length; k++)
                 protos[k] = new DetailPrototype
@@ -421,26 +447,28 @@ namespace YellowFront.EditorTools
                     if (grassy > 0.7f && R() < 0.05f + 0.34f * clump) maps[R() < 0.6f ? 0 : 1][j, i] = 1;
                     if (rich)
                     {
-                        if (a[v, u, 3] > 0.6f && R() < 0.55f) maps[2][j, i] = 1;
+                        if (a[v, u, 3] > 0.6f && R() < 0.85f) maps[2][j, i] = 1;
                         if (a[v, u, 8] > 0.6f && R() < 0.4f) maps[3][j, i] = 1;
+                        if (a[v, u, 7] > 0.5f && InSunflowers(x, z)) { if (R() < 0.45f) maps[4][j, i] = 1; if (R() < 0.06f) maps[5][j, i] = 1; }
+                        if (a[v, u, 8] > 0.6f && R() < 0.12f) maps[1][j, i] = 1;   // tall steppe grass seeding the fallow
                         if (a[v, u, 1] > 0.55f && R() < 0.18f * Smooth(0.4f, 0.7f, Mathf.PerlinNoise(x * 0.07f, z * 0.07f))) maps[1][j, i] = 1;   // rank weeds on dark grass
                     }
                 }
             for (int k = 0; k < maps.Length; k++) td.SetDetailLayer(0, 0, k, maps[k]);
         }
 
-        static GameObject Tuft(string name, Color colour, int seed, float tall = 1f)
+        static GameObject Tuft(string name, Color colour, int seed, float tall = 1f, int blades = 14, float width = 0.022f)
         {
             string dir = "Assets/_Project/Models/Foliage";
             System.IO.Directory.CreateDirectory(dir);
             var r = new System.Random(seed);
             float Next(float lo, float hi) => lo + (float)r.NextDouble() * (hi - lo);
             var v = new List<Vector3>(); var t = new List<int>();
-            for (int i = 0; i < 14; i++)
+            for (int i = 0; i < blades; i++)
             {
                 float a = Next(0f, 6.283f), from = Next(0f, 0.2f), lean = Next(0.04f, 0.26f) * Mathf.Sqrt(tall), h = Next(0.18f, 0.46f) * tall;
                 var root = new Vector3(Mathf.Cos(a) * from, 0f, Mathf.Sin(a) * from);
-                var side = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * 0.022f;
+                var side = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)) * width;
                 int n = v.Count;
                 v.Add(root - side); v.Add(root + side); v.Add(root + new Vector3(Mathf.Cos(a) * lean, h, Mathf.Sin(a) * lean));
                 t.AddRange(new[] { n, n + 2, n + 1 });
@@ -465,6 +493,7 @@ namespace YellowFront.EditorTools
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
             go.GetComponent<MeshFilter>().sharedMesh = mesh;
             go.GetComponent<MeshRenderer>().sharedMaterial = Weathering.For(mat, name);
+            go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // grass never casts
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{dir}/{name}.prefab");
             Object.DestroyImmediate(go);
             return prefab;
@@ -552,6 +581,9 @@ namespace YellowFront.EditorTools
             go.transform.localScale = Vector3.one * scale;
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
             if (SettlesIntoGround(prop)) Settle(go, prop, x, z, yaw);
+            // small props do not cast shadows: they cost a shadow-map draw each and the shadow is a few pixels
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+                if (r.bounds.size.magnitude < 1.4f) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return go;
         }
 
@@ -652,10 +684,10 @@ namespace YellowFront.EditorTools
             foreach (var col in temp) Object.DestroyImmediate(col);
         }
 
-        public void Forest(float x, float z, float width, float depth, string[] mix, string undergrowth = "BushA")
+        public void Forest(float x, float z, float width, float depth, string[] mix, string undergrowth = "BushA", float density = 1f)
         {
             var root = Blocker("Forest", x, z, 0f, new Vector3(width, 8f, depth), 0f, true).transform;
-            int count = Mathf.RoundToInt(width * depth / 17f);
+            int count = Mathf.RoundToInt(width * depth / 17f * density);
             var placed = new List<Vector2>();
             for (int i = 0, tries = 0; i < count && tries < count * 8; tries++)
             {
@@ -667,7 +699,7 @@ namespace YellowFront.EditorTools
                 Put(mix[Rng.Next(mix.Length)], x + q.x, z + q.y, R(0f, 360f), R(0.68f, 0.98f), root);
             }
             if (undergrowth != null)
-                for (int i = 0; i < width + depth; i++)
+                for (int i = 0; i < (width + depth) * Mathf.Clamp01(density + 0.2f); i++)
                 {
                     // a ragged fringe so the wood does not end in a straight line
                     bool side = R() < 0.5f;
@@ -805,6 +837,23 @@ namespace YellowFront.EditorTools
                         var p = a + dir * t + side * R(-0.9f, 0.9f);
                         if (Dist(p.x, p.y, PlayerHq) < 22f || Dist(p.x, p.y, EnemyHq) < 22f) continue;
                         Decal("Track", p.x, p.y, R(2.6f, 3.3f), yaw + R(-3f, 3f), R(2.1f, 2.8f));
+                    }
+                }
+        }
+
+        /// <summary>Pairs of caterpillar tracks pressed through the crops along Def.trails.</summary>
+        public void TrackTrails(float spacing = 3.4f)
+        {
+            foreach (var line in Def.trails)
+                for (int i = 0; i + 1 < line.Length; i++)
+                {
+                    Vector2 a = line[i], b = line[i + 1], dir = (b - a).normalized;
+                    float yaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
+                    for (float t = R(0f, spacing); t < (b - a).magnitude; t += spacing * R(0.85f, 1.2f))
+                    {
+                        var p = a + dir * t;
+                        if (Dist(p.x, p.y, PlayerHq) < 22f || Dist(p.x, p.y, EnemyHq) < 22f) continue;
+                        Decal("Track", p.x, p.y, R(2.8f, 3.4f), yaw + R(-2f, 2f), R(1.9f, 2.5f));
                     }
                 }
         }

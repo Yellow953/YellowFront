@@ -99,10 +99,10 @@ namespace YellowFront.EditorTools
             foreach (var bd in buildings) EditorUtility.SetDirty(bd);
 
             IconBaker.Bake(units, buildings);
-            var pilePrefab = BuildPilePrefab();
+            var pilePrefabs = new[] { BuildPilePrefab(0), BuildPilePrefab(1), BuildPilePrefab(2) };
 
             // Opening a new scene unloads assets nothing references yet, which would null these variables.
-            var keep = new System.Collections.Generic.List<Object> { matTeam0, matTeam1, unlitTeam0, unlitTeam1, unlitNeutral, pilePrefab };
+            var keep = new System.Collections.Generic.List<Object> { matTeam0, matTeam1, unlitTeam0, unlitTeam1, unlitNeutral, pilePrefabs[0], pilePrefabs[1], pilePrefabs[2] };
             keep.AddRange(units);
             keep.AddRange(buildings);
             foreach (var o in keep) o.hideFlags |= HideFlags.DontUnloadUnusedAsset;
@@ -216,9 +216,12 @@ namespace YellowFront.EditorTools
 
             // Supply piles
             var piles = new GameObject("Supplies").transform;
+            int pileIndex = 0;
             foreach (var def in map.supplies)
             {
-                var pile = (GameObject)PrefabUtility.InstantiatePrefab(pilePrefab, piles);
+                int pv = pileIndex++ % 3;
+                var pile = (GameObject)PrefabUtility.InstantiatePrefab(pilePrefabs[pv], piles);
+                pile.transform.rotation = Quaternion.Euler(0f, 57f * pileIndex % 360f, 0f);
                 pile.name = "Supplies_" + def.name.Replace(" ", "");
                 var pos = def.pos;
                 if (Terrain.activeTerrain != null) pos.y = Terrain.activeTerrain.SampleHeight(pos);
@@ -257,12 +260,13 @@ namespace YellowFront.EditorTools
             p.FindPropertyRelative("unlit").objectReferenceValue = unlit;
         }
 
-        static GameObject BuildPilePrefab()
+        static GameObject BuildPilePrefab(int variant)
         {
-            var root = new GameObject("SupplyPile");
+            string pname = variant == 0 ? "SupplyPile" : "SupplyPile" + "ABC"[variant];
+            var root = new GameObject(pname);
             var visual = new GameObject("Visual").transform;
             visual.SetParent(root.transform, false);
-            var model = FindModel("Props", "SupplyPile");
+            var model = FindModel("Props", "SupplyPile" + "ABC"[variant]);
             if (model != null) AttachModel(visual.gameObject, model, out _);
             else
             {
@@ -281,7 +285,7 @@ namespace YellowFront.EditorTools
             var so = new SerializedObject(pile);
             so.FindProperty("visual").objectReferenceValue = visual;
             so.ApplyModifiedPropertiesWithoutUndo();
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, "Assets/_Project/Prefabs/Buildings/SupplyPile.prefab");
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"Assets/_Project/Prefabs/Buildings/{pname}.prefab");
             Object.DestroyImmediate(root);
             return prefab;
         }

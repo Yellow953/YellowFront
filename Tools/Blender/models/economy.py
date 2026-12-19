@@ -200,36 +200,83 @@ def plant(soviet):
 
 # ---------------------------------------------------------------- supply pile (6 x 6)
 
-def supply_pile():
+def supply_pile(variant=0):
+    """Irregular dump: mixed crates / sacks / barrels / drums at different heights, a tarp over one heap, some strays.
+    Three variants (A/B/C) so no two piles look alike. Fits inside the 3.5 m pile radius."""
     p = camp_setup(False)
     lib.PAINT.update({'crate': (0xa8854a, 'slats', (0.12, 0.12)), 'ammo': (0x6f7446, 'slats', (0.09, 0.09)),
-                      'sand': (0xb6a474, 'noise', None), 'warn': (0xd2a21c, 'noise', None)})
-    earth(p, 6.6, 6.6, 51)
-    r = random.Random(8)
-    for ix in range(4):
-        for iz in range(4):
-            x, z = -2.1 + ix * 1.4, -2.1 + iz * 1.4
-            rows = 2 - max(abs(ix - 1.5), abs(iz - 1.5)) * 0.7 + r.choice((0, 0, 1))
+                      'sand': (0xb6a474, 'noise', None), 'warn': (0xd2a21c, 'noise', None),
+                      'sack': (0x9c8d63, 'noise', None), 'fuel': (0x4b5a3a, 'noise', None), 'oak': (0x6b4d2c, 'slats', (0.14, 0.14))})
+    r = random.Random(40 + variant)
+    earth(p, 4.2 + variant * 0.5, 3.8 + variant * 0.4, 51 + variant)   # small scuffed patch, not a big slab
+    spots = []
+
+    def free(x, z, rad):
+        return all((x - a) ** 2 + (z - b_) ** 2 > (rad + ra) ** 2 for a, b_, ra in spots) and x * x + z * z < 2.7 ** 2
+
+    def place(rad, fn, tries=40):
+        for _ in range(tries):
+            x, z = r.uniform(-2.5, 2.5), r.uniform(-2.5, 2.5)
+            if free(x, z, rad):
+                spots.append((x, z, rad))
+                fn(x, z)
+                return True
+        return False
+
+    def crates(x, z):
+        yaw = r.uniform(-40, 40)
+        n = r.choice((1, 2, 2, 3))
+        with p.rot((x, 0, z), yaw=yaw):
             y = 0.08
-            for k in range(max(1, int(rows))):
-                s = r.uniform(1.0, 1.2)
-                jitter = r.uniform(-0.1, 0.1)
-                p.box(r.choice(('crate', 'crate', 'ammo')), (s, 0.75, s), (x + jitter, y, z - jitter), bevel=0.04)
-                for dz in (-s * 0.3, s * 0.3):
-                    p.box('wood', (s * 1.03, 0.08, 0.1), (x + jitter, y + 0.72, z - jitter + dz), bevel=0.0)
-                y += 0.8
-    for k, (x, z) in enumerate(((3.0, 1.2), (3.0, 2.0), (-3.0, -1.4), (0.8, 3.0))):
-        tarp_pile(p, x, z, 0.45, 0.38, 0.55, k, mat='sand')
-    for x, z in ((-2.8, 2.6), (-2.1, 3.0), (2.8, -2.8)):
-        drum(p, x, z, y=0.08, mat='warn', r=0.33, h=0.95)
-    export([p], 'SupplyPile', 'Props', texture=2048)
+            for k in range(n):
+                s_ = r.uniform(0.8, 1.05)
+                p.box(r.choice(('crate', 'crate', 'ammo')), (s_, 0.6 + r.random() * 0.15, s_ * r.uniform(0.8, 1.0)), (x + r.uniform(-0.06, 0.06), y, z + r.uniform(-0.06, 0.06)), bevel=0.04)
+                y += 0.68
+    def sacks(x, z):
+        n = r.choice((3, 4, 5, 6))
+        with p.rot((x, 0, z), yaw=r.uniform(0, 180)):
+            for k in range(n):
+                row = 0 if k < n - 2 else 1
+                i = k if row == 0 else k - (n - 2)
+                p.box('sack', (0.62, 0.2, 0.36), (x + (i - 1) * 0.55 + row * 0.3, 0.08 + row * 0.19, z + r.uniform(-0.05, 0.05)), bevel=0.085)
+    def barrels(x, z):
+        n = r.choice((2, 3, 3))
+        for k in range(n):
+            ang = k * 2.1 + r.random()
+            drum(p, x + math.cos(ang) * 0.38 * (k > 0), z + math.sin(ang) * 0.38 * (k > 0), y=0.08, mat='oak', r=0.3, h=0.88)
+    def fuel(x, z):
+        for k in range(r.choice((1, 2, 3))):
+            drum(p, x + k * 0.62, z + r.uniform(-0.12, 0.12), y=0.08, mat=r.choice(('fuel', 'warn', 'fuel')), r=0.29, h=0.9)
+    def lying(x, z):
+        with p.rot((x, 0, z), yaw=r.uniform(0, 360)):
+            p.cyl('fuel', 0.29, 0.9, (x, 0.37, z), axis='x', seg=10)
+    def cans(x, z):
+        jerrycans(p, x, z, r.choice((3, 4)), rows=1, yaw=r.uniform(0, 360))
+    def tarp(x, z):
+        tarp_pile(p, x, z, 0.8, 0.65, r.uniform(0.7, 1.0), variant + 3, mat='sand')
+    def stack(x, z):
+        ammo_stack(p, x, z, 2, 2, 2, yaw=r.uniform(-20, 20))
+    plans = (
+        ((tarp, 1.0), (crates, 0.8), (crates, 0.8), (sacks, 0.9), (barrels, 0.8), (fuel, 0.9), (cans, 0.5), (lying, 0.4)),
+        ((tarp, 1.0), (tarp, 0.8), (crates, 0.8), (stack, 0.9), (sacks, 0.9), (sacks, 0.9), (barrels, 0.8), (fuel, 0.9), (cans, 0.5)),
+        ((crates, 0.8), (crates, 0.8), (crates, 0.8), (stack, 0.9), (barrels, 0.8), (barrels, 0.8), (fuel, 0.9), (lying, 0.4), (sacks, 0.9), (tarp, 1.0)),
+    )[variant]
+    for fn, rad in plans + ((sacks, 0.9), (crates, 0.8), (cans, 0.5), (barrels, 0.8), (sacks, 0.9)):
+        place(rad, fn)
+    for _ in range(4):   # strays
+        sx, sz = r.uniform(-3.0, 3.0), r.uniform(-3.0, 3.0)
+        if sx * sx + sz * sz < 3.1 ** 2 and free(sx, sz, 0.3):
+            spots.append((sx, sz, 0.3))
+            with p.rot((sx, 0, sz), yaw=r.uniform(0, 360)):
+                p.box(r.choice(('crate', 'sack')), (0.5, 0.35, 0.4), (sx, 0.08, sz), bevel=0.05)
+    export([p], 'SupplyPile' + 'ABC'[variant], 'Props', texture=2048)
 
 
 BUILD = {
     'SovietDozer': lambda: dozer(True), 'GermanDozer': lambda: dozer(False),
     'SovietHouse': lambda: house(True), 'GermanHouse': lambda: house(False),
     'SovietPlant': lambda: plant(True), 'GermanPlant': lambda: plant(False),
-    'SupplyPile': supply_pile,
+    'SupplyPileA': lambda: supply_pile(0), 'SupplyPileB': lambda: supply_pile(1), 'SupplyPileC': lambda: supply_pile(2),
 }
 
 if __name__ == '__main__':

@@ -179,10 +179,9 @@ namespace YellowFront.EditorTools
             for (int ci = 0; ci < def.craters.Length; ci++)
             {
                 var c = def.craters[ci];
-                if ((c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) > 100f) continue;
-                float yw = (ci * 137 % 360) * Mathf.Deg2Rad, dx = x - c.x, dz = z - c.y, u = dx * Mathf.Sin(yw) + dz * Mathf.Cos(yw), v = dx * Mathf.Cos(yw) - dz * Mathf.Sin(yw);
-                float d = Mathf.Sqrt((u > 0f ? u / 1.7f : u) * (u > 0f ? u / 1.7f : u) + (v * 1.15f) * (v * 1.15f)) + (Mathf.PerlinNoise(x * 0.55f + ci, z * 0.55f) - 0.5f) * 2.4f;
-                if (d < 3.8f) return false;
+                if ((c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) > 260f) continue;
+                float d = MapBuilder.CraterD(ci, c, x, z);
+                if (d < (MapBuilder.CraterOld(ci) ? 2.8f : 3.8f)) return false;
                 float ring = 1f - MapBuilder.Smooth(3.8f, 8f, d);
                 keep = Mathf.Min(keep, 1f - 0.85f * ring); lodgeAmt = Mathf.Max(lodgeAmt, ring);
             }

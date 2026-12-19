@@ -153,6 +153,19 @@ namespace YellowFront.EditorTools
         }
 
         /// <summary>True where the new crop look (instanced wheat, richer ground paint) applies: the test patch, or the whole map once approved.</summary>
+        /// <summary>Crater personality: size 0.7-1.4, throw direction, stretch, and some are old and grassed over.</summary>
+        public static float CraterSize(int ci) => 0.7f + 0.7f * Mathf.Repeat(ci * 0.6180339f, 1f);
+        public static bool CraterOld(int ci) => ci % 4 == 1;
+        public static float CraterD(int ci, Vector2 c, float x, float z)
+        {
+            float yw = (ci * 137 % 360) * Mathf.Deg2Rad, dx = x - c.x, dz = z - c.y, u = dx * Mathf.Sin(yw) + dz * Mathf.Cos(yw), v = dx * Mathf.Cos(yw) - dz * Mathf.Sin(yw);
+            float stretch = 1.35f + 0.8f * Mathf.Repeat(ci * 0.37f, 1f), squeeze = 1.05f + 0.35f * Mathf.Repeat(ci * 0.71f, 1f);
+            float eu = u > 0f ? u / stretch : u * 1.05f, ev = v * squeeze;
+            float lobes = 1f + 0.22f * Mathf.Sin(Mathf.Atan2(ev, eu) * (2 + ci % 3) + ci);
+            float d = Mathf.Sqrt(eu * eu + ev * ev) / lobes + (Mathf.PerlinNoise(x * 0.55f + ci, z * 0.55f) - 0.5f) * 2.4f;
+            return d / CraterSize(ci);
+        }
+
         public bool NewLook(float x, float z) => Def.wheat3D && (Def.wheatArea.z <= 0f || (Mathf.Abs(x - Def.wheatArea.x) < Def.wheatArea.z && Mathf.Abs(z - Def.wheatArea.y) < Def.wheatArea.z));
 
         public float Weed(float x, float z) => Def.cropSeeds != null ? Crop(x, z).strip : WeedStrip(x, z);
@@ -211,15 +224,12 @@ namespace YellowFront.EditorTools
                 float bank = (road - (Def.roadWidth + 1.4f)) / 0.9f;
                 hgt += 0.2f * Mathf.Exp(-bank * bank) * Smooth(0f, 6f, Mathf.Abs(x) + Mathf.Abs(z)) * (0.6f + 0.4f * Mathf.PerlinNoise(x * 0.15f, z * 0.15f));
                 // shell holes
-                foreach (var c in Def.craters)
+                for (int ci = 0; ci < Def.craters.Length; ci++)
                 {
-                    float dc = Vector2.Distance(new Vector2(x, z), c);
-                    if (dc > 7.5f) continue;
-                    // ragged outline, a deeper bowl and a raised rim of thrown earth
-                    float ang = Mathf.Atan2(z - c.y, x - c.x);
-                    float ragged = 1f + 0.55f * (Mathf.PerlinNoise(Mathf.Cos(ang) * 1.4f + c.x * 0.31f + 5f, Mathf.Sin(ang) * 1.4f + c.y * 0.37f + 9f) - 0.5f);
-                    float dn = dc / ragged;
-                    float vs = 0.65f + 0.7f * Mathf.Repeat(Mathf.Sin(c.x * 12.9898f + c.y * 78.233f) * 43758.5f, 1f);   // each shell hole a different depth
+                    var c = Def.craters[ci];
+                    if ((c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) > 260f) continue;
+                    float dn = CraterD(ci, c, x, z);
+                    float vs = (0.65f + 0.7f * Mathf.Repeat(Mathf.Sin(c.x * 12.9898f + c.y * 78.233f) * 43758.5f, 1f)) * (CraterOld(ci) ? 0.5f : 1f) * Mathf.Sqrt(CraterSize(ci));   // each shell hole a different depth
                     hgt += vs * (-0.42f * (1f - Smooth(0.4f, 3.4f, dn))) + vs * 0.17f * Mathf.Exp(-((dn - 4.0f) * (dn - 4.0f)) / 0.9f) * (0.6f + 0.8f * Mathf.PerlinNoise(x * 0.8f, z * 0.8f));
                 }
             }
@@ -648,14 +658,14 @@ namespace YellowFront.EditorTools
                 if (nlk)
                 {
                     // blown out unevenly: stretched the way the earth was thrown, ragged outline, flattened and scorched crop round it
-                    if ((c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) > 150f) continue;
-                    float yw = (ci * 137 % 360) * Mathf.Deg2Rad, dx = x - c.x, dz = z - c.y, u = dx * Mathf.Sin(yw) + dz * Mathf.Cos(yw), v = dx * Mathf.Cos(yw) - dz * Mathf.Sin(yw);
-                    float eu = u > 0f ? u / 1.7f : u;
-                    d = Mathf.Sqrt(eu * eu + (v * 1.15f) * (v * 1.15f)) + (Mathf.PerlinNoise(x * 0.55f + ci, z * 0.55f) - 0.5f) * 2.4f;
-                    mud = Mathf.Max(mud, 1f - Smooth(2.4f, 3.9f, d));
-                    if (ci % 3 == 0) water = Mathf.Max(water, 1f - Smooth(0.7f, 1.3f, d));
-                    burn = Mathf.Max(burn, 0.55f * (1f - Smooth(3.6f, 6.5f, d)) * Smooth(1.8f, 3f, d));
-                    crushed = Mathf.Max(crushed, (1f - Smooth(3.8f, 8.5f, d)) * Smooth(2.5f, 3.8f, d));
+                    if ((c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) > 260f) continue;
+                    d = CraterD(ci, c, x, z);
+                    float fresh = CraterOld(ci) ? 0.25f : 1f;   // old holes are grassed over: pale dry earth rim, no scorch
+                    mud = Mathf.Max(mud, fresh * (1f - Smooth(2.4f, 3.9f, d)));
+                    if (CraterOld(ci)) { Blend(w, 1, (1f - Smooth(1.5f, 3.6f, d)) * 0.7f); Blend(w, 0, (1f - Smooth(2.8f, 4.5f, d)) * 0.4f); }
+                    if (ci % 3 == 0) water = Mathf.Max(water, fresh * (1f - Smooth(0.7f, 1.3f, d)));
+                    burn = Mathf.Max(burn, fresh * 0.55f * (1f - Smooth(3.6f, 6.5f, d)) * Smooth(1.8f, 3f, d));
+                    crushed = Mathf.Max(crushed, fresh * (1f - Smooth(3.8f, 8.5f, d)) * Smooth(2.5f, 3.8f, d));
                     continue;
                 }
                 mud = Mathf.Max(mud, 1f - Smooth(2f, 3.6f, d));

@@ -14,6 +14,7 @@ Shader "YellowFront/WheatInstanced"
         _Fade("Fade start, end (m)", Vector) = (70, 105, 0, 0)
         _HeadMode("0 ears, 1 wildflowers", Float) = 0
         _Boost("Width boost (set per cell)", Float) = 1
+        _RootColor("Colour at the foot of the stalks", Color) = (0.34, 0.32, 0.11, 1)
     }
     SubShader
     {
@@ -23,7 +24,7 @@ Shader "YellowFront/WheatInstanced"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         StructuredBuffer<float4> _Data;
         CBUFFER_START(UnityPerMaterial)
-            float4 _ColorRipe, _ColorGreen, _ColorPale, _EarTint, _Wind, _Fade; float _HeadMode, _Boost;
+            float4 _ColorRipe, _ColorGreen, _ColorPale, _EarTint, _RootColor, _Wind, _Fade; float _HeadMode, _Boost;
         CBUFFER_END
 
         struct Attr { float3 pos : POSITION; float4 col : COLOR; uint iid : SV_InstanceID; };
@@ -69,7 +70,7 @@ Shader "YellowFront/WheatInstanced"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            struct V2F { float4 pos : SV_POSITION; float3 wpos : TEXCOORD0; float4 col : TEXCOORD1; float3 tint : TEXCOORD2; float fog : TEXCOORD3; };
+            struct V2F { float4 pos : SV_POSITION; float3 wpos : TEXCOORD0; float4 col : TEXCOORD1; float3 tint : TEXCOORD2; float fog : TEXCOORD3; float dist : TEXCOORD4; };
 
             V2F vert(Attr v)
             {
@@ -81,15 +82,18 @@ Shader "YellowFront/WheatInstanced"
                 body = lerp(body, _ColorPale.rgb, saturate(d1.z * 0.8 + smoothstep(0.8, 1.0, d1.y) * 0.5));
                 float3 flower = d1.y < 0.3 ? float3(0.85, 0.82, 0.7) : d1.y < 0.55 ? float3(0.7, 0.1, 0.06) : d1.y < 0.8 ? float3(0.22, 0.3, 0.75) : float3(0.8, 0.62, 0.08);
                 body = lerp(body, lerp(_EarTint.rgb, flower, _HeadMode), v.col.b * 0.85);
+                body = lerp(_RootColor.rgb, body, smoothstep(0.0, 0.5, v.col.g));   // green-brown at the foot, ripe higher up
                 body *= 0.92 + 0.22 * gust;
                 o.tint = body;
                 o.col = float4(v.col.r, gust, v.col.g, v.col.b);
                 o.fog = ComputeFogFactor(o.pos.z);
+                o.dist = distance(w, _WorldSpaceCameraPos);
                 return o;
             }
 
             half4 frag(V2F i) : SV_Target
             {
+                // no discard here: on a tile-based GPU a clip() turns off hidden-surface removal for the whole draw. The range limit is a sink into the ground instead.
                 float4 sc = TransformWorldToShadowCoord(i.wpos);
                 Light l = GetMainLight(sc);
                 float3 n = float3(0, 1, 0);

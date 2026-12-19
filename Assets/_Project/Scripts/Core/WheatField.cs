@@ -16,7 +16,7 @@ namespace YellowFront.Core
         public static float Density = 1f;                 // 0..1, set by the quality preset
         public TextAsset data;
         public Mesh mesh, meshFar;   // meshFar: half the stalks, used beyond farMeshDistance (each clump is drawn wider to make up)
-        public float farMeshDistance = 30f;
+        public float farMeshDistance = 22f;
         public Material material;
         public Terrain terrain;
         public float drawDistance = 105f, thinStart = 38f, shadowDistance = 42f;

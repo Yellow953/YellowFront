@@ -313,7 +313,7 @@ namespace YellowFront.EditorTools
             var mi = (TextureImporter)AssetImporter.GetAtPath(maskPath);
             if (mi != null && mi.sRGBTexture) { mi.sRGBTexture = false; mi.SaveAndReimport(); }
             layer.maskMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(maskPath);
-            layer.tileSize = new Vector2(tile, tile);
+            layer.tileSize = CropLayer(name) ? new Vector2(3.2f, 3.2f) : new Vector2(tile, tile);
             // packed earth with gravel in it, not a white path: darker and warmer than the source photo
             // with a mask map the terrain shader takes smoothness from its alpha (layer.smoothness is ignored), so cap it here:
             // dry gravel must not mirror the low sun back into the lens
@@ -337,7 +337,7 @@ namespace YellowFront.EditorTools
             {
                 // the photo texture of wheat has hard drill-row stripes that read as corduroy from the camera: use a 48 px blur of it (same colour, no rows)
                 // with no normal or mask map; the faint rows are painted instead, in the splat map
-                var soft = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/WheatSoft.png");
+                var soft = AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/CropFine.png") ?? AssetDatabase.LoadAssetAtPath<Texture2D>($"{TexDir}/WheatSoft.png");   // fine stalk speckle with soft patchy variation: what a far field looks like when the 3D crop is gone
                 if (soft != null) { layer.diffuseTexture = soft; layer.normalMapTexture = null; layer.maskMapTexture = null; }
             }
             layer.smoothness = name == "LPPuddle" ? 0.82f : name == "LPMud" ? 0.22f : 0.03f; layer.metallic = 0f; layer.normalScale = Def.urban ? 0.9f : CropLayer(name) ? 0.22f : 0.6f;
@@ -535,7 +535,7 @@ namespace YellowFront.EditorTools
                     }
                     else if (kind == 5)     // tall steppe grass: green-ochre, dark grass and dry patches
                     {
-                        Blend(w, 1, inside * 0.7f); Blend(w, 13, inside * 0.5f);
+                        Blend(w, 13, inside * 0.55f); Blend(w, 14, inside * 0.5f);
                         Blend(w, 8, inside * Smooth(0.5f, 0.72f, Mathf.PerlinNoise(x * 0.05f + 11f, z * 0.05f)) * 0.45f);
                         Blend(w, 0, inside * Smooth(0.55f, 0.75f, Mathf.PerlinNoise(x * 0.09f + 3f, z * 0.09f + 6f)) * 0.4f);
                     }

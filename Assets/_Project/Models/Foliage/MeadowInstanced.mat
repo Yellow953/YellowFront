@@ -33,6 +33,7 @@ Material:
     - _ColorRipe: {r: 0.22, g: 0.34, b: 0.08, a: 1}
     - _EarTint: {r: 0.8, g: 0.8, b: 0.6, a: 1}
     - _Fade: {r: 32, g: 48, b: 0, a: 0}
+    - _RootColor: {r: 0.16, g: 0.28, b: 0.06, a: 1}
     - _Wind: {r: 0.86, g: 0.5, b: 1.2, a: 0.07}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

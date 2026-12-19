@@ -208,15 +208,15 @@ def supply_pile(variant=0):
                       'sand': (0xb6a474, 'noise', None), 'warn': (0xd2a21c, 'noise', None),
                       'sack': (0x9c8d63, 'noise', None), 'fuel': (0x4b5a3a, 'noise', None), 'oak': (0x6b4d2c, 'slats', (0.14, 0.14))})
     r = random.Random(40 + variant)
-    earth(p, 4.2 + variant * 0.5, 3.8 + variant * 0.4, 51 + variant)   # small scuffed patch, not a big slab
+    # no ground plate: the terrain is painted with dirt round every pile, and a flat plate only casts a square shadow
     spots = []
 
     def free(x, z, rad):
-        return all((x - a) ** 2 + (z - b_) ** 2 > (rad + ra) ** 2 for a, b_, ra in spots) and x * x + z * z < 2.7 ** 2
+        return all((x - a) ** 2 + (z - b_) ** 2 > (rad + ra) ** 2 for a, b_, ra in spots) and x * x + z * z < 3.2 ** 2
 
     def place(rad, fn, tries=40):
         for _ in range(tries):
-            x, z = r.uniform(-2.5, 2.5), r.uniform(-2.5, 2.5)
+            x, z = r.uniform(-3.2, 3.2), r.uniform(-3.2, 3.2)
             if free(x, z, rad):
                 spots.append((x, z, rad))
                 fn(x, z)
@@ -225,7 +225,7 @@ def supply_pile(variant=0):
 
     def crates(x, z):
         yaw = r.uniform(-40, 40)
-        n = r.choice((1, 2, 2, 3))
+        n = r.choice((1, 1, 2))
         with p.rot((x, 0, z), yaw=yaw):
             y = 0.08
             for k in range(n):
@@ -253,19 +253,19 @@ def supply_pile(variant=0):
     def cans(x, z):
         jerrycans(p, x, z, r.choice((3, 4)), rows=1, yaw=r.uniform(0, 360))
     def tarp(x, z):
-        tarp_pile(p, x, z, 0.8, 0.65, r.uniform(0.7, 1.0), variant + 3, mat='sand')
+        tarp_pile(p, x, z, 0.8, 0.65, r.uniform(0.5, 0.7), variant + 3, mat='sand')
     def stack(x, z):
-        ammo_stack(p, x, z, 2, 2, 2, yaw=r.uniform(-20, 20))
+        ammo_stack(p, x, z, 2, 2, 1, yaw=r.uniform(-20, 20))
     plans = (
         ((tarp, 1.0), (crates, 0.8), (crates, 0.8), (sacks, 0.9), (barrels, 0.8), (fuel, 0.9), (cans, 0.5), (lying, 0.4)),
         ((tarp, 1.0), (tarp, 0.8), (crates, 0.8), (stack, 0.9), (sacks, 0.9), (sacks, 0.9), (barrels, 0.8), (fuel, 0.9), (cans, 0.5)),
         ((crates, 0.8), (crates, 0.8), (crates, 0.8), (stack, 0.9), (barrels, 0.8), (barrels, 0.8), (fuel, 0.9), (lying, 0.4), (sacks, 0.9), (tarp, 1.0)),
     )[variant]
-    for fn, rad in plans + ((sacks, 0.9), (crates, 0.8), (cans, 0.5), (barrels, 0.8), (sacks, 0.9)):
+    for fn, rad in plans + ((sacks, 0.9), (crates, 0.8), (cans, 0.5), (barrels, 0.8), (sacks, 0.9), (crates, 0.8), (sacks, 0.9)):
         place(rad, fn)
     for _ in range(4):   # strays
-        sx, sz = r.uniform(-3.0, 3.0), r.uniform(-3.0, 3.0)
-        if sx * sx + sz * sz < 3.1 ** 2 and free(sx, sz, 0.3):
+        sx, sz = r.uniform(-3.3, 3.3), r.uniform(-3.3, 3.3)
+        if sx * sx + sz * sz < 3.4 ** 2 and free(sx, sz, 0.3):
             spots.append((sx, sz, 0.3))
             with p.rot((sx, 0, sz), yaw=r.uniform(0, 360)):
                 p.box(r.choice(('crate', 'sack')), (0.5, 0.35, 0.4), (sx, 0.08, sz), bevel=0.05)

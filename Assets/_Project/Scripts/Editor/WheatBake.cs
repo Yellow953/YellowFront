@@ -13,7 +13,7 @@ namespace YellowFront.EditorTools
 
         // crop types: 0 wheat (and rye), 1 tall steppe grass with feather-grass plumes, 2 short meadow with wildflowers
         public static readonly string[] TypeNames = { "Wheat", "Steppe", "Meadow" };
-        static readonly float[] Spacing = { 0.4f, 0.34f, 0.42f };
+        static readonly float[] Spacing = { 0.44f, 0.38f, 0.45f };
 
         static void Add(List<Vector3> v, List<Color> col, List<int> tri, Vector3 root, Vector3 lean3, float lean, float H, Vector3 side, float w0, float w1, float ao0, int segs, float head)
         {
@@ -39,6 +39,19 @@ namespace YellowFront.EditorTools
             for (int k = 0; k < 2; k++) { int a = es + k * 2; tri.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 }); }
         }
 
+        // a feathery plume (Stipa): a tapering ribbon that arches over, four rows
+        static void Plume(List<Vector3> v, List<Color> col, List<int> tri, Vector3 top, Vector3 dir, Vector3 side, float len, float width)
+        {
+            int es = v.Count; var c = new Color(1f, 1f, 1f);
+            for (int k = 0; k <= 4; k++)
+            {
+                float t = k / 4f, w = width * Mathf.Sin(Mathf.Min(1f, t * 1.5f + 0.15f) * Mathf.PI * 0.5f) * (1f - t * 0.85f);
+                var p = top + dir * (len * t) + Vector3.down * (len * 0.35f * t * t);
+                v.Add(p - side * w); v.Add(p + side * w); col.Add(c); col.Add(c);
+            }
+            for (int k = 0; k < 4; k++) { int a = es + k * 2; tri.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 }); }
+        }
+
         public static Mesh ClumpMesh(int type, bool far = false)
         {
             string path = $"{Dir}/{TypeNames[type]}Clump{(far ? "Far" : "")}.asset";
@@ -62,10 +75,12 @@ namespace YellowFront.EditorTools
                 }
                 else if (type == 1)
                 {
-                    bool plume = s < 4;
-                    float lean = Next(0.12f, 0.4f), H = plume ? Next(0.68f, 0.85f) : Next(0.45f, 0.72f);
-                    Add(v, col, tri, root, lean3, lean, H, side, plume ? 0.008f : 0.03f, plume ? 0.004f : 0.004f, 0.25f, 3, 0f);
-                    if (plume) Head(v, col, tri, root + lean3 * lean + Vector3.up * H, (lean3 * 1.2f + Vector3.up * 0.25f).normalized, side, 0.13f, 0.012f);
+                    // feather-grass: tall wiry culms that fan out from a narrow base, a few leaf blades low down, long arching silver plumes
+                    bool plume = s % 3 == 0;
+                    root = Ring(a) * Next(0.01f, plume ? 0.07f : 0.2f);
+                    float lean = plume ? Next(0.18f, 0.5f) : Next(0.2f, 0.45f), H = plume ? Next(0.9f, 1.25f) : Next(0.3f, 0.65f);
+                    Add(v, col, tri, root, lean3, lean, H, side, plume ? 0.005f : 0.026f, plume ? 0.0035f : 0.004f, 0.22f, 3, 0f);
+                    if (plume) Plume(v, col, tri, root + lean3 * lean + Vector3.up * H, (lean3 * 1.3f + Vector3.up * 0.35f).normalized, side, Next(0.28f, 0.4f), 0.028f);
                 }
                 else
                 {
@@ -99,13 +114,13 @@ namespace YellowFront.EditorTools
             switch (type)
             {
                 case 0:
-                    m.SetColor("_ColorRipe", C(0.64, 0.53, 0.15)); m.SetColor("_ColorGreen", C(0.46, 0.42, 0.12)); m.SetColor("_ColorPale", C(0.70, 0.62, 0.30)); m.SetColor("_EarTint", C(0.76, 0.60, 0.18));
+                    m.SetColor("_ColorRipe", C(0.64, 0.53, 0.15)); m.SetColor("_ColorGreen", C(0.46, 0.42, 0.12)); m.SetColor("_ColorPale", C(0.70, 0.62, 0.30)); m.SetColor("_EarTint", C(0.76, 0.60, 0.18)); m.SetColor("_RootColor", C(0.34, 0.32, 0.11));
                     m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.0f, 0.5f)); m.SetVector("_Fade", new Vector4(98f, 138f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
                 case 1:
-                    m.SetColor("_ColorRipe", C(0.20, 0.32, 0.07)); m.SetColor("_ColorGreen", C(0.26, 0.38, 0.09)); m.SetColor("_ColorPale", C(0.44, 0.46, 0.18)); m.SetColor("_EarTint", C(0.64, 0.60, 0.40));
-                    m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 0.9f, 0.3f)); m.SetVector("_Fade", new Vector4(88f, 124f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
+                    m.SetColor("_ColorRipe", C(0.36, 0.32, 0.12)); m.SetColor("_ColorGreen", C(0.40, 0.36, 0.14)); m.SetColor("_ColorPale", C(0.50, 0.45, 0.24)); m.SetColor("_EarTint", C(0.66, 0.62, 0.46)); m.SetColor("_RootColor", C(0.22, 0.30, 0.09));
+                    m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 0.95f, 0.5f)); m.SetVector("_Fade", new Vector4(88f, 124f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
                 default:
-                    m.SetColor("_ColorRipe", C(0.22, 0.34, 0.08)); m.SetColor("_ColorGreen", C(0.30, 0.38, 0.10)); m.SetColor("_ColorPale", C(0.34, 0.40, 0.14)); m.SetColor("_EarTint", C(0.8, 0.8, 0.6));
+                    m.SetColor("_RootColor", C(0.16, 0.28, 0.06)); m.SetColor("_ColorRipe", C(0.22, 0.34, 0.08)); m.SetColor("_ColorGreen", C(0.30, 0.38, 0.10)); m.SetColor("_ColorPale", C(0.34, 0.40, 0.14)); m.SetColor("_EarTint", C(0.8, 0.8, 0.6));
                     m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.2f, 0.07f)); m.SetVector("_Fade", new Vector4(32f, 48f, 0f, 0f)); m.SetFloat("_HeadMode", 1f); break;
             }
             EditorUtility.SetDirty(m);

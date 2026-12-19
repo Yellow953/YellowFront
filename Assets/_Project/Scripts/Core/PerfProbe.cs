@@ -42,6 +42,9 @@ namespace YellowFront.Core
             if (args.Contains("-pp:nograss") && Terrain.activeTerrain != null) Terrain.activeTerrain.detailObjectDensity = 0f;
             if (args.Contains("-pp:nopost")) foreach (var v in FindObjectsByType<Volume>(FindObjectsInactive.Include)) v.enabled = false;
             if (args.Contains("-pp:nodecals")) foreach (var d in FindObjectsByType<DecalProjector>(FindObjectsInactive.Include)) d.enabled = false;
+            if (args.Contains("-pp:noterrain") && Terrain.activeTerrain != null) Terrain.activeTerrain.drawHeightmap = false;
+            if (args.Contains("-pp:basemap") && Terrain.activeTerrain != null) Terrain.activeTerrain.basemapDistance = 90f;
+            if (args.Contains("-pp:nomeshes")) foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude)) r.enabled = false;
             if (args.Contains("-pp:nossao"))
             {
                 var list = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(asset) as ScriptableRendererData[];

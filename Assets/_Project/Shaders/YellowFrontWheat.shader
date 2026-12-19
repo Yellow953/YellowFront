@@ -13,6 +13,7 @@ Shader "YellowFront/WheatInstanced"
         _Wind("Wind: dir x, dir z, speed, strength", Vector) = (0.86, 0.5, 1.0, 0.34)
         _Fade("Fade start, end (m)", Vector) = (70, 105, 0, 0)
         _HeadMode("0 ears, 1 wildflowers", Float) = 0
+        _Boost("Width boost (set per cell)", Float) = 1
     }
     SubShader
     {
@@ -22,7 +23,7 @@ Shader "YellowFront/WheatInstanced"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         StructuredBuffer<float4> _Data;
         CBUFFER_START(UnityPerMaterial)
-            float4 _ColorRipe, _ColorGreen, _ColorPale, _EarTint, _Wind, _Fade; float _HeadMode;
+            float4 _ColorRipe, _ColorGreen, _ColorPale, _EarTint, _Wind, _Fade; float _HeadMode, _Boost;
         CBUFFER_END
 
         struct Attr { float3 pos : POSITION; float4 col : COLOR; uint iid : SV_InstanceID; };
@@ -32,7 +33,7 @@ Shader "YellowFront/WheatInstanced"
         {
             float4 d0 = _Data[v.iid * 2]; d1 = _Data[v.iid * 2 + 1].xyz;
             float c, s; sincos(d0.w, s, c);
-            float3 p = v.pos * d1.x;
+            float3 p = v.pos * d1.x; p.xz *= _Boost;
             float3 w = float3(p.x * c - p.z * s, p.y, p.x * s + p.z * c) + d0.xyz;
 
             // out of range, the clump sinks into the painted ground

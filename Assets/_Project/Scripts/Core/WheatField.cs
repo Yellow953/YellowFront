@@ -15,7 +15,8 @@ namespace YellowFront.Core
     {
         public static float Density = 1f;                 // 0..1, set by the quality preset
         public TextAsset data;
-        public Mesh mesh;
+        public Mesh mesh, meshFar;   // meshFar: half the stalks, used beyond farMeshDistance (each clump is drawn wider to make up)
+        public float farMeshDistance = 30f;
         public Material material;
         public Terrain terrain;
         public float drawDistance = 105f, thinStart = 38f, shadowDistance = 42f;
@@ -107,7 +108,11 @@ namespace YellowFront.Core
                 if (c.buffer == null) Build(ref c);
                 bounds = new Bounds(new Vector3(c.centre.x, (c.minY + c.maxY + 1.4f) * 0.5f, c.centre.y), new Vector3(16.5f, c.maxY - c.minY + 1.4f, 16.5f));
                 // thinning with distance: the nearer, the more of the cell is drawn; the density preset scales the whole thing
-                float keep = Mathf.Lerp(1f, 0.4f, Mathf.InverseLerp(thinStart, range, dist)) * Mathf.Lerp(0.55f, 1f, Density);
+                float far = Mathf.Pow(Mathf.InverseLerp(thinStart, range, dist), 0.8f);
+                float distKeep = Mathf.Lerp(1f, 0.12f, far);                      // far clumps: fewer, but each one wider, so the field keeps its mass
+                float keep = distKeep * Mathf.Lerp(0.55f, 1f, Density);
+                bool useFar = meshFar != null && dist > farMeshDistance;
+                block.SetFloat("_Boost", Mathf.Clamp(1f / Mathf.Sqrt(Mathf.Max(0.12f, keep)) * (useFar ? 1.3f : 1f), 1f, 3.2f));
                 int count = Mathf.Max(1, Mathf.RoundToInt(c.xz.Length * keep));
                 block.SetBuffer("_Data", c.buffer);
                 var rp = new RenderParams(material)
@@ -115,7 +120,7 @@ namespace YellowFront.Core
                     camera = cam, matProps = block, worldBounds = bounds,
                     shadowCastingMode = dist < shadowDistance ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = false,
                 };
-                Graphics.RenderMeshPrimitives(rp, mesh, 0, count);
+                Graphics.RenderMeshPrimitives(rp, useFar ? meshFar : mesh, 0, count);
             }
         }
     }

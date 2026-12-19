@@ -28,10 +28,10 @@ namespace YellowFront.UI
 
         const float Left = 128f;        // shared left edge of the title block and the menu list
 
-        GameObject title, skirmish, controls;
+        GameObject title, skirmish, controls, graphics;
         TMP_Text summary;
         GameObject current;
-        MenuControl firstTitle, firstSkirmish, firstControls;
+        MenuControl firstTitle, firstSkirmish, firstControls, firstGraphics;
         readonly List<Action> refresh = new();
 
         void Start()
@@ -48,6 +48,7 @@ namespace YellowFront.UI
             title = BuildTitle(root);
             skirmish = BuildSkirmish(root);
             controls = BuildControls(root);
+            graphics = BuildGraphics(root);
             Show(title);
         }
 
@@ -70,13 +71,13 @@ namespace YellowFront.UI
         void Show(GameObject screen)
         {
             current = screen;
-            foreach (var s in new[] { title, skirmish, controls })
+            foreach (var s in new[] { title, skirmish, controls, graphics })
             {
                 if (s == screen) { s.SetActive(true); var g = s.GetComponent<CanvasGroup>(); if (g != null) { g.alpha = 1f; g.blocksRaycasts = true; } }
                 else if (s.activeSelf) StartCoroutine(FadeOut(s));
             }
             Refresh();
-            var first = screen == title ? firstTitle : screen == skirmish ? firstSkirmish : firstControls;
+            var first = screen == title ? firstTitle : screen == skirmish ? firstSkirmish : screen == graphics ? firstGraphics : firstControls;
             if (first != null && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(first.gameObject);
         }
 
@@ -215,9 +216,10 @@ namespace YellowFront.UI
             float menuTop = ruleY - 24f - 48f - 80f;
             var menu = Fill(NewRect("Menu", screen));
             var reveal = menu.gameObject.AddComponent<Reveal>(); reveal.delay = 0.16f;
-            firstTitle = Entry(menu, menuTop, "SKIRMISH", Blurb[0], menuTop - 232f, () => Show(skirmish));
-            Entry(menu, menuTop - 80f, "CONTROLS", Blurb[1], menuTop - 232f, () => Show(controls));
-            Entry(menu, menuTop - 160f, "QUIT", Blurb[2], menuTop - 232f, Quit);
+            firstTitle = Entry(menu, menuTop, "SKIRMISH", Blurb[0], menuTop - 312f, () => Show(skirmish));
+            Entry(menu, menuTop - 80f, "CONTROLS", Blurb[1], menuTop - 312f, () => Show(controls));
+            Entry(menu, menuTop - 160f, "GRAPHICS", "Quality preset and crop density", menuTop - 312f, () => Show(graphics));
+            Entry(menu, menuTop - 240f, "QUIT", Blurb[2], menuTop - 312f, Quit);
 
             // a soft shade along the bottom edge keeps the muted version text readable; no box
             var floor = NewRect("Floor", screen);
@@ -711,6 +713,21 @@ namespace YellowFront.UI
                 T(panel, lines[i].Item2, Face.Body, 24, Theme.TextPrimary, new Vector2(0, 1), new Vector2(488, -128 - i * 42), new Vector2(460, 40), 0f, TextAlignmentOptions.MidlineLeft);
             }
             firstControls = GhostBack(panel, new Vector2(0, 0), new Vector2(48, 32), () => Show(title));
+            return screen.gameObject;
+        }
+
+        GameObject BuildGraphics(RectTransform root)
+        {
+            var screen = Fill(NewRect("Graphics", root));
+            Solid(screen, new Color(0f, 0f, 0f, 0.62f), true);
+            var panel = Panel(screen, "Panel", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000, 420));
+            T(panel, "GRAPHICS", Face.Display, 56, Theme.TextPrimary, new Vector2(0, 1), new Vector2(48, -20), new Vector2(600, 72), 8f);
+            Solid(Box(panel, "Accent", new Vector2(0, 1), new Vector2(52, -96), new Vector2(64, 3)), Theme.Amber);
+            int n = 0;
+            Selector(panel, -130f, n++, "Quality preset", GraphicsApplier.Levels, () => GraphicsApplier.CurrentLevel, v => GraphicsApplier.SetLevel(v));
+            Selector(panel, -200f, n++, "Crop density", GraphicsApplier.CropDensityNames, () => GraphicsApplier.CropDensityChoice, v => GraphicsApplier.CropDensityChoice = v);
+            T(panel, "Crop density thins the 3D wheat and grass. 'By preset' follows the quality preset; Full is the most detailed.", Face.Body, 20, Theme.TextSecondary, new Vector2(0, 1), new Vector2(48, -290), new Vector2(900, 56), 0f, TextAlignmentOptions.TopLeft);
+            firstGraphics = GhostBack(panel, new Vector2(0, 0), new Vector2(48, 32), () => Show(title));
             return screen.gameObject;
         }
 

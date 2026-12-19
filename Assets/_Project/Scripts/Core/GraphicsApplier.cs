@@ -17,6 +17,14 @@ namespace YellowFront.Core
         public static readonly string[] Levels = { "High", "Medium", "Low" };
         static readonly float[] DetailDensity = { 1f, 0.7f, 0.35f };
         static readonly float[] WheatDensity = { 1f, 0.65f, 0.4f };
+        public static readonly string[] CropDensityNames = { "By preset", "Sparse", "Medium", "Dense", "Full" };
+        static readonly float[] CropDensityValues = { -1f, 0.35f, 0.6f, 0.82f, 1f };
+        /// <summary>0 follows the quality preset, 1-4 pick a fixed crop density (PlayerPrefs "YF.CropDensity").</summary>
+        public static int CropDensityChoice
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt("YF.CropDensity", 0), 0, CropDensityValues.Length - 1);
+            set { PlayerPrefs.SetInt("YF.CropDensity", value); instance?.Apply(true); }
+        }
         static GraphicsApplier instance;
         float assetScaleAtStart = -1f;
 
@@ -101,7 +109,7 @@ namespace YellowFront.Core
                 data.antialiasingQuality = AntialiasingQuality.High;
             }
             foreach (var t in Terrain.activeTerrains) t.detailObjectDensity = DetailDensity[idx];
-            WheatField.Density = WheatDensity[idx];
+            WheatField.Density = CropDensityChoice == 0 ? WheatDensity[idx] : CropDensityValues[CropDensityChoice];
         }
 
         // the preset's own render scale is baked into its asset at build time (QualityPresets); read it from the level name so that

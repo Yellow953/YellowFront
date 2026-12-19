@@ -39,16 +39,16 @@ namespace YellowFront.EditorTools
             for (int k = 0; k < 2; k++) { int a = es + k * 2; tri.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 }); }
         }
 
-        public static Mesh ClumpMesh(int type)
+        public static Mesh ClumpMesh(int type, bool far = false)
         {
-            string path = $"{Dir}/{TypeNames[type]}Clump.asset";
+            string path = $"{Dir}/{TypeNames[type]}Clump{(far ? "Far" : "")}.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (mesh != null) return mesh;
             var r = new System.Random(77 + type);
             float Next(float a, float b) => a + (float)r.NextDouble() * (b - a);
             var v = new List<Vector3>(); var col = new List<Color>(); var tri = new List<int>();
             Vector3 Ring(float a) => new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-            int stalks = type == 0 ? 18 : type == 1 ? 22 : 26;
+            int stalks = (type == 0 ? 18 : type == 1 ? 22 : 26) / (far ? 2 : 1);
             for (int s = 0; s < stalks; s++)
             {
                 float a = Next(0f, 6.283f), rad = Next(0.02f, type == 2 ? 0.22f : 0.32f), b = a + Next(-0.6f, 0.6f), face = Next(0f, 6.283f);
@@ -80,7 +80,7 @@ namespace YellowFront.EditorTools
                     }
                 }
             }
-            mesh = new Mesh { name = TypeNames[type] + "Clump" };
+            mesh = new Mesh { name = TypeNames[type] + "Clump" + (far ? "Far" : "") };
             mesh.SetVertices(v); mesh.SetColors(col); mesh.SetTriangles(tri, 0);
             var n = new Vector3[v.Count]; for (int i = 0; i < n.Length; i++) n[i] = Vector3.up;
             mesh.normals = n;
@@ -158,8 +158,8 @@ namespace YellowFront.EditorTools
                 var go = new GameObject(TypeNames[type]);
                 var wf = go.AddComponent<WheatField>();
                 wf.data = AssetDatabase.LoadAssetAtPath<TextAsset>(file);
-                wf.mesh = ClumpMesh(type); wf.material = Mat(type); wf.terrain = m.Terrain;
-                wf.drawDistance = DrawDistance[type]; wf.thinStart = type == 2 ? 18f : 35f; wf.shadowDistance = type == 2 ? 0f : 26f;
+                wf.mesh = ClumpMesh(type); wf.meshFar = ClumpMesh(type, true); wf.material = Mat(type); wf.terrain = m.Terrain;
+                wf.drawDistance = DrawDistance[type]; wf.thinStart = type == 2 ? 12f : 16f; wf.shadowDistance = type == 2 ? 0f : 14f;
                 Debug.Log($"[Wheat] baked {total} {TypeNames[type]} clumps in {cells.Count} cells for {def.id}");
             }
         }

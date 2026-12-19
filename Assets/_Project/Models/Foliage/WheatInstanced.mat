@@ -25,6 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Boost: 1
     - _HeadMode: 0
     m_Colors:
     - _ColorGreen: {r: 0.46, g: 0.42, b: 0.12, a: 1}

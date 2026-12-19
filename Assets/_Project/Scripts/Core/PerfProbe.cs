@@ -25,20 +25,23 @@ namespace YellowFront.Core
         float t0, sumDt, worst, sumCpu, sumGpu, sumRender; int frames, tframes;
         readonly FrameTiming[] ft = new FrameTiming[1];
 
-        void Start()
+        System.Collections.IEnumerator Start()
         {
             DontDestroyOnLoad(gameObject);
             draw = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
             setpass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
             tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+            foreach (var a in System.Environment.GetCommandLineArgs()) if (a.StartsWith("-pp:scene=")) UnityEngine.SceneManagement.SceneManager.LoadScene(a.Substring(10));
             t0 = Time.realtimeSinceStartup;
+            yield return new WaitForSecondsRealtime(5f);   // let the map load before touching its objects
             var args = System.Environment.GetCommandLineArgs();
             var asset = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (args.Contains("-pp:noshadow")) asset.shadowDistance = 0.1f;
             if (args.Contains("-pp:nomsaa")) asset.msaaSampleCount = 1;
             if (args.Contains("-pp:cascade2")) asset.shadowCascadeCount = 2;
             if (args.Contains("-pp:shadow2048")) asset.mainLightShadowmapResolution = 2048;
+            if (args.Contains("-pp:nowheat")) foreach (var w in FindObjectsByType<WheatField>(FindObjectsInactive.Include)) w.enabled = false;
             if (args.Contains("-pp:nograss") && Terrain.activeTerrain != null) Terrain.activeTerrain.detailObjectDensity = 0f;
             if (args.Contains("-pp:nopost")) foreach (var v in FindObjectsByType<Volume>(FindObjectsInactive.Include)) v.enabled = false;
             if (args.Contains("-pp:nodecals")) foreach (var d in FindObjectsByType<DecalProjector>(FindObjectsInactive.Include)) d.enabled = false;

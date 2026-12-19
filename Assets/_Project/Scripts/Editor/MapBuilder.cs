@@ -107,7 +107,12 @@ namespace YellowFront.EditorTools
                 foreach (var c in Def.craters)
                 {
                     float dc = Vector2.Distance(new Vector2(x, z), c);
-                    if (dc < 4f) hgt -= 0.38f * (1f - Smooth(0.4f, 3.6f, dc));
+                    if (dc > 7.5f) continue;
+                    // ragged outline, a deeper bowl and a raised rim of thrown earth
+                    float ang = Mathf.Atan2(z - c.y, x - c.x);
+                    float ragged = 1f + 0.55f * (Mathf.PerlinNoise(Mathf.Cos(ang) * 1.4f + c.x * 0.31f + 5f, Mathf.Sin(ang) * 1.4f + c.y * 0.37f + 9f) - 0.5f);
+                    float dn = dc / ragged;
+                    hgt += -0.42f * (1f - Smooth(0.4f, 3.4f, dn)) + 0.17f * Mathf.Exp(-((dn - 4.0f) * (dn - 4.0f)) / 0.9f) * (0.6f + 0.8f * Mathf.PerlinNoise(x * 0.8f, z * 0.8f));
                 }
             }
             hgt += Berm(x, z) - Ravine(x, z) * Def.ravineDepth * Smooth(Def.roadWidth + 2f, Def.roadWidth + 12f, road);

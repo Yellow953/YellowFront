@@ -22,7 +22,8 @@ namespace YellowFront.Core
         }
 
         ProfilerRecorder draw, batches, setpass, tris;
-        float t0, sumDt, worst; int frames;
+        float t0, sumDt, worst, sumCpu, sumGpu, sumRender; int frames, tframes;
+        readonly FrameTiming[] ft = new FrameTiming[1];
 
         void Start()
         {
@@ -58,10 +59,12 @@ namespace YellowFront.Core
                 rig.transform.position += new Vector3(Mathf.Cos(k * 6f), 0f, Mathf.Sin(k * 6f)) * (8f * Time.unscaledDeltaTime);
             }
             if (t < 10f) return;                 // warm-up (loading, first-use shader compiles)
+            FrameTimingManager.CaptureFrameTimings();
+            if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { sumCpu += (float)ft[0].cpuFrameTime; sumGpu += (float)ft[0].gpuFrameTime; sumRender += (float)ft[0].cpuRenderThreadFrameTime; tframes++; }
             sumDt += Time.unscaledDeltaTime; frames++; worst = Mathf.Max(worst, Time.unscaledDeltaTime);
             if (t < 22f) return;
             var sb = $"[{string.Join(' ', System.Environment.GetCommandLineArgs().Where(a => a.StartsWith("-pp:")))}] res={Screen.width}x{Screen.height} quality={QualitySettings.names[QualitySettings.GetQualityLevel()]} frames={frames} avgFps={frames / sumDt:F1} avgMs={1000f * sumDt / frames:F2} worstMs={worst * 1000f:F1}" +
-                     $" drawCalls={draw.LastValue} batches={batches.LastValue} setPass={setpass.LastValue} tris={tris.LastValue} gpu={SystemInfo.graphicsDeviceName}\n";
+                     $" cpuMs={sumCpu / Mathf.Max(1, tframes):F2} gpuMs={sumGpu / Mathf.Max(1, tframes):F2} renderThreadMs={sumRender / Mathf.Max(1, tframes):F2} drawCalls={draw.LastValue} batches={batches.LastValue} setPass={setpass.LastValue} tris={tris.LastValue} gpu={SystemInfo.graphicsDeviceName}\n";
             File.AppendAllText(Path.Combine(Application.dataPath, "..", "..", "perf.txt"), sb);
             Application.Quit();
         }

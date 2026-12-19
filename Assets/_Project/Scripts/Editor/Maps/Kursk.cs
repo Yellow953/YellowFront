@@ -226,8 +226,13 @@ namespace YellowFront.EditorTools
             for (int ci = 0; ci < m.Def.craters.Length; ci++)
             {
                 var c = m.Def.craters[ci];
-                m.Decal("Crater", c.x, c.y, m.R(4.6f, 7f), m.R(0f, 360f));
-                m.Decal("Blast", c.x, c.y, m.R(8f, 12f), m.R(0f, 360f), m.R(0.8f, 1.2f));
+                m.Decal("Crater", c.x, c.y, m.R(3.4f, 5f), m.R(0f, 360f), m.R(0.8f, 1.3f));
+                m.Decal("Blast", c.x, c.y, m.R(5.5f, 8f), m.R(0f, 360f), m.R(0.7f, 1.4f));
+                for (int k = 0; k < 7; k++)   // flung clods on the rim
+                {
+                    float a = m.R(0f, 6.28f), rr = m.R(3.2f, 6f);
+                    m.Put("Boulder", c.x + Mathf.Cos(a) * rr, c.y + Mathf.Sin(a) * rr, m.R(0f, 360f), m.R(0.05f, 0.14f));
+                }
                 if (ci % 3 == 0) m.Decal("MudSplash", c.x + m.R(-1f, 1f), c.y + m.R(-1f, 1f), m.R(6f, 9f), m.R(0f, 360f));
                 if (ci % 3 == 1 && m.Open(c.x + 5f, c.y + 3f, 6f)) m.Put("BurntTreeA", c.x + m.R(3.5f, 6f), c.y + m.R(-4f, 4f), m.R(0f, 360f), m.R(0.8f, 1.1f));
             }

@@ -472,7 +472,21 @@ namespace YellowFront.EditorTools
                 inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity;
             }
             if (prop is "Sandbags" or "Barricade" or "Embankment") root.AddComponent<Cover>();
+            MakeEnterable(root, prop, size);
             return root;
+        }
+
+        /// <summary>Houses, blocks, ruins and sheds can be garrisoned and shot to pieces, as in Generals.</summary>
+        void MakeEnterable(GameObject root, string prop, Vector3 size)
+        {
+            bool ruin = prop.Contains("Ruin");
+            if (!ruin && !prop.Contains("House") && !prop.Contains("Block") && !prop.Contains("Izba") && !prop.Contains("Shed") && prop != "Church") return;
+            float area = size.x * size.z;
+            int slots = Mathf.Clamp(Mathf.RoundToInt(area / 14f), 2, 10);
+            if (ruin) slots = Mathf.Max(2, slots * 2 / 3);
+            float hp = Mathf.Clamp(area * (ruin ? 5f : 9f) + size.y * 25f, 250f, 2200f);
+            var g = root.AddComponent<YellowFront.Buildings.Garrison>();
+            g.Setup(slots, new Vector2(size.x, size.z), hp, Model("Debris"));
         }
 
         /// <summary>Grows small props over the surface of an object, e.g. brush and stones on an earth bank.</summary>

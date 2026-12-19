@@ -22,13 +22,13 @@ namespace YellowFront.UI
             var dim = NewRect("Overlay", root);
             dim.anchorMin = Vector2.zero; dim.anchorMax = Vector2.one;
             dim.offsetMin = dim.offsetMax = Vector2.zero;
-            AddBg(dim, new Color(0f, 0f, 0f, 0.65f), true);
+            AddBg(dim, new Color(0.02f, 0.022f, 0.03f, 0.78f), true);
             overlay = dim.gameObject;
 
             var panel = NewRect("Panel", dim);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0.5f, 0.5f);
             panel.sizeDelta = new Vector2(560, 0);
-            AddBg(panel, new Color(0.07f, 0.08f, 0.09f, 0.95f), true);
+            AddPanel(panel, Slate);
             Vertical(panel, 28, 14);
             Fit(panel);
 

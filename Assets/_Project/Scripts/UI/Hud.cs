@@ -22,13 +22,12 @@ namespace YellowFront.UI
         [SerializeField] BuildingData[] buildMenu;
         [SerializeField] SelectionManager selection;
 
-        static readonly Color Panel = new(0.07f, 0.08f, 0.09f, 0.88f);
-        static readonly Color Accent = new(0.85f, 0.7f, 0.3f);
+        static readonly Color Panel = Slate;
+        static readonly Color Accent = Ember;
 
         int team;
         TMP_Text suppliesText, manpowerText, timeText, warningText, hintText, titleText, infoText;
         RectTransform selPanel, prodRow, queueRow, buildGrid;
-        TMP_Text buildNote;
         readonly List<Builder> crew = new();
 
         class BuildButton { public UnityEngine.UI.Button Btn; public TMP_Text Label; public BuildingData Data; }
@@ -40,6 +39,7 @@ namespace YellowFront.UI
         readonly List<TMP_Text> queueLabels = new();
 
         Building current;
+        Garrison garrisoned;
         GameObject cancelButton;
         int selectionHash = int.MinValue;
         float nextTick;
@@ -65,9 +65,9 @@ namespace YellowFront.UI
         {
             var eco = EconomyManager.Instance;
             var inc = eco.PassiveIncome(team);
-            string trickle = inc.x > 0f ? $"  <size=70%><color=#9fd69f>+{inc.x:0.0}/s</color></size>" : "";
-            suppliesText.text = $"<size=62%><color=#c9a24a>SUPPLIES</color></size>  <b>{eco.Supplies(team)}</b>{trickle}";
-            manpowerText.text = $"<size=62%><color=#c9a24a>MANPOWER</color></size>  <b>{eco.Manpower(team)}</b>  <size=70%><color=#9fd69f>+{inc.y:0.0}/s</color></size>";
+            string trickle = inc.x > 0f ? $"  <size=70%><color=#7ddc9a>+{inc.x:0.0}/s</color></size>" : "";
+            suppliesText.text = $"<size=62%><color=#4d8cff>SUPPLIES</color></size>  <b>{eco.Supplies(team)}</b>{trickle}";
+            manpowerText.text = $"<size=62%><color=#4d8cff>MANPOWER</color></size>  <b>{eco.Manpower(team)}</b>  <size=70%><color=#7ddc9a>+{inc.y:0.0}/s</color></size>";
 
             // Warn when nothing is bringing supplies in
             bool depot = false, truck = false;
@@ -82,14 +82,13 @@ namespace YellowFront.UI
             if (MatchManager.Instance != null)
             {
                 int sec = Mathf.FloorToInt(MatchManager.Instance.Elapsed);
-                timeText.text = $"<size=62%><color=#c9a24a>TIME</color></size>  <b>{sec / 60}:{sec % 60:00}</b>";
+                timeText.text = $"<size=62%><color=#4d8cff>TIME</color></size>  <b>{sec / 60}:{sec % 60:00}</b>";
             }
 
             crew.Clear();
             foreach (var s in selection.Selected)
                 if (s.TryGetComponent<Builder>(out var builder)) crew.Add(builder);
-            buildGrid.gameObject.SetActive(crew.Count > 0);
-            buildNote.gameObject.SetActive(crew.Count == 0);
+            buildGrid.gameObject.SetActive(crew.Count > 0 && current == null);
             foreach (var b in buildButtons)
                 b.Btn.interactable = eco.CanAfford(team, b.Data.cost) && (b.Data.maxCount == 0 || Building.Count(team, b.Data) < b.Data.maxCount);
 
@@ -131,13 +130,27 @@ namespace YellowFront.UI
                 RebuildSelectionPanel(sel);
             }
 
-            selPanel.gameObject.SetActive(sel.Count > 0);
-            if (sel.Count == 0) return;
+            if (sel.Count == 0)
+            {
+                titleText.text = "<b>Command</b>";
+                infoText.text = "Select a unit or building. Select a dozer to build.";
+                return;
+            }
+
+            if (current == null && sel.Count == 1 && sel[0].TryGetComponent<Garrison>(out var home))
+            {
+                titleText.text = $"<b>{(home.name.Replace("(Clone)", ""))}</b>   <size=70%>HP {home.Health.Current:0}/{home.Health.Max:0}</size>";
+                infoText.text = $"Garrison {home.Count}/{home.Capacity}   Right-click with infantry to move in, E or the button to leave";
+                return;
+            }
 
             if (current != null)
             {
                 titleText.text = $"<b>{current.Data.displayName}</b>   <size=70%>HP {current.Health.Current:0}/{current.Health.Max:0}</size>";
-                infoText.text = !current.IsConstructed
+                bool manned = current.TryGetComponent<Garrison>(out var bunker);
+                infoText.text = manned && current.IsConstructed
+                    ? $"Garrison {bunker.Count}/{bunker.Capacity}   Right-click with infantry to move in, E or the button to leave"
+                    : !current.IsConstructed
                     ? $"<color=#ffb74d>Under construction  {current.ConstructionProgress * 100f:0}%</color>   Needs a dozer: select one and right-click the site"
                     : current.Data.produces.Count > 0 ? "Right-click ground to set rally point" : Describe(current.Data);
                 cancelButton.SetActive(!current.IsConstructed);
@@ -189,15 +202,22 @@ namespace YellowFront.UI
         void RebuildSelectionPanel(IReadOnlyList<Selectable> sel)
         {
             current = null;
-            if (sel.Count == 1) current = sel[0].GetComponent<Building>();
+            garrisoned = null;
+            if (sel.Count == 1) { current = sel[0].GetComponent<Building>(); garrisoned = sel[0].GetComponent<Garrison>(); }
 
             ClearChildren(prodRow);
             ClearChildren(queueRow);
             prodButtons.Clear();
             queueLabels.Clear();
-            prodRow.gameObject.SetActive(current != null);
+            prodRow.gameObject.SetActive(current != null || garrisoned != null);
             queueRow.gameObject.SetActive(current != null);
             cancelButton.SetActive(false);
+            if (garrisoned != null)
+            {
+                var g = garrisoned;
+                var leave = IconButton(prodRow, "Evacuate", null, "<b>Evacuate</b>\n<size=80%>everyone out</size>", 128f, 124f, out _);
+                leave.onClick.AddListener(() => { if (g != null) g.Evacuate(); });
+            }
             if (current == null) return;
 
             current.QueueChanged -= RebuildQueueRow; // avoid double subscription
@@ -233,12 +253,13 @@ namespace YellowFront.UI
         // ---------- construction ----------
 
         const float BarHeight = 256f;
-        static readonly Color Steel = new(0.09f, 0.1f, 0.09f, 0.95f);
+        const float PanelHeight = 270f;
+        static readonly Color Steel = Slate;
 
         static void Divider(Transform parent)
         {
             var rt = NewRect("Divider", parent);
-            AddBg(rt, Accent * 0.4f, false);
+            AddBg(rt, TextDim * 0.5f, false);
             var le = rt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
             le.preferredWidth = 1; le.preferredHeight = 28;
         }
@@ -249,7 +270,7 @@ namespace YellowFront.UI
             rt.anchorMin = rt.anchorMax = rt.pivot = corner;
             rt.anchoredPosition = offset;
             rt.sizeDelta = size;
-            AddBg(rt, colour, true);
+            AddPanel(rt, colour);
             return rt;
         }
 
@@ -290,7 +311,7 @@ namespace YellowFront.UI
             top.anchorMin = top.anchorMax = new Vector2(0.5f, 1); top.pivot = new Vector2(0.5f, 1);
             top.anchoredPosition = new Vector2(0, -8);
             top.sizeDelta = new Vector2(0, 52);
-            AddBg(top, Panel, true);
+            AddPanel(top, Panel);
             var hlg = top.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
             hlg.padding = new RectOffset(30, 30, 0, 0);
             hlg.spacing = 22;
@@ -313,78 +334,59 @@ namespace YellowFront.UI
             var radarFrame = Block(bar, "RadarFrame", new Vector2(0, 0), new Vector2(12, 10), new Vector2(236, 236), Steel);
             var radar = NewRect("Radar", radarFrame);
             radar.anchorMin = Vector2.zero; radar.anchorMax = Vector2.one;
-            radar.offsetMin = new Vector2(3, 3); radar.offsetMax = new Vector2(-3, -3);
+            radar.offsetMin = new Vector2(6, 6); radar.offsetMax = new Vector2(-6, -6);
             radar.gameObject.AddComponent<UnityEngine.UI.RawImage>();
             radar.gameObject.AddComponent<Minimap>().Init(selection);
 
-            // Construction buttons (right)
-            var bm = Block(bar, "BuildMenu", new Vector2(1, 0), new Vector2(-12, 10), new Vector2(430, 236), Panel);
-            var header = NewText(bm, "Header", "CONSTRUCTION", 19, TextAlignmentOptions.Left, Accent);
-            header.rectTransform.anchorMin = new Vector2(0, 1); header.rectTransform.anchorMax = Vector2.one;
-            header.rectTransform.pivot = new Vector2(0.5f, 1);
-            header.rectTransform.offsetMin = new Vector2(14, -34); header.rectTransform.offsetMax = new Vector2(0, -6);
-            var underline = NewRect("Underline", bm);
-            underline.anchorMin = new Vector2(0, 1); underline.anchorMax = new Vector2(1, 1); underline.pivot = new Vector2(0.5f, 1);
-            underline.offsetMin = new Vector2(14, -36); underline.offsetMax = new Vector2(-14, -35);
-            AddBg(underline, Accent * 0.45f, false);
-            var grid = NewRect("Grid", bm);
-            grid.anchorMin = Vector2.zero; grid.anchorMax = Vector2.one;
-            grid.offsetMin = new Vector2(8, 8); grid.offsetMax = new Vector2(-8, -38);
+            // One big centre panel: selection, production, construction (with a dozer) and commander abilities
+            selPanel = NewRect("SelectionPanel", bar);
+            selPanel.anchorMin = selPanel.anchorMax = new Vector2(0.5f, 0); selPanel.pivot = new Vector2(0.5f, 0);
+            selPanel.anchoredPosition = new Vector2(0, 10); selPanel.sizeDelta = new Vector2(1180, PanelHeight);
+            AddPanel(selPanel, Panel);
+            Vertical(selPanel, 14, 5);
+
+            var head = NewRow(selPanel, "Header", 46f);
+            head.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            titleText = NewText(head, "Title", "", 24, TextAlignmentOptions.Left, TextMain);
+            titleText.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1f;
+            if (MatchSettings.Abilities)
+                for (int i = 0; i < Abilities.All.Length; i++)
+                {
+                    var kind = (AbilityKind)i;
+                    var abtn = NewButton(head, Abilities.All[i].name, out var alabel, 150f, 46f);
+                    alabel.fontSize = 14;
+                    abtn.onClick.AddListener(() => Abilities.Instance.Begin(kind));
+                    abilityButtons.Add(new AbilityButton { Btn = abtn, Label = alabel, Kind = kind });
+                }
+            infoText = NewText(selPanel, "Info", "", 17, TextAlignmentOptions.Left, TextDim);
+            AddLayout(infoText.rectTransform, 22f);
+
+            // Construction grid (shown while a dozer is selected)
+            var grid = NewRect("BuildGrid", selPanel);
             buildGrid = grid;
+            AddLayout(grid, 128f);
             var cells = grid.gameObject.AddComponent<UnityEngine.UI.GridLayoutGroup>();
-            cells.cellSize = new Vector2(204, 60);
-            cells.spacing = new Vector2(6, 4);
-            buildNote = NewText(bm, "Note", "Select a Dozer to build.\nTrain more at your headquarters.", 18, TextAlignmentOptions.Center, new Color(0.75f, 0.78f, 0.8f));
-            buildNote.rectTransform.anchorMin = Vector2.zero; buildNote.rectTransform.anchorMax = Vector2.one;
-            buildNote.rectTransform.offsetMin = new Vector2(10, 10); buildNote.rectTransform.offsetMax = new Vector2(-10, -38);
+            cells.cellSize = new Vector2(278, 60);
+            cells.spacing = new Vector2(8, 8);
             var faction = GameContext.Instance.FactionOf(team);
             foreach (var d in buildMenu)
             {
                 if (d == null || d.isHQ || d.faction != faction) continue;
                 var data = d;
-                var btn = NewButton(grid, d.displayName, out var label, 204f, 60f);
+                var btn = NewButton(grid, d.displayName, out var label, 278f, 60f);
                 label.text = $"<b>{d.displayName}</b>\n<size=85%>{d.cost}</size>";
                 label.fontSize = 15;
                 label.alignment = TextAlignmentOptions.Left;
                 label.margin = new Vector4(64, 0, 2, 0);
                 var pic = NewRect("Icon", btn.transform);
                 pic.anchorMin = Vector2.zero; pic.anchorMax = new Vector2(0, 1); pic.pivot = new Vector2(0, 0.5f);
-                pic.offsetMin = new Vector2(4, 4); pic.offsetMax = new Vector2(58, -4);
+                pic.offsetMin = new Vector2(8, 6); pic.offsetMax = new Vector2(58, -6);
                 var img = pic.gameObject.AddComponent<UnityEngine.UI.Image>();
                 img.sprite = d.icon; img.preserveAspect = true; img.raycastTarget = false;
                 btn.onClick.AddListener(() => BuildPlacer.Instance.Begin(data, crew));
                 buildButtons.Add(new BuildButton { Btn = btn, Label = label, Data = d });
             }
 
-            // Commander abilities, stacked just above the construction panel
-            var ab = Block(root, "Abilities", new Vector2(1, 0), new Vector2(-12, BarHeight + 8), new Vector2(430, 74), Panel);
-            ab.gameObject.SetActive(MatchSettings.Abilities);
-            var row = NewRect("Row", ab);
-            row.anchorMin = Vector2.zero; row.anchorMax = Vector2.one;
-            row.offsetMin = new Vector2(8, 8); row.offsetMax = new Vector2(-8, -8);
-            var rowLayout = row.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
-            rowLayout.spacing = 7;
-            rowLayout.childControlWidth = true; rowLayout.childControlHeight = true;
-            rowLayout.childForceExpandWidth = true; rowLayout.childForceExpandHeight = true;
-            for (int i = 0; i < Abilities.All.Length; i++)
-            {
-                var kind = (AbilityKind)i;
-                var btn = NewButton(row, Abilities.All[i].name, out var label, 134f, 58f);
-                label.fontSize = 14;
-                btn.onClick.AddListener(() => Abilities.Instance.Begin(kind));
-                abilityButtons.Add(new AbilityButton { Btn = btn, Label = label, Kind = kind });
-            }
-
-            // Selection and production (middle)
-            selPanel = NewRect("SelectionPanel", bar);
-            selPanel.anchorMin = selPanel.anchorMax = new Vector2(0.5f, 0); selPanel.pivot = new Vector2(0.5f, 0);
-            selPanel.anchoredPosition = new Vector2(-20, 10); selPanel.sizeDelta = new Vector2(940, 236);
-            AddBg(selPanel, Panel, true);
-            Vertical(selPanel, 10, 5);
-            titleText = NewText(selPanel, "Title", "", 22, TextAlignmentOptions.Left, Color.white);
-            AddLayout(titleText.rectTransform, 28f);
-            infoText = NewText(selPanel, "Info", "", 17, TextAlignmentOptions.Left, new Color(0.75f, 0.78f, 0.8f));
-            AddLayout(infoText.rectTransform, 22f);
             prodRow = NewRow(selPanel, "ProductionRow", 124f);
             queueRow = NewRow(selPanel, "QueueRow", 28f);
             var cancel = NewButton(selPanel, "CancelBuild", out var cancelLabel, 260f, 40f);
@@ -394,7 +396,6 @@ namespace YellowFront.UI
             cancelButton = cancel.gameObject;
             AddLayout((RectTransform)cancel.transform, 40f);
             cancelButton.SetActive(false);
-            selPanel.gameObject.SetActive(false);
 
             // Supply warning (under the top bar)
             warningText = NewText(root, "SupplyWarning", "", 22, TextAlignmentOptions.Center, new Color(1f, 0.75f, 0.3f));
@@ -408,7 +409,7 @@ namespace YellowFront.UI
             hintText = NewText(root, "PlacementHint", "", 22, TextAlignmentOptions.Center, Color.white);
             hintText.rectTransform.anchorMin = hintText.rectTransform.anchorMax = new Vector2(0.5f, 0);
             hintText.rectTransform.pivot = new Vector2(0.5f, 0);
-            hintText.rectTransform.anchoredPosition = new Vector2(0, BarHeight + 96);
+            hintText.rectTransform.anchoredPosition = new Vector2(0, PanelHeight + 24);
             hintText.rectTransform.sizeDelta = new Vector2(900, 36);
             hintText.gameObject.SetActive(false);
         }

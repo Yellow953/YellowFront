@@ -69,7 +69,8 @@ namespace YellowFront.Units
         void Retaliate(Unit attacker)
         {
             if (!Data.CanAttack || order == Order.Move || order == Order.Attack) return;
-            if (!attacker.TryGetComponent<Targetable>(out var enemy)) return;
+            var enemy = attacker.Shelter != null ? attacker.Shelter.Target : attacker.GetComponent<Targetable>();
+            if (enemy == null || !enemy.isActiveAndEnabled) return;
             // already trading fire with another unit: finish that fight first
             if (TargetValid(target) && target != enemy && !target.IsBuilding
                 && EdgeDistance(target) <= Data.attackRange && HasLineOfSight(target)) return;
@@ -96,6 +97,7 @@ namespace YellowFront.Units
         /// <param name="sampleRadius">Raise this when the point may be a building centre (inside a carved NavMesh hole).</param>
         public void OrderMove(Vector3 point, float sampleRadius = 5f)
         {
+            unit.Pending = null;
             order = Order.Move;
             stalled = 0f;
             target = null;
@@ -105,6 +107,7 @@ namespace YellowFront.Units
 
         public void OrderAttackMove(Vector3 point)
         {
+            unit.Pending = null;
             order = Order.AttackMove;
             attackMoveDest = point;
             target = null;
@@ -115,6 +118,7 @@ namespace YellowFront.Units
         public void OrderAttack(Targetable enemy)
         {
             if (!Data.CanAttack) return; // e.g. supply trucks
+            unit.Pending = null;
             order = Order.Attack;
             target = enemy;
             engaged = false;

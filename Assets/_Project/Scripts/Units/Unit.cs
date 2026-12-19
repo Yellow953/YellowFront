@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using YellowFront.Buildings;
 
 namespace YellowFront.Units
 {
@@ -17,6 +18,9 @@ namespace YellowFront.Units
         public Health Health { get; private set; }
         public int Team => selectable.TeamId;
         public float Radius => data.radius;
+        /// <summary>The building this soldier is inside, and the one he has been ordered to enter.</summary>
+        public Garrison Shelter { get; set; }
+        public Garrison Pending { get; set; }
 
         void Awake()
         {

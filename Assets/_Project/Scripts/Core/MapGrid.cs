@@ -40,6 +40,14 @@ namespace YellowFront.Core
             }
         }
 
+        /// <summary>A building has fallen: its cells no longer block sight.</summary>
+        public void Clear(Bounds bounds)
+        {
+            for (int z = Cell(bounds.min.z); z <= Cell(bounds.max.z); z++)
+                for (int x = Cell(bounds.min.x); x <= Cell(bounds.max.x); x++)
+                    if (x >= 0 && z >= 0 && x < n && z < n) blocked[z * n + x] = false;
+        }
+
         void OnDestroy() { if (Instance == this) Instance = null; }
 
         int Cell(float world) => Mathf.FloorToInt((world + mapHalfExtent) / cellSize);

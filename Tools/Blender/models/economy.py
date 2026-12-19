@@ -16,46 +16,117 @@ from buildings import camp_setup, earth, ammo_stack, jerrycans, tarp_pile, woodp
 # ---------------------------------------------------------------- dozer (about 3 x 5)
 
 def dozer(soviet):
+    """Armoured engineer dozer: sloped plate hood and cab, exposed running gear, camouflage, stowage."""
     lib.reset()
-    lib.AO_DISTANCE = 0.45
-    lib.MUD = 1.0
+    lib.AO_DISTANCE = 0.5
+    lib.MUD = 1.3
+    base, c1, c2, c3 = ((0x56603a, 0x464f2e, 0x6a6f45, 0x3f4430) if soviet else (0xa89a62, 0x6c6a3e, 0x8a5a3a, 0xb8aa72))
     lib.PAINT.update({
-        'paint': (0x6b6a34 if soviet else 0x8a8556, 'noise', None), 'dark': (0x1c1c1b, 'noise', None),
-        'metal': (0x56534c, 'noise', None), 'tyre': (0x1b1a19, 'noise', None), 'glass': (0x2a3a40, 'noise', None),
-        'lamp': (0xb5b5a0, 'noise', None), 'rust': (0x6a3f26, 'noise', None), 'warn': (0xd2a21c, 'noise', None),
+        'paint': (base, 'camo', ((c1, c2, c3), 0.9, False)), 'hull': (base, 'panel', (1.2, 0.8)),
+        'dark': (0x1c1c1b, 'noise', None), 'metal': (0x56534c, 'noise', None), 'tyre': (0x1b1a19, 'noise', None),
+        'glass': (0x2a3a40, 'noise', None), 'lamp': (0xb5b5a0, 'noise', None), 'rust': (0x6a3f26, 'noise', None),
+        'warn': (0xd2a21c, 'noise', None), 'steel': (0x8a8a84, 'noise', None), 'oil': (0x2a2620, 'noise', None),
+        'canvas': (0x6d6c56, 'noise', None), 'rope': (0x8c7a52, 'noise', None), 'tool': (0x6b5030, 'noise', None),
     })
     b = Part('body')
-    tracks(b, 1.0, 0.5, (1.0, 0.15, -0.7), 0.34, (1.65, 0.55, 0.42), (-1.45, 0.6, 0.46))
-    b.box('dark', (1.5, 0.4, 3.4), (0, 0.5, 0.0), bevel=0.03)
-    # engine nose, exhaust, grille
-    b.prism('paint', [(0.3, 0.9), (1.9, 0.9), (1.9, 1.65), (1.7, 1.85), (0.3, 1.9)], 1.2, bevel=0.08)
-    for i in range(6):
-        b.box('dark', (0.95, 0.05, 0.03), (0, 1.0 + i * 0.11, 1.92), bevel=0.0)
-    b.cyl('rust', 0.1, 1.3, (0.35, 2.4, 0.9), seg=8)
-    b.cyl('dark', 0.13, 0.08, (0.35, 3.08, 0.9), seg=8)
+    TX = 1.17
+    # ---- running gear, left open so the wheels and track links read from above
+    tracks(b, TX, 0.58, (1.35, 0.8, 0.25, -0.3, -0.85, -1.4), 0.27, (1.95, 0.6, 0.5), (-1.95, 0.7, 0.5), road_mat='paint')
     for s in (-1, 1):
-        b.box('paint', (0.62, 0.07, 3.0), (s * 1.02, 1.18, -0.25), bevel=0.02)
-        b.box('dark', (0.5, 0.3, 0.9), (s * 1.0, 1.25, -0.9), bevel=0.04)
-        headlight(b, s * 0.5, 1.75, 1.92, 0.1)
-    # open-framed cab with a roof
-    b.box('paint', (1.6, 0.75, 1.3), (0, 0.9, -0.85), bevel=0.06)
-    b.box('glass', (1.45, 0.62, 0.05), (0, 1.68, -0.22), bevel=0.0)
-    for sx in (-0.75, 0.75):
-        for z in (-1.45, -0.22):
-            b.box('paint', (0.09, 1.1, 0.09), (sx, 1.65, z), bevel=0.0)
-    b.box('paint', (1.8, 0.14, 1.55), (0, 2.72, -0.85), bevel=0.05)
-    b.box('accent', (1.2, 0.03, 1.0), (0, 2.86, -0.85), bevel=0.0)
+        b.box('dark', (0.2, 0.34, 3.9), (s * (TX - 0.38), 0.45, 0.0), bevel=0.03)          # track frame
+        for z in (0.95, -0.2, -1.1):
+            b.cyl('metal', 0.09, 0.14, (s * TX, 1.03, z), axis='x', seg=10)                # carrier rollers
+        b.box('paint', (0.62, 0.05, 0.75), (s * TX, 1.08, 2.0), bevel=0.02)                # short mud guard over the idler
+        b.box('paint', (0.62, 0.05, 0.75), (s * TX, 1.1, -2.1), bevel=0.02)
+        b.box('rust', (0.04, 0.1, 0.5), (s * (TX + 0.31), 0.55, 1.95), bevel=0.0)          # idler adjuster
+    # ---- hull: sloped plates on a dark tub
+    b.box('dark', (1.7, 0.45, 4.3), (0, 0.35, 0.0), bevel=0.04)
+    b.prism('paint', [(2.3, 0.62), (2.38, 1.0), (1.8, 1.58), (0.05, 1.62), (0.05, 0.62)], 1.78, bevel=0.05,
+            taper=lambda y: 1.0 - 0.14 * min(1.0, max(0.0, (y - 0.62) / 1.0)))              # hood with sloped sides and glacis
+    b.prism('paint', [(0.05, 0.62), (0.05, 1.45), (-2.3, 1.45), (-2.35, 0.62)], 1.78, bevel=0.05,
+            taper=lambda y: 1.0 - 0.08 * min(1.0, max(0.0, (y - 0.62) / 0.85)))             # rear body
     for s in (-1, 1):
-        b.box('accent', (0.02, 0.4, 0.9), (s * 0.81, 1.05, -0.85), bevel=0.0)
-    # blade on push arms
+        b.box('paint', (0.3, 0.24, 3.6), (s * 0.93, 1.05, -0.1), bevel=0.04)                # side sponson over the track frame
+        for i in range(5):                                                                   # hood side louvres
+            b.box('dark', (0.05, 0.3, 0.12), (s * 0.78, 1.12, 0.45 + i * 0.28), bevel=0.0)
+        b.box('accent', (0.03, 0.14, 1.5), (s * 0.77, 0.9, 1.2), bevel=0.0)                 # team stripe on the hood
+        b.box('metal', (0.06, 0.05, 3.0), (s * 1.09, 1.3, -0.2), bevel=0.0)                 # sponson edge rail
+        # towing hooks and shackles at the nose
+        b.tube('metal', [(s * 0.75, 0.75, 2.36), (s * 0.75, 0.7, 2.5), (s * 0.75, 0.55, 2.46), (s * 0.75, 0.55, 2.3)], 0.045, seg=6)
+        # headlamp with a guard
+        headlight(b, s * 0.58, 1.38, 2.0, 0.1)
+        b.box('dark', (0.3, 0.04, 0.16), (s * 0.58, 1.5, 1.98), bevel=0.0)
+    # radiator grille on the nose plate
+    b.box('dark', (0.9, 0.5, 0.05), (0, 1.0, 2.2), bevel=0.0)
+    for i in range(5):
+        b.box('steel', (0.9, 0.03, 0.04), (0, 1.08 + i * 0.1, 2.24), bevel=0.0)
+    # engine deck on the hood: hatch, filler, air intake, two exhaust stacks
+    b.box('hull', (0.8, 0.05, 0.7), (0, 1.62, 1.0), bevel=0.01)
+    b.cyl('metal', 0.1, 0.06, (0.0, 1.66, 1.0), seg=10)
     for s in (-1, 1):
-        b.tube('paint', [(s * 1.32, 0.6, 0.2), (s * 1.35, 0.65, 2.45)], 0.11, seg=6)
-        b.tube('metal', [(s * 0.55, 1.5, 1.6), (s * 0.95, 0.9, 2.4)], 0.06, seg=6)
-    b.prism('paint', [(2.45, 0.12), (2.75, 0.14), (2.62, 0.55), (2.66, 1.0), (2.85, 1.35), (2.62, 1.38), (2.42, 1.0)], 3.3, bevel=0.03)
-    b.box('metal', (3.34, 0.1, 0.1), (0, 0.08, 2.73), bevel=0.0)
-    for i in range(8):  # hazard stripes along the top of the blade
-        b.box('warn' if i % 2 else 'dark', (0.4, 0.09, 0.05), (-1.4 + i * 0.4, 1.36, 2.82), bevel=0.0)
-    export([b], 'SovietDozer' if soviet else 'GermanDozer', 'Units', texture=1536)
+        b.cyl('rust', 0.07, 0.75, (s * 0.52, 1.95, 0.45), seg=10)
+        b.cyl('metal', 0.1, 0.06, (s * 0.52, 2.36, 0.45), seg=10)
+        b.cyl('dark', 0.07, 0.05, (s * 0.52, 2.4, 0.45), seg=10)
+    # spare track links and a towing cable on the glacis
+    for i in range(5):
+        b.box('metal', (0.34, 0.03, 0.2), (0.0, 1.45 + i * 0.07, 1.65 - i * 0.0 + (i - 2) * 0.0 + 0.0 - i * 0.1), bevel=0.0)
+    # ---- armoured cab: sloped sides, vision slots, hatch, roof lamp
+    b.loft('paint', [(-0.85, -0.2), (0.85, -0.2), (0.85, -2.05), (-0.85, -2.05)], 1.45,
+           [(-0.7, -0.6), (0.7, -0.6), (0.7, -1.95), (-0.7, -1.95)], 2.25, bevel=0.05)
+    b.box('glass', (1.0, 0.36, 0.05), (0, 1.66, -0.4), bevel=0.0)                           # front vision
+    b.box('dark', (1.1, 0.44, 0.05), (0, 1.62, -0.37), bevel=0.0)
+    for s in (-1, 1):
+        b.box('glass', (0.05, 0.3, 0.8), (s * 0.77, 1.68, -1.2), bevel=0.0)                  # side vision
+        b.box('dark', (0.05, 0.38, 0.9), (s * 0.75, 1.64, -1.2), bevel=0.0)
+        b.box('accent', (0.03, 0.14, 0.9), (s * 0.81, 1.5, -1.15), bevel=0.0)               # team band
+        b.tube('metal', [(s * 0.78, 2.0, -0.6), (s * 1.02, 2.15, -0.4)], 0.02, seg=5)         # mirrors
+        b.box('dark', (0.04, 0.2, 0.14), (s * 1.04, 2.13, -0.37), bevel=0.0)
+    b.box('hull', (1.5, 0.08, 1.5), (0, 2.25, -1.28), bevel=0.03)                             # roof
+    b.cyl('paint', 0.28, 0.1, (0.0, 2.38, -1.5), seg=12, bevel=0.015)                         # commander hatch
+    b.cyl('dark', 0.2, 0.04, (0.0, 2.46, -1.5), seg=10)
+    b.box('accent', (1.0, 0.03, 0.1), (0, 2.33, -0.8), bevel=0.0)
+    b.cyl('dark', 0.08, 0.12, (-0.45, 2.33, -0.85), seg=8)                                      # roof lamp
+    b.cyl('lamp', 0.06, 0.04, (-0.45, 2.4, -0.77), axis='z', seg=8)
+    b.tube('metal', [(0.55, 2.33, -1.9), (0.7, 3.5, -2.0)], 0.015, seg=4)                    # whip aerial
+    # ---- rear: engine grille, tow bar, ripper, stowage
+    b.box('dark', (1.2, 0.5, 0.05), (0, 0.8, -2.36), bevel=0.0)
+    for i in range(5):
+        b.box('steel', (1.15, 0.03, 0.04), (0, 0.88 + i * 0.1, -2.4), bevel=0.0)
+    b.cyl('metal', 0.1, 0.35, (0, 0.62, -2.7), axis='z', seg=8)
+    b.cyl('dark', 0.17, 0.14, (0, 0.62, -2.9), axis='z', seg=10)
+    b.box('metal', (2.3, 0.18, 0.2), (0, 0.7, -2.6), bevel=0.02)
+    for x in (-0.7, 0.0, 0.7):
+        b.prism('steel', [(-2.5, 0.7), (-2.7, 0.7), (-2.85, 0.0), (-2.7, 0.0)], 0.1, x=x, bevel=0.0)
+    for s in (-1, 1):
+        b.tube('metal', [(s * 1.1, 0.78, -2.55), (s * 0.8, 1.3, -2.15)], 0.05, seg=6)
+        b.box('lamp', (0.1, 0.08, 0.04), (s * 0.7, 1.1, -2.37), bevel=0.0)
+    # stowage on the sponsons: jerrycans, a shovel, an axe, a rolled tarp, a bucket
+    for i in range(2):
+        b.box('rust' if i else 'paint', (0.3, 0.42, 0.16), (-1.0, 1.29, -1.5 + i * 0.22), bevel=0.02)
+    b.tube('tool', [(-1.0, 1.32, 0.3), (-1.0, 1.32, 1.7)], 0.025, seg=5)                     # shovel handle
+    b.box('steel', (0.2, 0.03, 0.3), (-1.0, 1.31, 1.85), bevel=0.0)
+    b.tube('tool', [(1.0, 1.32, 0.4), (1.0, 1.32, 1.2)], 0.025, seg=5)                       # axe
+    b.box('steel', (0.04, 0.2, 0.14), (1.0, 1.32, 1.28), bevel=0.0)
+    b.cyl('canvas', 0.17, 0.9, (1.0, 1.48, -1.0), axis='z', seg=10)                           # rolled tarp
+    b.cyl('metal', 0.15, 0.26, (1.0, 1.45, -1.85), seg=10)                                    # bucket
+    # ---- blade on push arms with hydraulic rams
+    for s in (-1, 1):
+        b.tube('paint', [(s * 1.58, 0.62, -0.3), (s * 1.6, 0.68, 1.3), (s * 1.62, 0.74, 2.6)], 0.12, seg=6)
+        b.cyl('metal', 0.15, 0.14, (s * 1.58, 0.64, -0.3), axis='x', seg=10)
+        b.tube('steel', [(s * 0.62, 1.05, 1.9), (s * 1.0, 1.55, 2.45)], 0.09, seg=8)         # lift ram body
+        b.tube('steel', [(s * 1.0, 1.55, 2.45), (s * 1.1, 1.65, 2.62)], 0.05, seg=8)
+        b.cyl('metal', 0.09, 0.14, (s * 0.62, 1.05, 1.9), axis='x', seg=8)
+    b.tube('metal', [(-0.9, 1.5, 2.45), (0.9, 1.5, 2.45)], 0.05, seg=6)                      # tilt brace
+    b.tube('steel', [(0.9, 1.5, 2.45), (1.25, 1.2, 2.7)], 0.06, seg=6)
+    b.prism('paint', [(2.68, 0.14), (2.98, 0.16), (2.84, 0.55), (2.88, 1.05), (3.08, 1.45), (2.84, 1.5), (2.58, 1.05)], 3.45, bevel=0.03)
+    b.prism('steel', [(2.92, 0.06), (3.14, 0.06), (3.02, 0.2), (2.88, 0.2)], 3.55, bevel=0.0)   # cutting edge
+    for s in (-1, 1):
+        b.prism('paint', [(2.55, 0.1), (3.05, 0.1), (3.14, 0.8), (3.1, 1.5), (2.72, 1.5), (2.58, 0.8)], 0.1, x=s * 1.72, bevel=0.0)
+    for i in range(9):
+        b.box('metal', (0.07, 0.85, 0.06), (-1.45 + i * 0.36, 0.8, 2.62), bevel=0.0)
+        b.box('warn' if i % 2 else 'dark', (0.36, 0.09, 0.04), (-1.45 + i * 0.36, 1.42, 3.05), bevel=0.0)
+    b.box('accent', (0.8, 0.12, 0.03), (0, 0.8, 3.0), bevel=0.0)                              # team mark on the blade
+    export([b], 'SovietDozer' if soviet else 'GermanDozer', 'Units', texture=2048)
 
 
 # ---------------------------------------------------------------- house (6 x 6)

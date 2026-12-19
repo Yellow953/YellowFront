@@ -20,5 +20,6 @@ if [ "$G" = all ] || [ "$G" = buildings ]; then
     run Tools/Blender/models/buildings2.py -- $n   # the five buildable types (larger, detailed)
   done
   run Tools/Blender/models/economy.py -- SupplyPile
+  run Tools/Blender/models/scaffold.py   # building-site scaffolds, one per footprint
 fi
 echo ALLDONE

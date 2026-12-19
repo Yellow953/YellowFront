@@ -83,6 +83,8 @@ namespace YellowFront.EditorTools
             var gerDepot = MakeBuilding("GermanDepot", "Supply Depot", Faction.Germany, new Vector2(14, 12), 700, new Cost(0, 300), false, gerTruck);
             var gerHouse = MakeBuilding("GermanHouse", "House", Faction.Germany, new Vector2(9, 8), 350, new Cost(0, 150), false);
             var gerPlant = MakeBuilding("GermanPlant", "Processing Plant", Faction.Germany, new Vector2(15, 13), 800, new Cost(0, 400), false);
+            var sovBunker = MakeBunker("SovietBunker", Faction.USSR);
+            var gerBunker = MakeBunker("GermanBunker", Faction.Germany);
             foreach (var hqData in new[] { sovHQ, gerHQ }) { hqData.buildTime = 0f; hqData.manpowerPerSecond = 0.6f; hqData.suppliesPerSecond = 1f; }
             foreach (var bd in new[] { sovBarracks, gerBarracks }) bd.buildTime = 20f;
             foreach (var bd in new[] { sovMotor, gerMotor }) bd.buildTime = 30f;
@@ -92,7 +94,7 @@ namespace YellowFront.EditorTools
             foreach (var bd in new[] { sovPlant, gerPlant }) { bd.buildTime = 25f; bd.suppliesPerSecond = 2.5f; bd.deliveryBonus = 0.25f; bd.maxCount = 2; }
 
             var units = new[] { rifleman, grenadier, t34, panzer, sovTruck, gerTruck, sovDozer, gerDozer };
-            var buildings = new[] { sovHQ, sovHouse, sovDepot, sovBarracks, sovMotor, sovPlant, gerHQ, gerHouse, gerDepot, gerBarracks, gerMotor, gerPlant };
+            var buildings = new[] { sovHQ, sovHouse, sovDepot, sovBarracks, sovMotor, sovPlant, sovBunker, gerHQ, gerHouse, gerDepot, gerBarracks, gerMotor, gerPlant, gerBunker };
             foreach (var bd in buildings) EditorUtility.SetDirty(bd);
 
             IconBaker.Bake(units, buildings);
@@ -523,6 +525,24 @@ namespace YellowFront.EditorTools
             for (int i = 0; i < objs.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = objs[i];
         }
 
+        /// <summary>A bunker: a small, tough building that infantry garrison and fight from.</summary>
+        static BuildingData MakeBunker(string id, Faction faction)
+        {
+            var data = MakeBuilding(id, "Bunker", faction, new Vector2(8, 8), 1500, new Cost(0, 250), false);
+            data.buildTime = 15f; data.maxCount = 6; data.visionRange = 38f;
+            string path = $"{BuildingPrefabDir}/{id}.prefab";
+            var root = PrefabUtility.LoadPrefabContents(path);
+            var g = root.GetComponent<Garrison>() ?? root.AddComponent<Garrison>();
+            var so = new SerializedObject(g);
+            so.FindProperty("capacity").intValue = 5;
+            so.FindProperty("footprint").vector2Value = new Vector2(8, 8);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            data.prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            PrefabUtility.UnloadPrefabContents(root);
+            EditorUtility.SetDirty(data);
+            return data;
+        }
+
         static BuildingData MakeBuilding(string id, string displayName, Faction faction, Vector2 footprint, float hp, Cost cost, bool isHQ, params UnitData[] produces)
         {
             string dataPath = $"{BuildingDataDir}/{id}.asset";
@@ -634,6 +654,18 @@ namespace YellowFront.EditorTools
         /// <summary>Timber scaffolding round a building site: posts, two tiers of rails and braces, planks to stand on.</summary>
         static GameObject MakeScaffold(Transform parent, Vector2 footprint, float height)
         {
+            // a modelled scaffold (Tools/Blender/models/scaffold.py) for this footprint wins over the primitive one below
+            var scaffoldModel = FindModel("Props", $"Scaffold_{Mathf.RoundToInt(footprint.x)}x{Mathf.RoundToInt(footprint.y)}");
+            if (scaffoldModel != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(scaffoldModel, parent);
+                inst.name = "Scaffold";
+                inst.transform.localPosition = Vector3.zero;
+                inst.transform.localRotation = Quaternion.identity;
+                inst.transform.localScale = new Vector3(1f, Mathf.Clamp(height * 0.85f, 2.6f, 5.5f) / 4.4f, 1f); // the model's top deck is 4.4 m up
+                inst.SetActive(false);
+                return inst;
+            }
             var wood = GetMat("ScaffoldWood", new Color(0.48f, 0.34f, 0.18f));
             var plank = GetMat("ScaffoldPlank", new Color(0.66f, 0.52f, 0.3f));
             var root = new GameObject("Scaffold").transform;

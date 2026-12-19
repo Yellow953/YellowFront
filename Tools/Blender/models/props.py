@@ -147,28 +147,68 @@ def ruin_house(name, seed, w, d, h):
         x, z = r.uniform(-hw * 0.6, hw * 0.6), r.uniform(-hd * 0.6, hd * 0.6)
         with p.rot((x, 0.2, z), yaw=r.uniform(0, 180), pitch=r.uniform(-18, 18), roll=r.uniform(-18, 18)):
             p.box('plaster', (r.uniform(1.2, 2.2), 0.22, r.uniform(0.8, 1.4)), (x, 0.15, z), bevel=0.03)
-    export([p], name, 'Props', texture=1024)
+    export([p], name, 'Props', texture=2048)
 
 
-def izba(name, seed, w, d):
+def izba(name, seed, w, d, trim='blue', roof='thatch', porch=False, lean_to=False, well=False, two_chimneys=False):
+    """A log cottage; seed, trim colour, roof, porch, woodshed lean-to and well make each one different."""
     p = setup(0.7)
+    lib.PAINT.update({'green': (0x3f6b50, 'noise', None), 'stone': (0x7d7a70, 'panel', (0.5, 0.25))})
+    r = random.Random(seed)
     p.box('timber', (w + 0.3, 0.5, d + 0.3), (0, 0, 0), bevel=0.0)
     p.box('log', (w, 2.5, d), (0, 0.5, 0), bevel=0.03)
-    for y in (1.0, 1.6, 2.3):  # log ends at the corners
+    for k in range(8):                                  # course lines so the walls read as stacked logs
+        y = 0.62 + k * 0.3
+        for s_ in (-1, 1):
+            p.box('timber', (w + 0.04, 0.03, 0.04), (0, y, s_ * (d / 2 + 0.02)), bevel=0.0)
+            p.box('timber', (0.04, 0.03, d + 0.04), (s_ * (w / 2 + 0.02), y, 0), bevel=0.0)
+    for y in (1.0, 1.6, 2.3):                           # log ends at the corners
         for sx in (-1, 1):
             for sz in (-1, 1):
                 p.cyl('log', 0.14, 0.7, (sx * w / 2, y + 0.5, sz * d / 2), axis='x', seg=8)
-    for x in (-w * 0.28, w * 0.28):
-        p.box('blue', (0.95, 0.9, 0.12), (x, 1.5, d / 2 + 0.04), bevel=0.0)
-        p.box('glass', (0.7, 0.65, 0.1), (x, 1.62, d / 2 + 0.07), bevel=0.0)
-        p.box('blue', (0.14, 0.9, 0.16), (x - 0.6, 1.5, d / 2 + 0.04), bevel=0.0)
-        p.box('blue', (0.14, 0.9, 0.16), (x + 0.6, 1.5, d / 2 + 0.04), bevel=0.0)
+    n = 2 if w < 6.5 else 3
+    for i in range(n):                                  # carved window frames, shutters, sills
+        x = (i - (n - 1) / 2) * (w / n) * 0.82
+        if porch and i == n // 2:
+            continue
+        p.box(trim, (0.95, 0.95, 0.12), (x, 1.5, d / 2 + 0.04), bevel=0.0)
+        p.box('glass', (0.7, 0.68, 0.1), (x, 1.62, d / 2 + 0.07), bevel=0.0)
+        p.box('timber', (0.05, 0.7, 0.12), (x, 1.62, d / 2 + 0.09), bevel=0.0)
+        p.box(trim, (0.3, 0.95, 0.14), (x - 0.62, 1.5, d / 2 + 0.05), bevel=0.0)
+        p.box(trim, (0.3, 0.95, 0.14), (x + 0.62, 1.5, d / 2 + 0.05), bevel=0.0)
+        p.box(trim, (1.25, 0.14, 0.18), (x, 1.35, d / 2 + 0.07), bevel=0.0)
+        p.box(trim, (1.25, 0.2, 0.14), (x, 2.5, d / 2 + 0.05), bevel=0.0)
+    for sx in (-1, 1):                                  # one window in each end wall
+        p.box(trim, (0.12, 0.85, 0.85), (sx * (w / 2 + 0.04), 1.5, r.uniform(-0.3, 0.3)), bevel=0.0)
+        p.box('glass', (0.1, 0.62, 0.62), (sx * (w / 2 + 0.07), 1.62, 0), bevel=0.0)
     p.box('wood', (0.9, 1.8, 0.14), (0, 0.5, -d / 2 - 0.02), bevel=0.0)
-    gable_roof(p, 0, 3.0, 0, w, d, 1.7, mat='thatch', along='x', over=0.35)
-    p.box('brick', (0.6, 2.4, 0.6), (w * 0.2, 3.0, -d * 0.15), bevel=0.0)
-    p.box('soot', (0.7, 0.12, 0.7), (w * 0.2, 5.4, -d * 0.15), bevel=0.0)
+    if porch:                                           # covered porch with carved posts
+        p.box('wood', (2.4, 0.2, 1.6), (0, 0.45, d / 2 + 0.8), bevel=0.02)
+        for x in (-1.0, 1.0):
+            p.box(trim, (0.16, 2.1, 0.16), (x, 0.6, d / 2 + 1.5), bevel=0.02)
+        p.box('wood', (2.0, 1.7, 0.14), (0, 0.65, d / 2 + 0.02), bevel=0.0)
+        with p.rot((0, 2.7, d / 2 + 0.8), pitch=14):
+            p.box('timber', (2.8, 0.14, 2.0), (0, 2.65, d / 2 + 0.8), bevel=0.02)
+    gable_roof(p, 0, 3.0, 0, w, d, 1.7, mat=roof, along='x', over=0.35)
+    for x in ((-w * 0.2, w * 0.2) if two_chimneys else (w * 0.2,)):
+        p.box('brick', (0.6, 2.4, 0.6), (x, 3.0, -d * 0.15), bevel=0.0)
+        p.box('soot', (0.7, 0.12, 0.7), (x, 5.4, -d * 0.15), bevel=0.0)
+    if lean_to:                                         # woodshed against the end wall, stacked firewood
+        sx = 1 if seed % 2 else -1
+        p.box('timber', (2.4, 0.1, d * 0.8), (sx * (w / 2 + 1.2), 2.0, 0), bevel=0.02)
+        for z in (-d * 0.4, d * 0.4):
+            p.box('timber', (0.14, 2.0, 0.14), (sx * (w / 2 + 2.3), 0, z), bevel=0.0)
+        for k in range(4):
+            p.cyl('log', 0.13, d * 0.7, (sx * (w / 2 + 1.0 + 0.3 * (k % 2)), 0.25 + 0.26 * (k // 2) * 2, 0), axis='z', seg=7)
+    if well:                                            # a well with a windlass
+        wx, wz = -w / 2 - 2.2, d / 2 + 1.0
+        p.cyl('stone', 0.6, 0.8, (wx, 0.4, wz), seg=12)
+        for s_ in (-1, 1):
+            p.box('timber', (0.1, 1.9, 0.1), (wx + s_ * 0.6, 0.0, wz), bevel=0.0)
+        p.cyl('log', 0.07, 1.4, (wx, 1.7, wz), axis='x', seg=6)
+        p.box('wood', (1.5, 0.1, 0.9), (wx, 1.9, wz), bevel=0.02)
     fence(p, w + 3.5, d + 3.5, front=False, h=1.1, y=0.0)
-    export([p], name, 'Props', texture=1024)
+    export([p], name, 'Props', texture=2048)
 
 
 def haystack(name):
@@ -495,6 +535,12 @@ BUILD = {
     'Boulder': lambda: boulder('Boulder', 4, 1.6), 'BoulderBig': lambda: boulder('BoulderBig', 9, 2.6),
     'RuinHouseA': lambda: ruin_house('RuinHouseA', 11, 9.6, 6.6, 4.4), 'RuinHouseB': lambda: ruin_house('RuinHouseB', 23, 7.0, 5.6, 3.8),
     'Izba': lambda: izba('Izba', 1, 7.0, 5.2), 'IzbaB': lambda: izba('IzbaB', 2, 5.8, 4.8),
+    'IzbaC': lambda: izba('IzbaC', 3, 7.4, 5.4, trim='green', porch=True, well=True),
+    'IzbaD': lambda: izba('IzbaD', 4, 6.4, 5.0, trim='white', roof='wood', lean_to=True),
+    'IzbaE': lambda: izba('IzbaE', 5, 7.6, 5.6, trim='blue', porch=True, lean_to=True, two_chimneys=True),
+    'IzbaF': lambda: izba('IzbaF', 6, 5.6, 4.6, trim='green', roof='wood', well=True),
+    'RuinHouseC': lambda: ruin_house('RuinHouseC', 31, 8.6, 6.2, 4.0), 'RuinHouseD': lambda: ruin_house('RuinHouseD', 47, 10.4, 6.0, 4.6),
+    'RuinHouseE': lambda: ruin_house('RuinHouseE', 59, 6.6, 6.6, 3.6),
     'Haystack': lambda: haystack('Haystack'), 'Windmill': lambda: windmill('Windmill'), 'Church': lambda: church('Church'),
     'Embankment': lambda: embankment('Embankment'), 'Hedgehog': lambda: hedgehog('Hedgehog'), 'WireFence': lambda: wire('WireFence'),
     'Pole': lambda: pole('Pole'),

@@ -49,6 +49,7 @@ namespace YellowFront.EditorTools
             {
                 City.B("MoscowBlockA", 14f, 12f), City.B("MoscowBlockB", 11f, 10f), City.B("MoscowBlockC", 18f, 10f),
                 City.B("MoscowRuinA", 13f, 10f), City.B("MoscowBlockB", 11f, 10f),
+                City.B("MoscowBlockD", 13f, 15f), City.B("MoscowBlockE", 15f, 12f), City.B("MoscowRuinB", 11f, 9f), City.B("MoscowRuinC", 14f, 12f),
             };
             City.Fill(m, blocks, City.Columns(), City.Rows(), 0.85f, (x, z, w) =>
             {
@@ -93,7 +94,8 @@ namespace YellowFront.EditorTools
             m.BaseCamp(MapBuilder.EnemyHq, -1f);
 
             foreach (var c in m.Def.craters) m.Put("Debris", c.x + m.R(-2f, 2f), c.y + m.R(-2f, 2f), m.R(0f, 360f), m.R(0.5f, 0.9f));
-            City.Infill(m, new[] { City.B("MoscowHouseA", 7.5f, 7f), City.B("MoscowHouseB", 8.5f, 7f), City.B("MoscowShed", 12f, 6f) }, 0.75f);
+            City.Infill(m, new[] { City.B("MoscowHouseA", 7.5f, 7f), City.B("MoscowHouseB", 8.5f, 7f), City.B("MoscowShed", 12f, 6f),
+                City.B("MoscowHouseC", 8f, 10f), City.B("MoscowHouseD", 7f, 7f), City.B("MoscowHouseE", 9f, 7f), City.B("MoscowShedB", 10f, 6f) }, 0.75f);
             City.Dress(m, true, true);
             City.Grime(m, true);
             m.Gardens(Park, Shrubs);

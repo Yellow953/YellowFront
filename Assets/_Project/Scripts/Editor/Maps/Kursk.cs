@@ -75,18 +75,25 @@ namespace YellowFront.EditorTools
             foreach (var sx in new[] { -1f, 1f })
             {
                 Ruin(m, "RuinHouseA", sx * 24f, -6f, sx < 0 ? 0f : 180f);
-                Ruin(m, "RuinHouseA", sx * 24f, 16f, sx < 0 ? 180f : 0f);
+                Ruin(m, "RuinHouseC", sx * 24f, 16f, sx < 0 ? 180f : 0f);
                 Ruin(m, "RuinHouseB", sx * 12f, -14f, 0f);
-                Ruin(m, "RuinHouseB", sx * 12f, 24f, 180f);
+                Ruin(m, "RuinHouseE", sx * 12f, 24f, 180f);
                 Ruin(m, "RuinHouseA", sx * 82f, 6f, 0f);
-                Ruin(m, "RuinHouseA", sx * 60f, -12f, 0f);
+                Ruin(m, "RuinHouseD", sx * 60f, -12f, 0f);
                 Ruin(m, "RuinHouseB", sx * 78f, -14f, 0f);
-                Ruin(m, "RuinHouseB", sx * 62f, 10f, 0f);
+                Ruin(m, "RuinHouseC", sx * 62f, 10f, 0f);
             }
 
-            foreach (var p in new[] { new Vector2(-70f, -9f), new Vector2(-86f, -10f), new Vector2(-74f, 11f) })
-                m.Solid("Izba", p.x, p.y, p.x < -80f ? 90f : 0f, new Vector3(7.4f, 3.6f, 5.6f));
-            m.Solid("IzbaB", -52f, 9f, 90f, new Vector3(6.2f, 3.6f, 5.2f));
+            // the west village and a second one on the east side: log cottages, every one different
+            var cottages = new[] { ("Izba", 7.4f, 5.6f), ("IzbaB", 6.2f, 5.2f), ("IzbaC", 7.8f, 5.8f), ("IzbaD", 6.8f, 5.4f), ("IzbaE", 8.0f, 6.0f), ("IzbaF", 6.0f, 5.0f) };
+            var homes = new[] { new Vector3(-70f, -9f, 0f), new Vector3(-86f, -10f, 90f), new Vector3(-74f, 11f, 0f), new Vector3(-52f, 9f, 90f),
+                                new Vector3(-94f, 12f, 90f), new Vector3(-60f, -22f, 0f), new Vector3(72f, -22f, 180f), new Vector3(86f, 14f, 90f),
+                                new Vector3(58f, 20f, 180f), new Vector3(96f, -8f, 90f) };
+            for (int i = 0; i < homes.Length; i++)
+            {
+                var (model, w, d) = cottages[(i * 5 + 2) % cottages.Length];
+                m.Solid(model, homes[i].x, homes[i].y, homes[i].z, new Vector3(w, 3.6f, d));
+            }
             m.Solid("Church", 88f, -36f, 0f, new Vector3(8f, 6f, 16f), 0.8f);
             m.Solid("Windmill", -48f, 44f, 0f, new Vector3(4f, 6f, 4f));
             foreach (var p in new[] { new Vector2(-78f, -17f), new Vector2(-62f, -14f), new Vector2(-92f, 4f), new Vector2(-64f, 16f) })
@@ -180,7 +187,11 @@ namespace YellowFront.EditorTools
 
         static void Ruin(MapBuilder m, string prop, float x, float z, float yaw)
         {
-            var size = prop == "RuinHouseA" ? new Vector3(10f, 4.4f, 7f) : new Vector3(7.4f, 3.8f, 6f);
+            var size = prop switch
+            {
+                "RuinHouseA" => new Vector3(10f, 4.4f, 7f), "RuinHouseC" => new Vector3(9f, 4.0f, 6.6f), "RuinHouseD" => new Vector3(10.8f, 4.6f, 6.4f),
+                "RuinHouseE" => new Vector3(7f, 3.6f, 7f), _ => new Vector3(7.4f, 3.8f, 6f),
+            };
             m.Solid(prop, x, z, yaw, size);
             for (int i = 0; i < 3; i++)
                 m.Put("Debris", x + m.R(-7f, 7f), z + m.R(-6f, 6f), m.R(0f, 360f), m.R(0.5f, 0.9f));

@@ -151,7 +151,7 @@ def tenement(name, w, d, floors, wall, roof='redroof', snow=False, seed=1, flat=
                 p.box('frame', (0.92, 0.92, 0.1), (x, top + 0.72, z + s * 0.66), bevel=0.0)
                 p.box('glass', (0.72, 0.72, 0.1), (x, top + 0.82, z + s * 0.69), bevel=0.0)
                 p.box(mat, (1.55, 0.22, 1.6), (x, top + 1.75, z + s * 0.08), bevel=0.06)
-    export([p], name, 'Props', texture=2048)
+    export([p], name, 'Props', texture=3072)
 
 
 def warehouse(name, w, d, wall, snow=False, seed=1):
@@ -284,7 +284,7 @@ def basil(name):
     colours = (('green', 'gilt'), ('red', 'frame'), ('azure', 'frame'), ('green', 'red'))
     for i, (sx, sz) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
         tower(sx * 4.2, sz * 4.2, 1.5, 5.2, 1.7, *colours[i])
-    export([p], name, 'Props', texture=2048)
+    export([p], name, 'Props', texture=3072)
 
 
 def brandenburg(name):
@@ -318,7 +318,7 @@ def brandenburg(name):
         for z in (-3.02, 3.02):
             for dx in (-1.6, 0, 1.6):
                 p.box('soot', (0.8, 2.8, 0.14), (x + dx, 0.8, z), bevel=0.0)
-    export([p], name, 'Props', texture=2048)
+    export([p], name, 'Props', texture=3072)
 
 
 def lamp(name):
@@ -387,6 +387,21 @@ BUILD = {
     'BerlinHouseB': lambda: tenement('BerlinHouseB', 8.5, 7, 3, 'ochre', 'roof', seed=25, balconies=False, flat=True),
     'BerlinShed': lambda: warehouse('BerlinShed', 12, 7, 'brick', seed=26),
     'MoscowRuinA': lambda: shelled('MoscowRuinA', 13, 10, 4, 'cream', 41, snow=True),
+    # more variations: different storeys, colours, roofs, shutters and shop fronts
+    'MoscowHouseC': lambda: tenement('MoscowHouseC', 8.0, 7, 3, 'sage', snow=True, seed=31, shutter='sign2', balconies=True, shops=False),
+    'MoscowHouseD': lambda: tenement('MoscowHouseD', 7.0, 7, 2, 'rose', snow=True, seed=32, shutter='teal', balconies=False, shops=True),
+    'MoscowHouseE': lambda: tenement('MoscowHouseE', 9.0, 7, 2, 'ochre', snow=True, seed=33, balconies=False, shops=False, flat=True),
+    'MoscowShedB': lambda: warehouse('MoscowShedB', 10, 7, 'sienna', snow=True, seed=34),
+    'MoscowBlockD': lambda: tenement('MoscowBlockD', 13, 10, 5, 'cream', snow=True, seed=35, shutter='teal'),
+    'MoscowBlockE': lambda: tenement('MoscowBlockE', 15, 10, 4, 'sienna', snow=True, seed=36, flat=True, balconies=False),
+    'MoscowRuinB': lambda: shelled('MoscowRuinB', 11, 10, 3, 'rose', 43, snow=True),
+    'MoscowRuinC': lambda: shelled('MoscowRuinC', 14, 10, 4, 'ochre', 45, snow=True),
+    'BerlinHouseC': lambda: tenement('BerlinHouseC', 8.0, 7, 3, 'sage', 'roof', seed=37, shutter='teal', balconies=True, shops=False),
+    'BerlinHouseD': lambda: tenement('BerlinHouseD', 7.0, 7, 2, 'rose', 'redroof', seed=38, balconies=False, shops=True),
+    'BerlinHouseE': lambda: tenement('BerlinHouseE', 9.0, 7, 2, 'sienna', 'roof', seed=39, balconies=False, shops=False, shutter='sign'),
+    'BerlinShedB': lambda: warehouse('BerlinShedB', 10, 7, 'sienna', seed=40),
+    'BerlinBlockE': lambda: tenement('BerlinBlockE', 13, 10, 5, 'sage', 'redroof', seed=42, shutter='sign'),
+    'BerlinBlockF': lambda: tenement('BerlinBlockF', 15, 10, 4, 'rose', 'roof', seed=44, flat=True),
     # Berlin
     'BerlinBlockA': lambda: tenement('BerlinBlockA', 14, 10, 5, 'sienna', 'roof', seed=4, flat=True),
     'BerlinBlockB': lambda: tenement('BerlinBlockB', 12, 10, 4, 'cream', 'redroof', seed=5, shutter='teal'),
@@ -395,6 +410,8 @@ BUILD = {
     'BerlinRuinA': lambda: shelled('BerlinRuinA', 14, 10, 4, 'sienna', 51),
     'BerlinRuinB': lambda: shelled('BerlinRuinB', 11, 10, 3, 'cream', 63),
     'BerlinRuinC': lambda: shelled('BerlinRuinC', 18, 10, 3, 'rose', 77),
+    'BerlinRuinD': lambda: shelled('BerlinRuinD', 13, 10, 4, 'ochre', 81),
+    'BerlinRuinE': lambda: shelled('BerlinRuinE', 11, 10, 3, 'sage', 85),
     'Basil': lambda: basil('Basil'), 'Brandenburg': lambda: brandenburg('Brandenburg'),
     'StreetLamp': lambda: lamp('StreetLamp'), 'TramWreck': lambda: tram('TramWreck'), 'Barricade': lambda: barricade('Barricade'),
     'Chimney': lambda: chimney('Chimney'),

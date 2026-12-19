@@ -23,7 +23,7 @@ namespace YellowFront.Core
         /// <summary>Current selection with destroyed objects removed.</summary>
         public IReadOnlyList<Selectable> Selected
         {
-            get { selected.RemoveAll(s => s == null); return selected; }
+            get { selected.RemoveAll(s => s == null || !s.isActiveAndEnabled); return selected; }
         }
         public bool AttackMoveArmed { get; private set; }
         Vector2 dragStart;
@@ -54,6 +54,8 @@ namespace YellowFront.Core
             }
 
             var kb = Keyboard.current;
+            if (kb != null && kb.eKey.wasPressedThisFrame)
+                foreach (var s in Selected) if (s.TryGetComponent<Garrison>(out var g)) g.Evacuate();
             if (kb != null && kb.aKey.wasPressedThisFrame && selected.Count > 0) AttackMoveArmed = true;
             if (AttackMoveArmed)
             {
@@ -169,11 +171,18 @@ namespace YellowFront.Core
             var ray = cam.ScreenPointToRay(screenPos);
             selected.RemoveAll(s => s == null);
 
+            // Right-click on a house, ruin or bunker that is free or ours = infantry move in
+            if (Physics.Raycast(ray, out var homeHit, 1000f, selectableMask))
+            {
+                var home = homeHit.collider.GetComponentInParent<Garrison>();
+                if (home != null && (home.Team == -1 || home.Team == playerTeam) && OrderGarrison(home)) return;
+            }
+
             // Right-click on an enemy unit = attack
             if (Physics.Raycast(ray, out var unitHit, 1000f, selectableMask))
             {
                 var enemy = unitHit.collider.GetComponentInParent<Targetable>();
-                if (enemy != null && enemy.Team != playerTeam && !enemy.Hidden)
+                if (enemy != null && enemy.isActiveAndEnabled && enemy.Team != playerTeam && !enemy.Hidden)
                 {
                     foreach (var s in selected) s.GetComponent<UnitCombat>()?.OrderAttack(enemy);
                     return;
@@ -183,6 +192,14 @@ namespace YellowFront.Core
             if (!Physics.Raycast(ray, out var hit, 1000f, groundMask)) return;
             if (Physics.Raycast(ray, out var thingHit, 1000f, selectableMask) && OrderWork(thingHit.collider)) return;
             OrderTo(hit.point);
+        }
+
+        bool OrderGarrison(Garrison home)
+        {
+            bool any = false;
+            foreach (var s in selected)
+                if (s.TryGetComponent<Unit>(out var u) && home.Order(u)) any = true;
+            return any;
         }
 
         /// <summary>Dozers sent to a site or a damaged building, trucks to a pile or a depot. Other units just walk over.</summary>

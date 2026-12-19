@@ -58,6 +58,7 @@ namespace YellowFront.EditorTools
             lowPoly = true,
             layers = new[] { "LPGrass", "LPGrassDark", "LPMud", "Wheat", "Scorched", "LPPuddle", "RoadGravel", "Ploughed", "Stubble", "Rye", "WheatLight", "Sunflower" },
             tiles = new[] { 7f, 9f, 6f, 7f, 6f, 6f, 4f, 5f, 4f, 7f, 7f, 6f },
+            cropSeeds = KurskLayout.Seeds, noCrop = KurskLayout.NoCrop,
             fieldKinds = new[] { 0, 0, 4, 3, 2, 0 },      // wheat (most) / rye / sunflowers / fallow with steppe grass
             fieldYaw = new[] { 7f, -9f, 13f, -6f, 22f, -15f },
             fieldRoll = 0.7f,

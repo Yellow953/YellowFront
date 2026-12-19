@@ -49,6 +49,9 @@ namespace YellowFront.EditorTools
         public float bermHeight = 2.2f;
         public Vector2[][] ravines = Array.Empty<Vector2[]>();
         public float ravineWidth = 9f, ravineDepth = 2.3f;
+        // crop plan (Kursk): the land between roads, villages, balkas and bases is one big field per seed (nearest seed wins), with narrow weed strips between
+        public Vector4[] cropSeeds;         // x, z, kind (0 wheat, 2 fallow, 3 sunflower, 4 rye), drill-row yaw in degrees
+        public Vector3[] noCrop;            // x, z, radius: villages, gardens, groves, landmarks
         public float[] fieldYaw;            // per field: rotation in degrees (drill rows and edges follow it)
         public float fieldRoll;             // metres of gentle undulation inside and around the fields
         public int[] fieldKinds;            // per field: 0 ripe wheat, 1 ploughed, 2 stubble/fallow, 3 sunflowers, 4 rye (needs the 9-layer palette)

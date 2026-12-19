@@ -35,6 +35,9 @@ namespace YellowFront.EditorTools
             Rng = new System.Random(def.id.Length * 1009 + def.id[0]);
         }
 
+        /// <summary>A builder with no terrain or scene, for layout analysis (plan images, land-use numbers).</summary>
+        public static MapBuilder ForPlan(MapDef def) => new MapBuilder(def);
+
         public float R() => (float)Rng.NextDouble();
         public float R(float a, float b) => a + (b - a) * (float)Rng.NextDouble();
 
@@ -109,8 +112,47 @@ namespace YellowFront.EditorTools
 
         public float FieldDist(int fi, float x, float z) => FieldDist(fi, x, z, out _, out _);
 
+
+        // ---------------------------------------------------------------------------------- crop plan
+
+        public struct CropSample { public float cover, strip, lx, lz; public int kind, region; }
+
+        /// <summary>
+        /// What the ground is at (x, z) under the crop plan: one big field per seed (nearest seed, borders wandering), a narrow weed strip on every border,
+        /// and no crop on roads, villages, groves, bases, resource points, balkas or off the playable edge.
+        /// </summary>
+        public CropSample Crop(float x, float z)
+        {
+            var c = new CropSample { region = -1 };
+            var seeds = Def.cropSeeds;
+            if (seeds == null || seeds.Length == 0) return c;
+            float wx = x + (Mathf.PerlinNoise(x * 0.018f + 7f, z * 0.018f) - 0.5f) * 24f + (Mathf.PerlinNoise(x * 0.07f, z * 0.07f + 9f) - 0.5f) * 5f;
+            float wz = z + (Mathf.PerlinNoise(x * 0.018f + 31f, z * 0.018f + 17f) - 0.5f) * 24f + (Mathf.PerlinNoise(x * 0.07f + 5f, z * 0.07f) - 0.5f) * 5f;
+            float d1 = 1e9f, d2 = 1e9f; int i1 = 0;
+            for (int i = 0; i < seeds.Length; i++)
+            {
+                float d = Mathf.Sqrt((wx - seeds[i].x) * (wx - seeds[i].x) + (wz - seeds[i].y) * (wz - seeds[i].y));
+                if (d < d1) { d2 = d1; d1 = d; i1 = i; } else if (d < d2) d2 = d;
+            }
+            c.region = i1; c.kind = Mathf.RoundToInt(seeds[i1].z);
+            float yaw = seeds[i1].w * Mathf.Deg2Rad, cs = Mathf.Cos(yaw), sn = Mathf.Sin(yaw), dx = x - seeds[i1].x, dz = z - seeds[i1].y;
+            c.lx = dx * cs + dz * sn; c.lz = -dx * sn + dz * cs;
+            c.strip = 1f - Smooth(0.9f, 2.1f, (d2 - d1) * 0.5f);   // ~3.6 m wide
+
+            float e = Smooth(Def.roadWidth + 0.5f, Def.roadWidth + 3.5f, DistToRoad(x, z));
+            if (Def.noCrop != null) foreach (var v in Def.noCrop) e *= Smooth(v.z, v.z + 3f, Mathf.Sqrt((x - v.x) * (x - v.x) + (z - v.y) * (z - v.y)));
+            e *= Smooth(30f, 36f, Mathf.Min(Dist(x, z, PlayerHq), Dist(x, z, EnemyHq)));
+            foreach (var sp in Def.supplies) e *= Smooth(sp.radius * 0.8f, sp.radius + 3f, Dist(x, z, sp.pos));
+            e *= 1f - Smooth(0.02f, 0.2f, Ravine(x, z));
+            e *= 1f - Smooth(158f, 170f, Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)));
+            c.cover = e * (1f - c.strip);
+            c.strip *= Smooth(0.15f, 0.7f, e);   // a weed strip only where there is crop to border
+            return c;
+        }
+
         public bool InSunflowers(float x, float z)
         {
+            if (Def.cropSeeds != null) { var c = Crop(x, z); return c.kind == 3 && c.cover > 0.5f; }
             if (Def.fieldKinds == null) return false;
             for (int i = 0; i < Def.fields.Length && i < Def.fieldKinds.Length; i++)
                 if (Def.fieldKinds[i] == 3 && FieldDist(i, x, z) < -1.5f) return true;

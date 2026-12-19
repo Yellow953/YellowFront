@@ -14,7 +14,9 @@ namespace YellowFront.Core
             if (respectFog && fog != null && fog.FogEnabled && !fog.IsVisible(pos)) return null;
             if (!cache.TryGetValue(name, out var prefab) || prefab == null)
                 cache[name] = prefab = Resources.Load<GameObject>($"Fx/{name}");
-            return prefab == null ? null : Object.Instantiate(prefab, pos, rot);
+            if (prefab == null) return null;
+            if (name == "Explosion") RuntimeDecals.Explosion(pos);
+            return Object.Instantiate(prefab, pos, rot);
         }
     }
 }

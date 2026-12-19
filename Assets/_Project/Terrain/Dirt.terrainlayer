@@ -9,7 +9,7 @@ TerrainLayer:
   m_Name: Dirt
   m_DiffuseTexture: {fileID: 2800000, guid: a7a9e6ec5ee444b67bcd0e1a89df20d6, type: 3}
   m_NormalMapTexture: {fileID: 2800000, guid: ee42ca088d87c4c9686e99e8b10e146a, type: 3}
-  m_MaskMapTexture: {fileID: 0}
+  m_MaskMapTexture: {fileID: 2800000, guid: 520f32a1f9c3a463a9fdc67ec6fc4498, type: 3}
   m_TileSize: {x: 8, y: 8}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}

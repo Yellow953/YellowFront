@@ -120,9 +120,9 @@ namespace YellowFront.EditorTools
             var mainCam = Camera.main;
             var rig = new GameObject("CameraRig");
             mainCam.transform.SetParent(rig.transform, false);
-            mainCam.transform.localPosition = new Vector3(0f, 40f, -33.5f);
+            mainCam.transform.localPosition = new Vector3(0f, 57f, -48f);
             mainCam.transform.localRotation = Quaternion.Euler(50f, 0f, 0f);
-            mainCam.fieldOfView = 45f;
+            mainCam.fieldOfView = 32f;
             var rts = new SerializedObject(rig.AddComponent<RTSCamera>());
             rts.FindProperty("pitch").floatValue = 50f;
             rts.ApplyModifiedPropertiesWithoutUndo();

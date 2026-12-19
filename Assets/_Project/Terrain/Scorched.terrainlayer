@@ -9,7 +9,7 @@ TerrainLayer:
   m_Name: Scorched
   m_DiffuseTexture: {fileID: 2800000, guid: 94d29c5f5e77c4f30bbf6ddbf648588c, type: 3}
   m_NormalMapTexture: {fileID: 2800000, guid: 0b65a5edc1ddd40d5ab7158600425d85, type: 3}
-  m_MaskMapTexture: {fileID: 0}
+  m_MaskMapTexture: {fileID: 2800000, guid: 071905e9d0d1949d98efdc83c0fcdd8b, type: 3}
   m_TileSize: {x: 6, y: 6}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}

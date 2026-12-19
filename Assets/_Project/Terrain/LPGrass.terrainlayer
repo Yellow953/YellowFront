@@ -9,7 +9,7 @@ TerrainLayer:
   m_Name: LPGrass
   m_DiffuseTexture: {fileID: 2800000, guid: 51e19eef9cca74114ab7cb7ea69810f0, type: 3}
   m_NormalMapTexture: {fileID: 2800000, guid: 6d2f786ac19364a13bb926992ecff934, type: 3}
-  m_MaskMapTexture: {fileID: 0}
+  m_MaskMapTexture: {fileID: 2800000, guid: 1c23243020d2c45ef9857bdbaf8b46c0, type: 3}
   m_TileSize: {x: 7, y: 7}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}

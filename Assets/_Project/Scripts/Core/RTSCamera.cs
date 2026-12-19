@@ -11,9 +11,9 @@ namespace YellowFront.Core
         [SerializeField] float edgeSize = 12f;
         [SerializeField] bool edgePan = true;
         [Header("Zoom")]
-        [SerializeField] float minHeight = 12f;
-        [SerializeField] float maxHeight = 80f;
-        [SerializeField] float zoomSpeed = 4f;
+        [SerializeField] float minHeight = 17f;
+        [SerializeField] float maxHeight = 112f;
+        [SerializeField] float zoomSpeed = 5.5f;
         [SerializeField] float zoomSmoothing = 10f;
         [Header("Rotation")]
         [SerializeField] float rotateSpeed = 90f;
@@ -21,7 +21,10 @@ namespace YellowFront.Core
         [Header("Bounds (world XZ)")]
         [SerializeField] Vector2 minBounds = new(-200, -200);
         [SerializeField] Vector2 maxBounds = new(200, 200);
-        [SerializeField, Range(30f, 80f)] float pitch = 55f;
+        [Header("Pitch (varies with zoom)")]
+        [SerializeField, Range(30f, 80f)] float pitchNear = 42f;
+        [SerializeField, Range(30f, 80f)] float pitchFar = 58f;
+        [SerializeField, Range(30f, 80f)] float pitch = 50f;   // current, derived each frame
 
         float targetHeight;
         Transform cam;
@@ -29,7 +32,7 @@ namespace YellowFront.Core
         void Awake()
         {
             cam = GetComponentInChildren<Camera>().transform;
-            targetHeight = Mathf.Clamp(cam.localPosition.y > 0 ? cam.localPosition.y : 40f, minHeight, maxHeight);
+            targetHeight = Mathf.Clamp(cam.localPosition.y > 0 ? cam.localPosition.y : 57f, minHeight, maxHeight);
         }
 
         public void Focus(Vector3 p) => transform.position = new Vector3(Mathf.Clamp(p.x, minBounds.x, maxBounds.x), transform.position.y, Mathf.Clamp(p.z, minBounds.y, maxBounds.y));
@@ -90,6 +93,7 @@ namespace YellowFront.Core
                 targetHeight = Mathf.Clamp(targetHeight - Mathf.Sign(scroll) * zoomSpeed, minHeight, maxHeight);
 
             float h = Mathf.Lerp(cam.localPosition.y, targetHeight, 1f - Mathf.Exp(-zoomSmoothing * dt));
+            pitch = Mathf.Lerp(pitchNear, pitchFar, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(minHeight, maxHeight, h)));
             float back = h / Mathf.Tan(pitch * Mathf.Deg2Rad);
             cam.localPosition = new Vector3(0f, h, -back);
             cam.localRotation = Quaternion.Euler(pitch, 0f, 0f);

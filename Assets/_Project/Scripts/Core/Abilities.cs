@@ -121,7 +121,7 @@ namespace YellowFront.Core
 
         static void Shell(Vector3 at)
         {
-            if (Terrain.activeTerrain != null) at.y = Terrain.activeTerrain.SampleHeight(at);
+            if (Terrain.activeTerrain != null) at.y = Terrain.activeTerrain.SampleHeight(at) + Terrain.activeTerrain.transform.position.y;
             Fx.Play("Explosion", at + Vector3.up * 0.3f, Quaternion.identity, false);
             Sfx.Play(SfxKind.ExplosionSmall, at, 0.05f);
             hits.Clear();

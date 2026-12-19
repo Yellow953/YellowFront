@@ -38,6 +38,18 @@ namespace YellowFront.EditorTools
         public float fogStart = 85f, fogEnd = 330f;
         public float exposure = 0.3f, contrast = 8f, saturation = -12f, temperature = 8f;
 
+        // grade (per-map look): tint pushed into shadows / highlights, grain, bloom threshold, sun cookie drift
+        public Color shadowTint = new(0.92f, 0.97f, 1.04f), highlightTint = new(1.05f, 1.0f, 0.93f);
+        public float grain = 0.12f, vignette = 0.2f, bloomThreshold = 1.2f, bloomIntensity = 0.25f, ssaoIntensity = 1.5f;
+        public float greenShift = 0f;       // hue shift (degrees) applied to the grade, negative pulls greens toward olive
+
+        // terrain shaping (Kursk): earth berms (x, z, half length along z, half width), balka ravines, field crops
+        public Vector4[] berms = Array.Empty<Vector4>();
+        public float bermHeight = 2.2f;
+        public Vector2[][] ravines = Array.Empty<Vector2[]>();
+        public float ravineWidth = 9f, ravineDepth = 2.3f;
+        public int[] fieldKinds;            // per field: 0 ripe wheat, 1 ploughed, 2 stubble (needs the 9-layer palette)
+
         public string weather;              // particle prefab drifting round the camera (Resources/Fx), or null
         public Action<MapBuilder> populate;
     }

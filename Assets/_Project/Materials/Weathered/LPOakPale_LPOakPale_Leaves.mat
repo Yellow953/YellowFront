@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: LPOakPale_LPOakPale_Leaves
+  m_Shader: {fileID: 4800000, guid: dc6c24d027c0e496fb651eab5d252065, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _ALPHATEST_ON
+  m_InvalidKeywords:
+  - _ENVIRONMENTREFLECTIONS_OFF
+  - _SPECULARHIGHLIGHTS_OFF
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 1
+  m_CustomRenderQueue: 2450
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 348576685443e434092c65b3e48f905f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 1
+    - _BumpScale: 1
+    - _Cull: 0
+    - _Cutoff: 0.4
+    - _Debug: 0
+    - _Desaturate: 0.28
+    - _DetailScale: 2.2
+    - _DetailStrength: 0.18
+    - _Flutter: 0.035
+    - _GrimeHeight: 0.9
+    - _GrimeStrength: 0
+    - _Smoothness: 0
+    - _Translucency: 0.45
+    - _UpNormals: 0
+    - _VarHue: 0.035
+    - _VarValue: 0.2
+    - _WindHeight: 7
+    - _WindSpeed: 1.3
+    - _WindStrength: 0.32
+    m_Colors:
+    - _BaseColor: {r: 0.624, g: 0.63640004, b: 0.32639998, a: 1}
+    - _GrimeColor: {r: 0.12999997, g: 0.09999997, b: 0.06999998, a: 1}
+    - _TranslucencyColor: {r: 0.54999995, g: 0.62, b: 0.17999998, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

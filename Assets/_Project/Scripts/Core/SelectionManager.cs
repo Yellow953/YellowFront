@@ -26,6 +26,7 @@ namespace YellowFront.Core
             get { selected.RemoveAll(s => s == null || !s.isActiveAndEnabled); return selected; }
         }
         public bool AttackMoveArmed { get; private set; }
+        public bool RallyArmed { get; private set; }
         Vector2 dragStart;
         bool dragging;
         Texture2D pixel;
@@ -43,6 +44,7 @@ namespace YellowFront.Core
             var mouse = Mouse.current;
             if (mouse == null) return;
             Vector2 pos = mouse.position.ReadValue();
+            UpdateHover(pos);
 
             var placer = BuildPlacer.Instance;
             var abilities = Abilities.Instance;
@@ -54,14 +56,40 @@ namespace YellowFront.Core
             }
 
             var kb = Keyboard.current;
-            if (kb != null && kb.eKey.wasPressedThisFrame)
-                foreach (var s in Selected) if (s.TryGetComponent<Garrison>(out var g)) g.Evacuate();
-            if (kb != null && kb.aKey.wasPressedThisFrame && selected.Count > 0) AttackMoveArmed = true;
+            HandleGroups();
+            // A and E belong to the command grid while a dozer or production building is selected
+            if (!Keybindings.GridActive)
+            {
+                if (Keybindings.Pressed(Cmd.Evacuate)) EvacuateSelected();
+                if (Keybindings.Pressed(Cmd.AttackMove)) BeginAttackMove();
+            }
+            if (Keybindings.Pressed(Cmd.SelectArmy)) SelectArmy();
+            if (Keybindings.Pressed(Cmd.IdleDozer)) NextIdleDozer();
+            if (RallyArmed)
+            {
+                if (Keybindings.Pressed(Cmd.Deselect) || mouse.rightButton.wasPressedThisFrame)
+                {
+                    if (Keybindings.Pressed(Cmd.Deselect)) MatchManager.EscConsumedFrame = Time.frameCount;
+                    RallyArmed = false;
+                    return;
+                }
+                if (mouse.leftButton.wasPressedThisFrame && !OverUI())
+                {
+                    RallyArmed = false;
+                    IssueRally(pos);
+                }
+                return;
+            }
+            if (!AttackMoveArmed && Keybindings.Pressed(Cmd.Deselect) && Selected.Count > 0)
+            {
+                ClearSelection();
+                MatchManager.EscConsumedFrame = Time.frameCount;   // Esc deselects first; it only pauses with nothing selected
+            }
             if (AttackMoveArmed)
             {
-                if ((kb != null && kb.escapeKey.wasPressedThisFrame) || mouse.rightButton.wasPressedThisFrame)
+                if (Keybindings.Pressed(Cmd.Deselect) || mouse.rightButton.wasPressedThisFrame)
                 {
-                    if (kb != null && kb.escapeKey.wasPressedThisFrame) MatchManager.EscConsumedFrame = Time.frameCount;
+                    if (Keybindings.Pressed(Cmd.Deselect)) MatchManager.EscConsumedFrame = Time.frameCount;
                     AttackMoveArmed = false;
                     return;
                 }
@@ -82,7 +110,7 @@ namespace YellowFront.Core
             if (dragging && mouse.leftButton.wasReleasedThisFrame)
             {
                 dragging = false;
-                bool additive = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
+                bool additive = Keybindings.Shift;
                 if ((pos - dragStart).magnitude < dragThreshold) ClickSelect(pos, additive);
                 else BoxSelect(dragStart, pos, additive);
             }
@@ -91,6 +119,27 @@ namespace YellowFront.Core
         }
 
         static bool OverUI() => EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+
+        Selectable hovered;
+
+        /// <summary>Whatever unit or building the mouse is over, for the hover ring and health bar.</summary>
+        void UpdateHover(Vector2 pos)
+        {
+            Selectable now = null;
+            var placer = BuildPlacer.Instance;
+            var abilities = Abilities.Instance;
+            bool busy = (placer != null && placer.IsPlacing) || (abilities != null && abilities.Targeting != null);
+            bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            if (!busy && !overUi && cam != null && Physics.Raycast(cam.ScreenPointToRay(pos), out var hit, 1000f, selectableMask))
+            {
+                now = hit.collider.GetComponentInParent<Selectable>();
+                if (now != null && now.TryGetComponent<Targetable>(out var t) && t.Hidden) now = null;
+            }
+            if (now == hovered) return;
+            if (hovered != null) hovered.SetHovered(false);
+            hovered = now;
+            if (hovered != null) hovered.SetHovered(true);
+        }
 
         void ClickSelect(Vector2 pos, bool additive)
         {
@@ -137,6 +186,126 @@ namespace YellowFront.Core
             return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
+        // ---------- commands for the HUD console ----------
+
+        public void BeginAttackMove()
+        {
+            if (selected.Count > 0 && selected.Exists(s => s != null && s.GetComponent<UnitCombat>() != null)) AttackMoveArmed = true;
+        }
+
+        public void BeginRally()
+        {
+            if (selected.Exists(s => s != null && s.GetComponent<Building>() != null)) { RallyArmed = true; AttackMoveArmed = false; }
+        }
+
+        void IssueRally(Vector2 screenPos)
+        {
+            if (!Physics.Raycast(cam.ScreenPointToRay(screenPos), out var hit, 1000f, groundMask)) return;
+            foreach (var s in selected) if (s != null && s.TryGetComponent<Building>(out var b)) b.RallyPoint = hit.point;
+        }
+
+        public void EvacuateSelected()
+        {
+            foreach (var s in Selected) if (s.TryGetComponent<Garrison>(out var g)) g.Evacuate();
+        }
+
+        public void StopSelected()
+        {
+            foreach (var s in Selected) if (s.TryGetComponent<UnitCombat>(out var c)) { s.GetComponent<IWorker>()?.Release(); c.Stop(); }
+        }
+
+        public void HoldSelected()
+        {
+            foreach (var s in Selected) if (s.TryGetComponent<UnitCombat>(out var c)) { s.GetComponent<IWorker>()?.Release(); c.HoldPosition(); }
+        }
+
+        /// <summary>Everyone walks to a random spot close by, so a bunched-up group spreads out.</summary>
+        public void ScatterSelected()
+        {
+            foreach (var s in Selected)
+                if (s.TryGetComponent<UnitCombat>(out var c))
+                {
+                    var o = Random.insideUnitCircle.normalized * Random.Range(3f, 7f);
+                    c.OrderMove(s.transform.position + new Vector3(o.x, 0f, o.y));
+                }
+        }
+
+        /// <summary>Every combat unit the player owns.</summary>
+        public void SelectArmy()
+        {
+            var army = new List<Selectable>();
+            foreach (var u in Unit.All)
+                if (u.Team == playerTeam && u.Data.CanAttack && u.TryGetComponent<Selectable>(out var s)) army.Add(s);
+            if (army.Count > 0) SetSelection(army);
+        }
+
+        int idleCursor;
+        /// <summary>Cycles through the player's idle dozers: selects the next one and moves the camera to it.</summary>
+        public void NextIdleDozer()
+        {
+            var idle = new List<Builder>();
+            foreach (var u in Unit.All)
+                if (u.Team == playerTeam && u.TryGetComponent<Builder>(out var b) && b.IsIdle) idle.Add(b);
+            if (idle.Count == 0) { UI.EventFeed.Post("No idle dozers", UI.EventFeed.Kind.Info); return; }
+            var pick = idle[idleCursor++ % idle.Count];
+            SetSelection(new[] { pick.GetComponent<Selectable>() });
+            FindAnyObjectByType<RTSCamera>()?.Focus(pick.transform.position);
+        }
+
+        // ---------- selection API for the HUD, and control groups ----------
+
+        public void SetSelection(IEnumerable<Selectable> items)
+        {
+            var list = new List<Selectable>(items);
+            ClearSelection();
+            foreach (var s in list) if (s != null) Select(s);
+        }
+
+        public void Deselect() => ClearSelection();
+
+        public void Remove(Selectable s)
+        {
+            if (selected.Remove(s) && s != null) s.SetSelected(false);
+        }
+
+        readonly List<Selectable>[] groups = new List<Selectable>[9];
+        int lastGroup = -1;
+        float lastGroupTime;
+
+        void HandleGroups()
+        {
+            for (int i = 0; i < 9; i++)
+            {
+                if (!Keybindings.Pressed(Keybindings.Group(i))) continue;
+                if (Keybindings.Ctrl)
+                {
+                    selected.RemoveAll(s => s == null);
+                    groups[i] = new List<Selectable>(selected);
+                        continue;
+                }
+                var g = groups[i];
+                if (g == null) continue;
+                g.RemoveAll(s => s == null || !s.isActiveAndEnabled);
+                if (g.Count == 0) continue;
+                bool second = lastGroup == i && Time.unscaledTime - lastGroupTime < 0.4f;
+                lastGroup = i; lastGroupTime = Time.unscaledTime;
+                if (Keybindings.Shift) foreach (var s in g) Select(s); else SetSelection(g);
+                if (second)
+                {
+                    var c = Vector3.zero;
+                    foreach (var s in g) c += s.transform.position;
+                    FindAnyObjectByType<RTSCamera>()?.Focus(c / g.Count);
+                }
+            }
+        }
+
+        /// <summary>The number a selectable is filed under (1-9), or 0.</summary>
+        public int GroupOf(Selectable s)
+        {
+            for (int i = 0; i < 9; i++) if (groups[i] != null && groups[i].Contains(s)) return i + 1;
+            return 0;
+        }
+
         void Select(Selectable s)
         {
             if (selected.Contains(s)) return;
@@ -164,6 +333,7 @@ namespace YellowFront.Core
                 movers[i].GetComponent<IWorker>()?.Release();
                 movers[i].GetComponent<UnitCombat>().OrderAttackMove(hit.point + offset);
             }
+            if (count > 0) OrderMarker.Spawn(hit.point, OrderMarker.Kind.AttackMove);
         }
 
         void IssueOrder(Vector2 screenPos)
@@ -185,6 +355,7 @@ namespace YellowFront.Core
                 if (enemy != null && enemy.isActiveAndEnabled && enemy.Team != playerTeam && !enemy.Hidden)
                 {
                     foreach (var s in selected) s.GetComponent<UnitCombat>()?.OrderAttack(enemy);
+                    OrderMarker.Spawn(enemy.transform.position, OrderMarker.Kind.Attack);
                     return;
                 }
             }
@@ -192,6 +363,7 @@ namespace YellowFront.Core
             if (!Physics.Raycast(ray, out var hit, 1000f, groundMask)) return;
             if (Physics.Raycast(ray, out var thingHit, 1000f, selectableMask) && OrderWork(thingHit.collider)) return;
             OrderTo(hit.point);
+            if (selected.Exists(x => x != null && x.GetComponent<Building>() == null)) OrderMarker.Spawn(hit.point, OrderMarker.Kind.Move);
         }
 
         bool OrderGarrison(Garrison home)

@@ -12,7 +12,7 @@ namespace YellowFront.Core
 
     /// <summary>
     /// Commander abilities, for both sides: an artillery barrage, a reconnaissance overflight and fresh troops at the HQ.
-    /// The player triggers them from the command bar (or keys 1-3); the AI calls Use directly.
+    /// The player triggers them from the command bar (or keys F1-F3); the AI calls Use directly.
     /// </summary>
     public class Abilities : MonoBehaviour
     {
@@ -48,7 +48,17 @@ namespace YellowFront.Core
         public void Begin(AbilityKind kind)
         {
             int player = GameContext.Instance.PlayerTeam;
-            if (!Ready(player, kind)) return;
+            if (!Ready(player, kind))
+            {
+                if (MatchSettings.Abilities)
+                {
+                    float wait = Remaining(player, kind);
+                    var cost = All[(int)kind].cost;
+                    UI.EventFeed.Post(wait > 0f ? $"{All[(int)kind].name} ready in {Mathf.CeilToInt(wait)}s"
+                        : cost.supplies > EconomyManager.Instance.Supplies(player) ? "Not enough supplies" : "Not enough manpower", UI.EventFeed.Kind.Warn);
+                }
+                return;
+            }
             if (!All[(int)kind].needsTarget) { Use(player, kind, Vector3.zero); return; }
             Targeting = kind;
         }
@@ -58,9 +68,8 @@ namespace YellowFront.Core
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             if (kb == null || mouse == null || Time.timeScale == 0f) return;
-            if (kb.digit1Key.wasPressedThisFrame) Begin(AbilityKind.Artillery);
-            if (kb.digit2Key.wasPressedThisFrame) Begin(AbilityKind.Recon);
-            if (kb.digit3Key.wasPressedThisFrame) Begin(AbilityKind.Reinforce);
+            for (int i = 0; i < 3; i++)
+                if (Keybindings.Pressed(Keybindings.Power(i))) Begin((AbilityKind)i);
             if (Targeting == null) return;
 
             if (kb.escapeKey.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)

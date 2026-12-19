@@ -36,6 +36,9 @@ namespace YellowFront.Buildings
         public IReadOnlyList<QueueItem> Queue => queue;
         public Vector3 RallyPoint { get; set; }
         public event Action QueueChanged;
+        /// <summary>A unit left the production line / a construction finished (for the HUD's event feed).</summary>
+        public static event Action<Building, UnitData> UnitReady;
+        public static event Action<Building> Completed;
 
         float built;
         public bool IsConstructed { get; private set; } = true;
@@ -111,6 +114,7 @@ namespace YellowFront.Buildings
         {
             IsConstructed = true;
             SetVisualHeight(1f);
+            Completed?.Invoke(this);
             if (Team == GameContext.Instance.PlayerTeam) Sfx.PlayUI(SfxKind.BuildDone);
             if (data.freeUnit != null) UnitSpawner.Spawn(data.freeUnit, Team, spawnPoint.position, spawnPoint.rotation);
         }
@@ -174,6 +178,7 @@ namespace YellowFront.Buildings
             queue.RemoveAt(0);
             var unit = UnitSpawner.Spawn(item.Unit, Team, spawnPoint.position, spawnPoint.rotation);
             if (!unit.TryGetComponent<SupplyHauler>(out _)) unit.GetComponent<UnitCombat>().OrderMove(RallyPoint);
+            UnitReady?.Invoke(this, item.Unit);
             QueueChanged?.Invoke();
         }
     }

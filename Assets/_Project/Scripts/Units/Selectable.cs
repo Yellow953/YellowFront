@@ -11,15 +11,30 @@ namespace YellowFront.Units
         [SerializeField] GameObject selectionIndicator;
         public int TeamId = 0;
         public bool IsSelected { get; private set; }
+        public bool IsHovered { get; private set; }
+        SelectionRing ring;
 
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
-        void Start() => SetSelected(false);
+        void Start()
+        {
+            // the baked green ring is replaced by a thin amber one that is drawn at runtime
+            if (selectionIndicator != null) selectionIndicator.SetActive(false);
+            ring = gameObject.AddComponent<SelectionRing>();
+            SetSelected(false);
+        }
 
         public void SetSelected(bool selected)
         {
             IsSelected = selected;
-            if (selectionIndicator != null) selectionIndicator.SetActive(selected);
+            if (ring != null) ring.Refresh();
+        }
+
+        public void SetHovered(bool hovered)
+        {
+            if (IsHovered == hovered) return;
+            IsHovered = hovered;
+            if (ring != null) ring.Refresh();
         }
     }
 }

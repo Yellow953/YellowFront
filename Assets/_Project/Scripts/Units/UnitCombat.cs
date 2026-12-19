@@ -36,6 +36,25 @@ namespace YellowFront.Units
 
         UnitData Data => unit.Data;
         public bool IsIdle => order == Order.None && target == null;
+        /// <summary>Hold position: fires at anything in range but never chases. Any move, attack or stop order ends it.</summary>
+        public bool Holding { get; private set; }
+
+        /// <summary>Drops the current order and stands still.</summary>
+        public void Stop()
+        {
+            unit.Pending = null;
+            order = Order.None;
+            target = null;
+            engaged = false;
+            Holding = false;
+            mover.Stop();
+        }
+
+        public void HoldPosition()
+        {
+            Stop();
+            Holding = true;
+        }
 
         void Awake()
         {
@@ -98,6 +117,7 @@ namespace YellowFront.Units
         public void OrderMove(Vector3 point, float sampleRadius = 5f)
         {
             unit.Pending = null;
+            Holding = false;
             order = Order.Move;
             stalled = 0f;
             target = null;
@@ -108,6 +128,7 @@ namespace YellowFront.Units
         public void OrderAttackMove(Vector3 point)
         {
             unit.Pending = null;
+            Holding = false;
             order = Order.AttackMove;
             attackMoveDest = point;
             target = null;
@@ -119,6 +140,7 @@ namespace YellowFront.Units
         {
             if (!Data.CanAttack) return; // e.g. supply trucks
             unit.Pending = null;
+            Holding = false;
             order = Order.Attack;
             target = enemy;
             engaged = false;
@@ -168,6 +190,7 @@ namespace YellowFront.Units
 
             float dist = EdgeDistance(target);
             bool clearShot = HasLineOfSight(target);
+            if (Holding && (dist > Data.attackRange || !clearShot)) { target = null; return; }   // holds the ground: no chasing
             if (dist > Data.attackRange || !clearShot)
             {
                 // Out of range, or terrain is in the way: move (around it) until we have a shot.

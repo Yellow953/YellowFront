@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace YellowFront.Core
 {
-    /// <summary>Top-down RTS camera: WASD / arrow keys / screen-edge pan, scroll zoom, Q/E rotate, middle-mouse drag rotate.</summary>
+    /// <summary>Top-down RTS camera: arrow keys / screen-edge / middle-drag pan, scroll zoom, , and . (or Alt + middle-drag) rotate, Space jumps to the last event.</summary>
     public class RTSCamera : MonoBehaviour
     {
         [Header("Pan")]
@@ -32,6 +32,8 @@ namespace YellowFront.Core
             targetHeight = Mathf.Clamp(cam.localPosition.y > 0 ? cam.localPosition.y : 40f, minHeight, maxHeight);
         }
 
+        public void Focus(Vector3 p) => transform.position = new Vector3(Mathf.Clamp(p.x, minBounds.x, maxBounds.x), transform.position.y, Mathf.Clamp(p.z, minBounds.y, maxBounds.y));
+
         void Update()
         {
             var kb = Keyboard.current;
@@ -41,10 +43,10 @@ namespace YellowFront.Core
 
             // Pan
             Vector2 move = Vector2.zero;
-            if (kb.wKey.isPressed || kb.upArrowKey.isPressed) move.y += 1;
-            if (kb.sKey.isPressed || kb.downArrowKey.isPressed) move.y -= 1;
-            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) move.x += 1;
-            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) move.x -= 1;
+            if (Keybindings.Held(Cmd.PanUp)) move.y += 1;
+            if (Keybindings.Held(Cmd.PanDown)) move.y -= 1;
+            if (Keybindings.Held(Cmd.PanRight)) move.x += 1;
+            if (Keybindings.Held(Cmd.PanLeft)) move.x -= 1;
             if (edgePan && Application.isFocused)
             {
                 Vector2 p = mouse.position.ReadValue();
@@ -62,6 +64,13 @@ namespace YellowFront.Core
             float heightScale = Mathf.Lerp(0.6f, 1.6f, Mathf.InverseLerp(minHeight, maxHeight, targetHeight));
             Vector3 delta = (transform.right * move.x + Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized * move.y)
                             * (panSpeed * heightScale * dt);
+            if (mouse.middleButton.isPressed && !Keybindings.Alt)
+            {
+                var d = mouse.delta.ReadValue() * (-0.0025f * targetHeight);
+                delta += transform.right * d.x + Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized * d.y;
+            }
+            if (Keybindings.Pressed(Cmd.JumpToEvent) && UI.EventFeed.JumpTarget(out var spot))
+                delta += new Vector3(spot.x - transform.position.x, 0f, spot.z - transform.position.z);
             Vector3 pos = transform.position + delta;
             pos.x = Mathf.Clamp(pos.x, minBounds.x, maxBounds.x);
             pos.z = Mathf.Clamp(pos.z, minBounds.y, maxBounds.y);
@@ -69,10 +78,10 @@ namespace YellowFront.Core
 
             // Rotate
             float rot = 0f;
-            if (kb.qKey.isPressed) rot -= 1;
-            if (kb.eKey.isPressed) rot += 1;
+            if (Keybindings.Held(Cmd.RotateLeft)) rot -= 1;
+            if (Keybindings.Held(Cmd.RotateRight)) rot += 1;
             float yaw = rot * rotateSpeed * dt;
-            if (mouse.middleButton.isPressed) yaw += mouse.delta.ReadValue().x * dragRotateSpeed;
+            if (mouse.middleButton.isPressed && Keybindings.Alt) yaw += mouse.delta.ReadValue().x * dragRotateSpeed;
             transform.Rotate(Vector3.up, yaw, Space.World);
 
             // Zoom

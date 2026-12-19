@@ -28,6 +28,10 @@ namespace YellowFront.UI
 
         public void Init(SelectionManager manager) => selection = manager;
 
+        static readonly System.Collections.Generic.List<(Vector3 at, float born)> pings = new();
+        /// <summary>A brief expanding ring on the radar, e.g. where a unit is under attack.</summary>
+        public static void Ping(Vector3 world) { pings.Add((world, Time.unscaledTime)); if (pings.Count > 6) pings.RemoveAt(0); }
+
         void Start()
         {
             team = GameContext.Instance.PlayerTeam;
@@ -77,7 +81,7 @@ namespace YellowFront.UI
         void Update()
         {
             if (++frame < 3 || Time.unscaledTime < next) return;
-            next = Time.unscaledTime + 0.2f;
+            next = Time.unscaledTime + (pings.Count > 0 ? 0.06f : 0.2f);
             if (terrain == null) Photograph();
             Redraw();
         }
@@ -100,12 +104,21 @@ namespace YellowFront.UI
                 }
 
             foreach (var pile in SupplyPile.All)
-                Dot(pile.transform.position, 3, new Color32(255, 205, 60, 255));
+                Dot(pile.transform.position, 2, new Color32(168, 160, 138, 255));
             foreach (var t in Targetable.All)
             {
                 if (t.Team != team && t.Hidden) continue;
-                var colour = t.Team == team ? new Color32(120, 255, 120, 255) : new Color32(255, 50, 35, 255);
-                Dot(t.transform.position, t.IsBuilding ? 4 : 1, colour);
+                var colour = t.Team == team ? new Color32(242, 183, 5, 255) : t.Team < 0 ? new Color32(150, 150, 142, 255) : new Color32(229, 72, 77, 255);
+                Dot(t.transform.position, t.IsBuilding ? 4 : 2, colour);
+            }
+            for (int i = pings.Count - 1; i >= 0; i--)
+            {
+                float age = Time.unscaledTime - pings[i].born;
+                if (age > 1.6f) { pings.RemoveAt(i); continue; }
+                float k = age / 1.6f;
+                byte a = (byte)(255 * (1f - k));
+                Circle(pings[i].at, Mathf.Lerp(6f, 38f, k), new Color32(229, 72, 77, a));
+                Circle(pings[i].at, Mathf.Lerp(5f, 36f, k), new Color32(229, 72, 77, a));
             }
             ViewOutline();
             tex.SetPixels32(pixels);
@@ -146,7 +159,7 @@ namespace YellowFront.UI
             if (cam == null) return;
             var ground = new Plane(Vector3.up, Vector3.zero);
             var corners = new Vector2[4];
-            var viewport = new[] { new Vector2(0, 0.22f), new Vector2(1, 0.22f), new Vector2(1, 1), new Vector2(0, 1) };
+            var viewport = new[] { new Vector2(0, 0.12f), new Vector2(1, 0.12f), new Vector2(1, 1), new Vector2(0, 1) };
             for (int i = 0; i < 4; i++)
             {
                 var ray = cam.ViewportPointToRay(viewport[i]);
@@ -160,7 +173,7 @@ namespace YellowFront.UI
                 for (int s = 0; s <= steps; s++)
                 {
                     var q = Vector2.Lerp(a, b, steps == 0 ? 0f : s / (float)steps);
-                    Plot((int)q.x, (int)q.y, new Color32(255, 235, 150, 255));
+                    Plot((int)q.x, (int)q.y, new Color32(236, 230, 214, 255));
                 }
             }
         }

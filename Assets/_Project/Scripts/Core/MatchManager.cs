@@ -66,7 +66,8 @@ namespace YellowFront.Core
             var kb = Keyboard.current;
             if (kb == null || Current != State.Playing) return;
             bool esc = kb.escapeKey.wasPressedThisFrame && EscConsumedFrame != Time.frameCount;
-            if (esc || kb.pKey.wasPressedThisFrame) SetPaused(!Paused);
+            if (esc || Keybindings.Pressed(Cmd.Pause)) SetPaused(!Paused);
+            else if (Keybindings.Pressed(Cmd.Menu)) SetPaused(true);
         }
 
         void End(State result)

@@ -17,6 +17,9 @@ namespace YellowFront.Units
         /// <summary>Raised when hurt but not killed, with the attacker (may be null).</summary>
         public event Action<Unit> Damaged;
 
+        /// <summary>Raised for every hit that does not kill, anywhere (the HUD's "under attack" alert).</summary>
+        public static event Action<Health> Hurt;
+
         public void Init(float max)
         {
             Max = max;
@@ -36,7 +39,7 @@ namespace YellowFront.Units
             if (IsDead) return;
             if (TryGetComponent<Unit>(out var self)) amount *= self.Toughness;
             Current = Mathf.Max(0f, Current - amount);
-            if (Current > 0f) { Damaged?.Invoke(attacker); return; }
+            if (Current > 0f) { Damaged?.Invoke(attacker); Hurt?.Invoke(this); return; }
             Sfx.Play(Max >= 300f ? SfxKind.ExplosionBig : SfxKind.ExplosionSmall, transform.position, 0.08f);
             if (attacker != null) attacker.AddKill();
             Died?.Invoke(this, attacker);

@@ -127,6 +127,14 @@ namespace YellowFront.UI
             v.childForceExpandWidth = true; v.childForceExpandHeight = false;
         }
 
+        /// <summary>Fills the parent, with an optional inset on every side.</summary>
+        public static RectTransform Stretch(RectTransform rt, float inset = 0f)
+        {
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(inset, inset); rt.offsetMax = new Vector2(-inset, -inset);
+            return rt;
+        }
+
         public static void Fit(RectTransform rt)
         {
             var f = rt.gameObject.AddComponent<UnityEngine.UI.ContentSizeFitter>();

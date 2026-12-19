@@ -11,7 +11,7 @@ namespace YellowFront.Core
     /// - Unexplored = near black, explored but not visible = dimmed, visible = clear.
     /// - Enemy units are hidden unless currently visible; enemy buildings stay shown once explored.
     /// The fog is drawn as a transparent plane just above the ground, textured from the grid (bilinear = soft edges).
-    /// AI does NOT use this (it sees everything). F3 toggles the fog for debugging.
+    /// AI does NOT use this (it sees everything). F9 toggles the fog for debugging.
     /// </summary>
     public class FogOfWar : MonoBehaviour
     {
@@ -86,7 +86,7 @@ namespace YellowFront.Core
         void LateUpdate()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.f3Key.wasPressedThisFrame)
+            if (Keybindings.Pressed(Cmd.ToggleFog))
             {
                 FogEnabled = !FogEnabled;
                 plane.SetActive(FogEnabled);

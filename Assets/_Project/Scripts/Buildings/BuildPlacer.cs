@@ -58,6 +58,12 @@ namespace YellowFront.Buildings
             pad.transform.localScale = new Vector3(d.footprint.x, 0.1f, d.footprint.y);
             padRenderer = pad.GetComponent<MeshRenderer>();
 
+            // footprint grid on the pad, one line per placement cell
+            gridLines.Clear();
+            float cell = gridSize;
+            for (float x = -d.footprint.x * 0.5f; x <= d.footprint.x * 0.5f + 0.01f; x += cell) gridLines.Add(MakeGridLine(ghost.transform, new Vector3(x, 0.22f, -d.footprint.y * 0.5f), new Vector3(x, 0.22f, d.footprint.y * 0.5f)));
+            for (float z = -d.footprint.y * 0.5f; z <= d.footprint.y * 0.5f + 0.01f; z += cell) gridLines.Add(MakeGridLine(ghost.transform, new Vector3(-d.footprint.x * 0.5f, 0.22f, z), new Vector3(d.footprint.x * 0.5f, 0.22f, z)));
+
             var model = Instantiate(d.prefab.transform.Find("Visual").gameObject, ghost.transform);
             foreach (var c in model.GetComponentsInChildren<Collider>()) Destroy(c);
             modelRenderers = model.GetComponentsInChildren<Renderer>();
@@ -65,6 +71,20 @@ namespace YellowFront.Buildings
             TeamMaterials.Apply(modelRenderers, paint);
             tint = new MaterialPropertyBlock();
             ghost.SetActive(false);
+        }
+
+        readonly System.Collections.Generic.List<LineRenderer> gridLines = new();
+
+        static LineRenderer MakeGridLine(Transform parent, Vector3 a, Vector3 b)
+        {
+            var go = new GameObject("GridLine");
+            go.transform.SetParent(parent, false);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.sharedMaterial = Units.WorldGfx.LineMaterial;
+            lr.useWorldSpace = false; lr.positionCount = 2; lr.SetPositions(new[] { a, b });
+            lr.alignment = LineAlignment.View; lr.widthMultiplier = 0.1f;
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return lr;
         }
 
         public void Cancel()
@@ -109,6 +129,8 @@ namespace YellowFront.Buildings
             padRenderer.sharedMaterial = valid ? ctx.ghostValid : ctx.ghostInvalid;
             tint.SetColor("_BaseColor", valid ? new Color(0.65f, 1f, 0.65f) : new Color(1f, 0.4f, 0.35f));
             foreach (var r in modelRenderers) r.SetPropertyBlock(tint);
+            var gc = valid ? new Color(0.6f, 1f, 0.65f, 0.9f) : new Color(1f, 0.38f, 0.33f, 0.95f);
+            foreach (var l in gridLines) if (l != null) l.startColor = l.endColor = gc;
 
             if (mouse.leftButton.wasPressedThisFrame && valid)
             {

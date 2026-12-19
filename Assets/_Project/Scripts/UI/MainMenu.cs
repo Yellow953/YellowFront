@@ -701,14 +701,14 @@ namespace YellowFront.UI
 
             var lines = new[]
             {
-                ("Pan the view", "WASD, arrows or screen edge"), ("Zoom", "Scroll wheel"), ("Rotate", "Q and E, or middle-drag"),
+                ("Pan the view", "Arrows, screen edge or middle-drag"), ("Zoom", "Scroll wheel"), ("Rotate", ", and . or Alt + middle-drag"),
                 ("Select", "Left-click or drag a box"), ("Move, attack, set rally", "Right-click"), ("Attack-move", "A, then left-click"),
-                ("Artillery / Recon / Reserves", "1 / 2 / 3"), ("Pause", "Esc or P"), ("Show or hide fog", "F3"),
+                ("Artillery / Recon / Reserves", "F1 / F2 / F3"), ("Control groups", "Ctrl+1-9 set, 1-9 select"), ("Build / train grid", "QWERT / ASDFG / ZXCVB"), ("Jump to last event", "Space"), ("Deselect / cancel / pause", "Esc, P pauses"), ("Show or hide fog", "F9"),
             };
             for (int i = 0; i < lines.Length; i++)
             {
-                T(panel, lines[i].Item1, Face.Body, 24, Theme.TextSecondary, new Vector2(0, 1), new Vector2(48, -128 - i * 48), new Vector2(420, 40), 0f, TextAlignmentOptions.MidlineLeft);
-                T(panel, lines[i].Item2, Face.Body, 24, Theme.TextPrimary, new Vector2(0, 1), new Vector2(488, -128 - i * 48), new Vector2(460, 40), 0f, TextAlignmentOptions.MidlineLeft);
+                T(panel, lines[i].Item1, Face.Body, 24, Theme.TextSecondary, new Vector2(0, 1), new Vector2(48, -128 - i * 42), new Vector2(420, 40), 0f, TextAlignmentOptions.MidlineLeft);
+                T(panel, lines[i].Item2, Face.Body, 24, Theme.TextPrimary, new Vector2(0, 1), new Vector2(488, -128 - i * 42), new Vector2(460, 40), 0f, TextAlignmentOptions.MidlineLeft);
             }
             firstControls = GhostBack(panel, new Vector2(0, 0), new Vector2(48, 32), () => Show(title));
             return screen.gameObject;

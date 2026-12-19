@@ -39,37 +39,38 @@ namespace YellowFront.UI
             return (RectTransform)go.transform;
         }
 
-        // ---- theme: solid slate panels, soft corners, one ember accent ----
-        public static readonly Color Slate = new(0.075f, 0.078f, 0.09f);       // panel body
-        public static readonly Color SlateDeep = new(0.045f, 0.047f, 0.056f);   // wells, inset areas
-        public static readonly Color Raised = new(0.125f, 0.13f, 0.15f);        // buttons
-        public static readonly Color RaisedHover = new(0.19f, 0.2f, 0.23f);
-        public static readonly Color Ember = new(0.30f, 0.55f, 1f);            // accent
-        public static readonly Color TextMain = new(0.96f, 0.97f, 0.98f);
-        public static readonly Color TextDim = new(0.56f, 0.58f, 0.64f);
-        public const string EmberHex = "#4d8cff";
+        // ---- theme: routed through Theme.cs (yellow + black, 2px corners) ----
+        public static readonly Color Slate = new(0.055f, 0.052f, 0.045f);            // HUD panel body
+        public static readonly Color SlateDeep = new(0.035f, 0.034f, 0.03f);          // wells, inset areas
+        public static Color Raised => Theme.ControlBg;                                // buttons
+        public static readonly Color RaisedHover = new(0.15f, 0.14f, 0.115f);
+        public static Color Ember => Theme.Amber;                                     // accent
+        public static Color TextMain => Theme.TextPrimary;
+        public static Color TextDim => Theme.TextSecondary;
+        public const string EmberHex = Theme.Hex_Amber;
         public const string GoodHex = "#7ddc9a";
 
-        static Sprite rounded;
-        /// <summary>A white rounded-rectangle sprite for 9-slicing, built once.</summary>
-        public static Sprite Rounded
+        static readonly System.Collections.Generic.Dictionary<int, Sprite> roundedCache = new();
+        /// <summary>A white rounded-rectangle sprite for 9-slicing, built once per radius.</summary>
+        public static Sprite Rounded => RoundedR(Theme.Radius);
+
+        public static Sprite RoundedR(float r)
         {
-            get
-            {
-                if (rounded != null) return rounded;
-                const int n = 48; const float r = 16f;
-                var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-                for (int y = 0; y < n; y++)
-                    for (int x = 0; x < n; x++)
-                    {
-                        float cx = Mathf.Clamp(x + 0.5f, r, n - r), cy = Mathf.Clamp(y + 0.5f, r, n - r);
-                        float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
-                        tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(r - d + 0.5f)));
-                    }
-                tex.Apply();
-                rounded = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
-                return rounded;
-            }
+            int key = Mathf.RoundToInt(r * 10f);
+            if (roundedCache.TryGetValue(key, out var cached) && cached != null) return cached;
+            int n = Mathf.CeilToInt(r * 2f) + 4;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float cx = Mathf.Clamp(x + 0.5f, r, n - r), cy = Mathf.Clamp(y + 0.5f, r, n - r);
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(cx, cy));
+                    tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(r - d + 0.5f)));
+                }
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(r + 1, r + 1, r + 1, r + 1));
+            roundedCache[key] = sprite;
+            return sprite;
         }
 
         /// <summary>Flat rectangle: overlays, rules, dividers.</summary>
@@ -85,7 +86,7 @@ namespace YellowFront.UI
         {
             var img = rt.gameObject.AddComponent<UnityEngine.UI.Image>();
             img.sprite = Rounded; img.type = UnityEngine.UI.Image.Type.Sliced;
-            img.pixelsPerUnitMultiplier = 1.1f;
+            img.pixelsPerUnitMultiplier = 1f;
             img.color = c; img.raycastTarget = raycast;
             return img;
         }
@@ -98,6 +99,7 @@ namespace YellowFront.UI
             t.raycastTarget = false;
             t.textWrappingMode = TextWrappingModes.NoWrap;
             t.richText = true;
+            t.Style(Face.Body);
             return t;
         }
 

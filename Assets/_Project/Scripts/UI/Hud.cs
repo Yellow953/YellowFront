@@ -66,8 +66,8 @@ namespace YellowFront.UI
             var eco = EconomyManager.Instance;
             var inc = eco.PassiveIncome(team);
             string trickle = inc.x > 0f ? $"  <size=70%><color=#7ddc9a>+{inc.x:0.0}/s</color></size>" : "";
-            suppliesText.text = $"<size=62%><color=#4d8cff>SUPPLIES</color></size>  <b>{eco.Supplies(team)}</b>{trickle}";
-            manpowerText.text = $"<size=62%><color=#4d8cff>MANPOWER</color></size>  <b>{eco.Manpower(team)}</b>  <size=70%><color=#7ddc9a>+{inc.y:0.0}/s</color></size>";
+            suppliesText.text = $"<size=62%><color={EmberHex}>SUPPLIES</color></size>  <b>{eco.Supplies(team)}</b>{trickle}";
+            manpowerText.text = $"<size=62%><color={EmberHex}>MANPOWER</color></size>  <b>{eco.Manpower(team)}</b>  <size=70%><color=#7ddc9a>+{inc.y:0.0}/s</color></size>";
 
             // Warn when nothing is bringing supplies in
             bool depot = false, truck = false;
@@ -82,7 +82,7 @@ namespace YellowFront.UI
             if (MatchManager.Instance != null)
             {
                 int sec = Mathf.FloorToInt(MatchManager.Instance.Elapsed);
-                timeText.text = $"<size=62%><color=#4d8cff>TIME</color></size>  <b>{sec / 60}:{sec % 60:00}</b>";
+                timeText.text = $"<size=62%><color={EmberHex}>TIME</color></size>  <b>{sec / 60}:{sec % 60:00}</b>";
             }
 
             crew.Clear();

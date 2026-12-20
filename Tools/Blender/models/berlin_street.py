@@ -30,6 +30,89 @@ def new(seed):
     return yk.Kit(seed=seed)
 
 
+# ------------------------------------------------------------------ landmarks
+def reichstag(k, at=(0, 0)):
+    """The Reichstag after three weeks of shelling, 24 x 15 m footprint: sandstone block, four corner towers, a pillared portico on +z and the dome
+    reduced to a bare iron rib cage over a broken drum. Origin = ground centre of the footprint, front = +z."""
+    k.tmat = tr(*at)
+    W, D = 24.0, 15.0
+    k.box('t:stucco_grey', (W, 4.0, D), (0, 0, 0), bevel=0.0, tile=3.0)
+    k.box('t:stucco_grey', (W - 1.0, 5.0, D - 1.0), (0, 4.0, 0), bevel=0.0, tile=3.0)
+    k.box('u:stucco_trim', (W + 0.6, 0.5, D + 0.6), (0, 9.0, 0), bevel=0.0)
+    k.box('t:stucco_grey', (W - 1.5, 4.5, D - 1.5), (0, 9.5, 0), bevel=0.0, tile=3.0)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            k.box('t:stucco_grey', (4.2, 12.5, 4.2), (sx * (W / 2 - 1.2), 0, sz * (D / 2 - 1.2)), bevel=0.0, tile=3.0)
+            k.box('u:stucco_trim', (4.8, 0.6, 4.8), (sx * (W / 2 - 1.2), 12.5, sz * (D / 2 - 1.2)), bevel=0.0)
+            k.box('u:brick', (3.4, 1.8 + 1.2 * (sx > 0), 3.4), (sx * (W / 2 - 1.2), 13.1, sz * (D / 2 - 1.2)), bevel=0.0)      # broken tower tops
+    # portico: six columns, entablature, a flat pediment slab
+    for i in range(6):
+        k.cyl('u:concrete', 0.55, 9.0, (-5.5 + i * 2.2, 0.0, D / 2 + 1.6), seg=12)
+    k.box('u:stucco_trim', (13.6, 1.2, 2.6), (0, 9.0, D / 2 + 0.9), bevel=0.0)
+    k.box('t:stucco_grey', (13.0, 1.8, 1.0), (0, 10.2, D / 2 + 0.7), bevel=0.0, taper=0.6)
+    k.box('u:concrete', (14.5, 0.5, 3.4), (0, -0.3, D / 2 + 1.7), bevel=0.0)
+    # window rows
+    for face, (nx, nz) in (('f', (0, 1)), ('b', (0, -1))):
+        for row, y0 in enumerate((1.0, 4.6, 9.9)):
+            for i in range(9):
+                x = -9.6 + i * 2.4
+                z = (D / 2 + 0.03) * nz
+                k.quad('u:void', (x - 0.55, y0, z), (x + 0.55, y0, z), (x + 0.55, y0 + 2.2, z), (x - 0.55, y0 + 2.2, z), up_hint=(0, 0, nz))
+    for sx in (-1, 1):
+        for row, y0 in enumerate((1.0, 4.6, 9.9)):
+            for i in range(5):
+                z = -5.0 + i * 2.5
+                x = (W / 2 + 0.03) * sx
+                k.quad('u:void', (x, y0, z - 0.55), (x, y0, z + 0.55), (x, y0 + 2.2, z + 0.55), (x, y0 + 2.2, z - 0.55), up_hint=(sx, 0, 0))
+    # dome: drum, then a bare rib cage, bent and half gone
+    k.cyl('t:stucco_grey', 5.8, 6.0, (0, 14.0, 0), seg=20)
+    k.cyl('u:stucco_trim', 6.2, 0.5, (0, 20.0, 0), seg=20)
+    rng = k.rng
+    for i in range(10):
+        a = math.tau * i / 10
+        pts = []
+        for j in range(6):
+            t = j / 5.0
+            r = 5.6 * math.cos(t * 1.25)
+            y = 20.4 + 8.5 * math.sin(t * 1.25) * (0.6 if (i in (2, 3, 7)) else 1.0) * (1.0 - 0.25 * rng.random())
+            pts.append((math.cos(a) * r, y, math.sin(a) * r))
+        for j in range(5):
+            if i in (3, 4) and j >= 3:
+                continue
+            k.beam('u:iron', pts[j], pts[j + 1], 0.22, 0.22, 0.0)
+    for j in range(1, 5):
+        r = 5.6 * math.cos(j / 5.0 * 1.25)
+        y = 20.4 + 8.5 * math.sin(j / 5.0 * 1.25)
+        for i in range(10):
+            a0, a1 = math.tau * i / 10, math.tau * (i + 1) / 10
+            if j > 2 and i in (3, 4):
+                continue
+            k.beam('u:iron', (math.cos(a0) * r, y, math.sin(a0) * r), (math.cos(a1) * r, y, math.sin(a1) * r), 0.16, 0.16, 0.0)
+    # rubble fallen from the north-west corner and the front steps
+    k.blob('u:rubble', (-W / 2 - 1.5, 1.0, -2.0), (4.0, 1.6, 3.6), seg=9, rings=4, jitter=0.35)
+    k.blob('u:rubble', (W / 2 + 1.0, 0.8, 3.0), (3.0, 1.2, 2.6), seg=9, rings=4, jitter=0.35)
+    k.tmat = None
+
+
+def flak_tower(k, at=(0, 0)):
+    """A Flakturm for the skyline: a 40 m grey concrete block with a gun platform at each corner, seen only from far away. Origin = ground centre."""
+    k.tmat = tr(*at)
+    S = 36.0
+    k.box('u:concrete', (S, 34.0, S), (0, 0, 0), bevel=0.0, tile=6.0)
+    k.box('u:concrete', (S + 2.0, 1.6, S + 2.0), (0, 34.0, 0), bevel=0.0, tile=6.0)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            c = (sx * (S / 2 - 1.0), 35.6, sz * (S / 2 - 1.0))
+            k.cyl('u:concrete', 5.2, 2.4, c, seg=14)
+            k.cyl('u:iron', 1.0, 1.0, (c[0], c[1] + 2.4, c[2]), seg=8)
+            for d in (-1, 1):
+                k.beam('u:iron', (c[0] + d * 0.5, c[1] + 3.2, c[2]), (c[0] + d * 0.5 + sx * 5.0, c[1] + 6.2, c[2] + sz * 5.0), 0.3, 0.3, 0.0)
+    for i in range(6):
+        for j in range(3):
+            k.quad('u:void', (-S / 2 + 4 + i * 5.4, 5 + j * 9, S / 2 + 0.05), (-S / 2 + 6 + i * 5.4, 5 + j * 9, S / 2 + 0.05), (-S / 2 + 6 + i * 5.4, 7.2 + j * 9, S / 2 + 0.05), (-S / 2 + 4 + i * 5.4, 7.2 + j * 9, S / 2 + 0.05), up_hint=(0, 0, 1))
+    k.tmat = None
+
+
 # ------------------------------------------------------------------ paving modules
 def kerb(k, at=(0, 0)):
     k.tmat = tr(*at)
@@ -415,6 +498,7 @@ def piece(name):
         'CraterS': lambda: crater(k, r=2.4), 'CraterM': lambda: crater(k, r=3.4), 'CraterL': lambda: crater(k, r=5.0),
         'StumpA': lambda: stump(k, variant=0), 'StumpB': lambda: stump(k, variant=1), 'StumpC': lambda: stump(k, variant=2),
         'RubblePileS': lambda: rubble_pile(k, (0, 0), 4.5, 3.5, 1.3, n=3.0), 'RubblePileM': lambda: rubble_pile(k, (0, 0), 7.0, 5.0, 2.0, n=3.0),
+        'Reichstag': lambda: reichstag(k), 'FlakTower': lambda: flak_tower(k),
         'RubbleMountainM': lambda: rubble_pile(k, (0, 0), 13.0, 11.0, 4.0, n=2.6), 'RubbleMountainL': lambda: rubble_pile(k, (0, 0), 18.0, 15.0, 5.2, n=1.8),
     }[name]
     p()
@@ -424,7 +508,7 @@ def piece(name):
 
 NAMES = ['Kerb', 'KerbCorner', 'Sidewalk', 'SidewalkBroken', 'TramTrack', 'TramTrackTorn', 'WirePole', 'WirePoleBent', 'Lamp', 'LampBent', 'UBahn',
          'BarricadeRubble', 'BarricadeAT', 'TramWreck', 'CarWreck', 'TruckWreck', 'CraterS', 'CraterM', 'CraterL', 'StumpA', 'StumpB', 'StumpC',
-         'RubblePileS', 'RubblePileM', 'RubbleMountainM', 'RubbleMountainL']
+         'RubblePileS', 'RubblePileM', 'RubbleMountainM', 'RubbleMountainL', 'Reichstag', 'FlakTower']
 
 
 def composite(which):

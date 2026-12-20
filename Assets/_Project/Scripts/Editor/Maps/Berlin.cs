@@ -13,7 +13,10 @@ namespace YellowFront.EditorTools
             id = "Berlin",
             title = "Berlin",
             tagline = "April 1945  -  the last battle in the ruins",
-            roads = City.Streets(),
+            roads = BerlinPlan.Streets,
+            canal = BerlinPlan.Canal,
+            canalDepth = 3.4f, canalHalf = 4f, canalBank = 2.6f,
+            canalCrossings = new[] { new Rect(-30f, -3f, 36f, 16f) },   // the centre bridge plaza (-12, 5), 36 x 16 m
             roadWidth = 3.6f,
             tyreRuts = false,
             supplies = City.Supplies("Anhalt Station", "Stettin Station", "Zoo Flak Tower", "Spree Works", "Pariser Platz"),
@@ -52,54 +55,15 @@ namespace YellowFront.EditorTools
             City.Exclude = BerlinDress.PatchRect;
             BerlinDress.Patch(m);
 
-            var blocks = new[]
-            {
-                City.B("BerlinRuinA", 14f, 10f), City.B("BerlinRuinB", 11f, 8f), City.B("BerlinRuinC", 18f, 8f),
-                City.B("BerlinRuinA", 14f, 10f), City.B("BerlinBlockA", 14f, 15f), City.B("BerlinBlockB", 12f, 12f),
-                City.B("BerlinBlockC", 18f, 10f), City.B("BerlinBlockD", 11f, 13f),
-                City.B("BerlinBlockE", 13f, 15f), City.B("BerlinBlockF", 15f, 12f), City.B("BerlinRuinD", 13f, 12f), City.B("BerlinRuinE", 11f, 9f),
-            };
-            City.Fill(m, blocks, City.Columns(), City.Rows(), 0.92f, (x, z, w) =>
-            {
-                for (int i = 0; i < 5; i++)
-                    m.Put("Debris", x + m.R(-w, w) * 0.65f, z + (m.R() < 0.5f ? -1f : 1f) * m.R(5.5f, 8.5f), m.R(0f, 360f), m.R(0.45f, 1f));
-                if (m.R() < 0.18f) m.Fire(x + m.R(-3f, 3f), z + m.R(-3f, 3f), 1f);
-            });
-
+            BerlinCity.Dress(m);
+            BerlinCity.Props(m);
+            BerlinCity.Landmarks(m);
             m.Solid("Brandenburg", 0f, 40f, 180f, new Vector3(1.8f, 10f, 6f), 0f, false);   // centre pier only: the avenue runs through
-            m.Solid("Chimney", 84f, 18f, 0f, new Vector3(5f, 12f, 5f));
-
-            for (float z = -66f; z <= 30f; z += 18f)
-            {
-                if (BerlinDress.InPatch(-5.4f, z, 2f)) continue;
-                m.Put("StreetLamp", -5.4f, z, 90f);
-                m.Put("StreetLamp", 5.4f, z + 9f, 90f);
-            }
-            foreach (var p in new[]
-            {
-                new Vector3(-5f, -22f, 10f), new Vector3(5f, -50f, -8f), new Vector3(-44f, -20f, 0f), new Vector3(44f, 22f, 0f),
-                new Vector3(-22f, 2f, 90f), new Vector3(24f, -42f, 90f), new Vector3(-24f, 46f, 90f), new Vector3(7f, 24f, 15f),
-            })
-                if (!BerlinDress.InPatch(p.x, p.y, 2f)) m.Solid("Barricade", p.x, p.y, p.z, new Vector3(5.6f, 1.2f, 1.4f), 0f, false);
-            if (!BerlinDress.InPatch(-44f, 28f)) m.Solid("TramWreck", -44f, 28f, 12f, new Vector3(2.8f, 3.4f, 9.6f), 0f, false);
-            m.Solid("TramWreck", 30f, 2f, 76f, new Vector3(2.8f, 3.4f, 9.6f), 0f, false);
-            m.Solid("TramWreck", 44f, -26f, -6f, new Vector3(2.8f, 3.4f, 9.6f), 0f, false);
-
-            m.Wreck("SovietT34", -9f, -30f, 20f, true);
-            m.Wreck("GermanPanzerIV", 9f, 24f, 160f, true);
-            m.Wreck("GermanTruck", 36f, 46f, 260f, true);
-            m.Wreck("SovietTruck", 38f, -34f, 40f, false);
-            m.Wreck("SovietT34", 56f, 2f, 275f, true);
-
-            foreach (var p in new[] { new Vector2(-24f, -30f), new Vector2(24f, -66f), new Vector2(-24f, 68f) })
-                if (City.Fits(m, p.x, p.y, 6f, 6f)) m.Forest(p.x, p.y, 12f, 12f, Trees, "BushB");
 
             m.BaseCamp(MapBuilder.PlayerHq, 1f);
             m.BaseCamp(MapBuilder.EnemyHq, -1f);
 
             foreach (var c in m.Def.craters) m.Put("Debris", c.x + m.R(-2f, 2f), c.y + m.R(-2f, 2f), m.R(0f, 360f), m.R(0.6f, 1.1f));
-            City.Infill(m, new[] { City.B("BerlinHouseA", 7.5f, 7f), City.B("BerlinHouseB", 8.5f, 10f), City.B("BerlinShed", 12f, 6f),
-                City.B("BerlinHouseC", 8f, 10f), City.B("BerlinHouseD", 7f, 7f), City.B("BerlinHouseE", 9f, 7f), City.B("BerlinShedB", 10f, 6f) }, 0.75f);
             City.Dress(m, false, true);
             City.Grime(m, false);
             m.Gardens(Trees, new[] { "BushA", "BushB" });
@@ -109,10 +73,6 @@ namespace YellowFront.EditorTools
             m.Scatter(Trees, 30, 2, 4f, 0.6f, 0.9f);
             m.Border(Trees, 700);
 
-            // the burning city beyond the play area: distant smoke columns on the skyline
-            foreach (var p in new[] { new Vector2(-230f, 120f), new Vector2(-250f, -70f), new Vector2(230f, 40f), new Vector2(250f, -150f),
-                                      new Vector2(-120f, 245f), new Vector2(110f, 250f), new Vector2(-150f, -240f), new Vector2(170f, -235f) })
-                m.SmokeColumn(p.x, p.y, 7f + m.R(0f, 3f));
         }
     }
 }

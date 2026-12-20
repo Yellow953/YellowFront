@@ -54,6 +54,9 @@ namespace YellowFront.EditorTools
         public float[][] burns = Array.Empty<float[]>();   // wind-driven burnt streaks: x, z, half length, half width, yaw (the way the wind blew the fire)
         public float bermHeight = 2.2f;
         public Vector2[][] ravines = Array.Empty<Vector2[]>();
+        public Vector2[] canal;                             // city canal: a polyline with steep stone-like banks; level where streets and the plaza cross it
+        public float canalDepth = 3.4f, canalHalf = 4f, canalBank = 2.6f;
+        public Rect[] canalCrossings = Array.Empty<Rect>();
         public float ravineWidth = 9f, ravineDepth = 2.3f;
         // crop plan (Kursk): the land between roads, villages, balkas and bases is one big field per seed (nearest seed wins), with narrow weed strips between
         public Vector4[] cropSeeds;         // x, z, kind (0 wheat, 2 fallow, 3 sunflower, 4 rye), drill-row yaw in degrees

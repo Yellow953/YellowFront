@@ -104,6 +104,8 @@ namespace YellowFront.EditorTools
             }
         }
 
+        public static void SidewalkRun(MapBuilder m, char along, float line, int out_, float from, float to) => Sidewalk(m, along, line, out_, from, to, null);
+
         // -------------------------------------------------------------------------------------------------- the golden patch
         public static void Patch(MapBuilder m)
         {
@@ -117,7 +119,7 @@ namespace YellowFront.EditorTools
             Corner(m, "shell", 2, -8f, -6f, 0f, "soot");
             // --- NW block (x -80..-52)
             Corner(m, "damaged", 2, fW, fN, 90f, "grey");
-            Corner(m, "damaged", 0, fW, -6f, 0f, "ochre");
+            // (the north-west corner at (fW,-6) is not built: the canal runs through it)
             Corner(m, "shell", 1, -80f, fN, 180f);
             // --- SW block (x -80..-52, z < -50): a corner, then tenements along the lane and along the cross street
             Corner(m, "shell", 2, fW, fS, 0f, "grey");

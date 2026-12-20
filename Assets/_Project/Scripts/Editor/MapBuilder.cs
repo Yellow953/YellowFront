@@ -233,6 +233,7 @@ namespace YellowFront.EditorTools
                     hgt += vs * (-0.42f * (1f - Smooth(0.4f, 3.4f, dn))) + vs * 0.17f * Mathf.Exp(-((dn - 4.0f) * (dn - 4.0f)) / 0.9f) * (0.6f + 0.8f * Mathf.PerlinNoise(x * 0.8f, z * 0.8f));
                 }
             }
+            if (Def.canal != null) hgt -= Canal(x, z, road);
             if (Def.urban)
             {
                 // city: the paving stays level, but every shell hole is dished into the ground so the crater rim models (BerlinStreet_Crater*) sit round a real pit
@@ -246,6 +247,30 @@ namespace YellowFront.EditorTools
             }
             hgt += Berm(x, z) - Ravine(x, z) * Def.ravineDepth * Smooth(Def.roadWidth + 2f, Def.roadWidth + 12f, road);
             return Mathf.Max(0.05f, Lift + hgt);
+        }
+
+        /// <summary>Depth of the city canal at a point: full depth across the water, steep banks, nothing where a street or a bridge plaza crosses.</summary>
+        public float Canal(float x, float z, float roadDist)
+        {
+            if (Def.canal == null) return 0f;
+            float best = 1e9f;
+            var p = new Vector2(x, z);
+            for (int i = 0; i + 1 < Def.canal.Length; i++)
+            {
+                Vector2 a = Def.canal[i], b = Def.canal[i + 1], ab = b - a;
+                if (ab.sqrMagnitude < 1e-4f) continue;
+                float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                best = Mathf.Min(best, (p - (a + ab * t)).magnitude);
+            }
+            float depth = Def.canalDepth * (1f - Smooth(Def.canalHalf, Def.canalHalf + Def.canalBank, best));
+            if (depth <= 0f) return 0f;
+            float cross = Smooth(Def.roadWidth + 2f, Def.roadWidth + 9f, roadDist);   // a street over the canal is a bridge: level
+            foreach (var r in Def.canalCrossings)
+            {
+                float dx = Mathf.Max(r.xMin - x, 0f, x - r.xMax), dz = Mathf.Max(r.yMin - z, 0f, z - r.yMax);
+                cross = Mathf.Min(cross, Smooth(0f, 5f, Mathf.Sqrt(dx * dx + dz * dz)));
+            }
+            return depth * cross;
         }
 
         /// <summary>1 along the middle of a balka, falling to 0 at its banks.</summary>
@@ -955,7 +980,7 @@ namespace YellowFront.EditorTools
                 // scuffed earth and spilt rubble round the foot so nothing sits on the terrain like a model on a table
                 float span = Mathf.Max(size.x, size.z);
                 Decal("Soil", x, z, span * 1.7f, R(0f, 360f), R(0.85f, 1.1f));
-                Decal("Stain", x + R(-1.5f, 1.5f), z + R(-1.5f, 1.5f), span * 1.1f, R(0f, 360f));
+                if (!prop.StartsWith("BerlinTen")) Decal("Stain", x + R(-1.5f, 1.5f), z + R(-1.5f, 1.5f), span * 1.1f, R(0f, 360f));
  for (int i = 0; i < (prop.Contains("Mazanka") || prop.StartsWith("BerlinTen") ? 0 : 4); i++)
                 {
                     float ang = R(0f, Mathf.PI * 2f), rr = Mathf.Max(size.x, size.z) * R(0.5f, 0.7f);

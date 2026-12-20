@@ -27,13 +27,14 @@ Material:
     m_Floats:
     - _Boost: 1
     - _HeadMode: 1
+    - _Sheen: 0
     m_Colors:
-    - _ColorGreen: {r: 0.3, g: 0.38, b: 0.1, a: 1}
-    - _ColorPale: {r: 0.34, g: 0.4, b: 0.14, a: 1}
-    - _ColorRipe: {r: 0.22, g: 0.34, b: 0.08, a: 1}
+    - _ColorGreen: {r: 0.2, g: 0.44, b: 0.07, a: 1}
+    - _ColorPale: {r: 0.26, g: 0.46, b: 0.1, a: 1}
+    - _ColorRipe: {r: 0.14, g: 0.38, b: 0.05, a: 1}
     - _EarTint: {r: 0.8, g: 0.8, b: 0.6, a: 1}
     - _Fade: {r: 32, g: 48, b: 0, a: 0}
-    - _RootColor: {r: 0.16, g: 0.28, b: 0.06, a: 1}
+    - _RootColor: {r: 0.1, g: 0.26, b: 0.04, a: 1}
     - _Wind: {r: 0.86, g: 0.5, b: 1.2, a: 0.07}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

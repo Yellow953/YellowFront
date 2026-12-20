@@ -295,7 +295,7 @@ namespace YellowFront.EditorTools
             }
         }
 
-        static bool CropLayer(string n) => n is "Wheat" or "WheatLight" or "Rye" or "Sunflower" or "WheatRich" or "WheatGreen" or "WheatLodged";
+        static bool CropLayer(string n) => n is "Wheat" or "WheatLight" or "Rye" or "Sunflower" or "WheatRich" or "WheatGreen" or "WheatLodged" or "Steppe";
 
         TerrainLayer MakeLayer(string name, float tile)
         {
@@ -328,7 +328,8 @@ namespace YellowFront.EditorTools
                 "WheatLight" => new Vector4(0.80f, 0.82f, 0.72f, 1f),
                 "Rye" => new Vector4(0.66f, 0.70f, 0.68f, 1f),
                 "Sunflower" => new Vector4(0.80f, 0.86f, 0.34f, 1f),
-                "WheatRich" => new Vector4(0.50f, 0.46f, 0.20f, 1f),
+                "WheatRich" => new Vector4(0.68f, 0.47f, 0.13f, 1f),
+                "Steppe" => new Vector4(0.36f, 0.42f, 0.30f, 1f),
                 "WheatGreen" => new Vector4(0.42f, 0.42f, 0.20f, 1f),
                 "WheatLodged" => new Vector4(0.56f, 0.49f, 0.32f, 1f),
                 _ => Vector4.one,
@@ -535,13 +536,13 @@ namespace YellowFront.EditorTools
                     }
                     else if (kind == 5)     // tall steppe grass: green-ochre, dark grass and dry patches
                     {
-                        Blend(w, 13, inside * 0.55f); Blend(w, 14, inside * 0.5f);
-                        Blend(w, 8, inside * Smooth(0.5f, 0.72f, Mathf.PerlinNoise(x * 0.05f + 11f, z * 0.05f)) * 0.45f);
-                        Blend(w, 0, inside * Smooth(0.55f, 0.75f, Mathf.PerlinNoise(x * 0.09f + 3f, z * 0.09f + 6f)) * 0.4f);
+                        Blend(w, 15, inside * 0.95f);   // silvery grey-green, clearly not straw
+                        Blend(w, 13, inside * Smooth(0.5f, 0.72f, Mathf.PerlinNoise(x * 0.05f + 11f, z * 0.05f)) * 0.35f);
+                        Blend(w, 0, inside * Smooth(0.6f, 0.78f, Mathf.PerlinNoise(x * 0.09f + 3f, z * 0.09f + 6f)) * 0.3f);
                     }
                     else if (kind == 6)     // meadow: short green grass
                     {
-                        Blend(w, 0, inside); Blend(w, 1, inside * Smooth(0.5f, 0.7f, Mathf.PerlinNoise(x * 0.06f + 9f, z * 0.06f)) * 0.5f);
+                        Blend(w, 0, inside); Blend(w, 1, inside * Smooth(0.55f, 0.75f, Mathf.PerlinNoise(x * 0.06f + 9f, z * 0.06f)) * 0.3f);
                     }
                     else if (nl)            // the new look: ripe gold with green-brown undertones, greener / thinner and lodged patches, rows barely there (the 3D crop carries them)
                     {

@@ -14,6 +14,7 @@ Shader "YellowFront/WheatInstanced"
         _Fade("Fade start, end (m)", Vector) = (70, 105, 0, 0)
         _HeadMode("0 ears, 1 wildflowers", Float) = 0
         _Boost("Width boost (set per cell)", Float) = 1
+        _Sheen("Silky back-lit sheen on seed heads", Float) = 0
         _RootColor("Colour at the foot of the stalks", Color) = (0.34, 0.32, 0.11, 1)
     }
     SubShader
@@ -24,7 +25,7 @@ Shader "YellowFront/WheatInstanced"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         StructuredBuffer<float4> _Data;
         CBUFFER_START(UnityPerMaterial)
-            float4 _ColorRipe, _ColorGreen, _ColorPale, _EarTint, _RootColor, _Wind, _Fade; float _HeadMode, _Boost;
+            float4 _ColorRipe, _ColorGreen, _ColorPale, _EarTint, _RootColor, _Wind, _Fade; float _HeadMode, _Boost, _Sheen;
         CBUFFER_END
 
         struct Attr { float3 pos : POSITION; float4 col : COLOR; uint iid : SV_InstanceID; };
@@ -101,6 +102,10 @@ Shader "YellowFront/WheatInstanced"
                 float ao = lerp(0.4, 1.0, saturate(i.col.x));
                 float3 amb = SampleSH(n);
                 float3 c = i.tint * (l.color * ndl * l.shadowAttenuation + amb) * ao;
+                // silky sheen: seed heads glow when the sun is behind them, and shimmer with the gusts
+                float3 vdir = normalize(_WorldSpaceCameraPos - i.wpos);
+                float back = pow(saturate(dot(-vdir, l.direction) * 0.5 + 0.5), 4.0) + pow(saturate(dot(reflect(-l.direction, n), vdir)), 6.0) * 0.4;
+                c += i.tint * l.color * l.shadowAttenuation * back * _Sheen * i.col.w * (0.6 + 0.8 * i.col.y);
                 c = MixFog(c, i.fog);
                 return half4(c, 1);
             }

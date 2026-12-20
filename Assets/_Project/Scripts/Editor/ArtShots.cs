@@ -150,9 +150,9 @@ namespace YellowFront.EditorTools
             return $"frame {i} t={Time.time:F2}s meanAbsDiff vs previous = {diff:F3}";
         }
 
-        public static void Run(string map, string tag)
+        public static void Run(string map, string tag, bool reopen = true)
         {
-            EditorSceneManager.OpenScene($"Assets/_Project/Scenes/Skirmish_{map}.unity", OpenSceneMode.Single);
+            if (reopen) EditorSceneManager.OpenScene($"Assets/_Project/Scenes/Skirmish_{map}.unity", OpenSceneMode.Single);
             var rig = GameObject.Find("CameraRig");
             var cam = rig.GetComponentInChildren<Camera>();
             var rts = rig.GetComponent<YellowFront.Core.RTSCamera>();

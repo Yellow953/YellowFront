@@ -53,6 +53,7 @@ namespace YellowFront.Units
         public void ApplyTeamMaterial(Material material)
         {
             TeamMaterials.Apply(teamRenderers, material);
+            TeamSilhouette.Attach(this, GetComponent<Selectable>().TeamId);   // ghost shape while hidden behind cover
         }
     }
 }

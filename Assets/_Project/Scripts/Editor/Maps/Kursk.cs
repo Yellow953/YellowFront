@@ -53,14 +53,14 @@ namespace YellowFront.EditorTools
             hills = KurskLayout.Hills, ravineWidth = 7f,
             ravines = KurskLayout.Ravines,
             sunAngles = new Vector3(40f, 225f, 0f),   // 40 deg up, shadows fall toward camera-left
-            sunColor = new Color(1f, 0.92f, 0.78f),   // ~5200K, #FFE3B8
+            sunColor = new Color(1f, 0.95f, 0.86f),   // ~5800K, warm but not orange
             sunIntensity = 3.2f, shadowStrength = 0.85f,
             skyAmbient = new Color(0.58f, 0.68f, 0.88f), equatorAmbient = new Color(0.62f, 0.62f, 0.60f), groundAmbient = new Color(0.40f, 0.34f, 0.26f),
             fogColor = new Color(0.80f, 0.75f, 0.64f),   // dust haze
             fogStart = 100f, fogEnd = 450f,
-            exposure = 0.95f, contrast = 14f, vignette = 0.08f, saturation = -17f, temperature = 8f,   // Kursk summer
-            shadowTint = new Color(0.92f, 0.96f, 1.04f), highlightTint = new Color(1.06f, 1.02f, 0.94f), greenShift = -6f,
-            clouds = 0.12f,
+            exposure = 0.95f, contrast = 8f, vignette = 0.06f, saturation = -5f, temperature = 0f,   // Kursk summer: neutral white balance, warm sun only
+            shadowTint = new Color(0.97f, 0.98f, 1.02f), highlightTint = new Color(1.02f, 1.0f, 0.98f), greenShift = 0f,
+            clouds = 0.15f,
             populate = Populate,
         };
 
@@ -142,7 +142,7 @@ namespace YellowFront.EditorTools
                 m.Decal("Crater", c.x, c.y, m.R(3.4f, 5f), m.R(0f, 360f), m.R(0.8f, 1.3f));
                 m.Decal("Blast", c.x, c.y, m.R(4.2f, 6.2f), m.R(0f, 360f), m.R(0.7f, 1.4f));
             }
-            m.Decals("Scorch", 6, 3f, 6f);
+            m.Decals("Scorch", 3, 2.4f, 4.2f);
             m.TrackRoads();
             m.TrackTrails();
 
@@ -162,7 +162,7 @@ namespace YellowFront.EditorTools
                 m.Put("Crates", d.x + 0.5f, d.y - 3.2f, m.R(0f, 360f), 0.85f);
             }
             foreach (var w in KurskLayout.Wrecks) m.Wreck(w.model, w.x, w.z, w.yaw, w.burning);
-            m.Decals("MudSplash", 12, 4f, 8f, 110f);
+            m.Decals("MudSplash", 6, 3f, 5.5f, 110f);
 
             int trees = 0, shrubs = 0;
             foreach (var kv in m.Placed)

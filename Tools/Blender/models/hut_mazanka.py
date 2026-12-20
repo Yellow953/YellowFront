@@ -237,4 +237,5 @@ def main():
             yk.preview(os.path.join(shots, name), target=(0, 1.2, 0), views=('rts', 'closeB'))
 
 
-main()
+if __name__ == '__main__':
+    main()

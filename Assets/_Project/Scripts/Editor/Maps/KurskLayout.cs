@@ -98,7 +98,7 @@ namespace YellowFront.EditorTools
         // fire streaks: x, z, half length, half width, yaw of the wind
         public static readonly float[][] Burns =
         {
-            new[] { -122f, -100f, 9f, 3.0f, 10f }, new[] { 22f, -122f, 10f, 3.2f, -6f }, new[] { 72f, 98f, 9f, 3.0f, 14f }, new[] { -18f, 126f, 8f, 2.6f, 4f },
+            new[] { -122f, -100f, 6.5f, 2.2f, 10f }, new[] { 72f, 98f, 6.5f, 2.2f, 14f },
         };
 
         // x, z, kind, yaw. kinds: 0 wheat, 2 fallow, 3 sunflowers, 4 rye, 5 tall steppe grass, 6 meadow

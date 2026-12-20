@@ -94,6 +94,7 @@ class Kit:
         self.seed = seed
         self.groups = ['Main']
         self.grp = 0
+        self.tmat = None     # optional game-space point transform applied to every primitive committed while set (rigid-body results, hanging doors)
         self.soot_pts = []   # (x, y, z, radius, strength) game coords: fire darkening in the vertex AO
         self.cloth_weights = {}      # group name -> fn(blender co) -> wave weight 0..1, written to G and B (flags: the shader waves them)
 
@@ -120,6 +121,8 @@ class Kit:
     # ------------------------------------------------------------ commit
     def _commit(self, verts, faces, key, tile=None, bevel=0.0, closed=True, up_hint=None, bevel_angle=35, team=0, tmat=None):
         """verts: game-space (x, y, z) tuples; faces: index tuples. Flips winding outward (closed convex) or toward up_hint."""
+        if tmat is None:
+            tmat = self.tmat
         tmp = new_bm()
         bverts = [tmp.verts.new(lib.pt(*v) if tmat is None else lib.pt(*tmat(v))) for v in verts]
         if closed:

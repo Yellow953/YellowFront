@@ -322,16 +322,17 @@ namespace YellowFront.EditorTools
             layer.diffuseRemapMin = Vector4.zero;
             layer.diffuseRemapMax = name switch
             {
-                "RoadGravel" => new Vector4(0.44f, 0.37f, 0.29f, 1f),
+                "RoadGravel" => new Vector4(0.086f, 0.080f, 0.069f, 1f),   // calibrated on screen: road #6B5541
+                "LPGrass" when Def.id == "Kursk" => new Vector4(0.663f, 1.150f, 1.815f, 1f),   // meadow ground #6E8A48
                 // remaps act on linear colour; the wheat texture averages #CCBE90, so these land on pale straw gold ~#C9B27C, a greener gold, a greyer rye and a yellow-green sunflower crop
-                "Wheat" => new Vector4(0.68f, 0.70f, 0.67f, 1f),
-                "WheatLight" => new Vector4(0.80f, 0.82f, 0.72f, 1f),
+                "Wheat" => new Vector4(0.454f, 0.529f, 1.049f, 1f),
+                "WheatLight" => new Vector4(0.534f, 0.620f, 1.128f, 1f),
                 "Rye" => new Vector4(0.66f, 0.70f, 0.68f, 1f),
                 "Sunflower" => new Vector4(0.80f, 0.86f, 0.34f, 1f),
-                "WheatRich" => new Vector4(0.68f, 0.47f, 0.13f, 1f),
-                "Steppe" => new Vector4(0.36f, 0.42f, 0.30f, 1f),
-                "WheatGreen" => new Vector4(0.42f, 0.42f, 0.20f, 1f),
-                "WheatLodged" => new Vector4(0.56f, 0.49f, 0.32f, 1f),
+                "WheatRich" => new Vector4(0.454f, 0.355f, 0.204f, 1f),   // wheat on screen #C8A85E
+                "Steppe" => new Vector4(0.252f, 0.293f, 0.368f, 1f),   // steppe on screen #8E9070
+                "WheatGreen" => new Vector4(0.281f, 0.318f, 0.313f, 1f),
+                "WheatLodged" => new Vector4(0.374f, 0.371f, 0.501f, 1f),
                 _ => Vector4.one,
             };
             if (CropLayer(name))
@@ -537,19 +538,18 @@ namespace YellowFront.EditorTools
                     else if (kind == 5)     // tall steppe grass: green-ochre, dark grass and dry patches
                     {
                         Blend(w, 15, inside * 0.95f);   // silvery grey-green, clearly not straw
-                        Blend(w, 13, inside * Smooth(0.5f, 0.72f, Mathf.PerlinNoise(x * 0.05f + 11f, z * 0.05f)) * 0.35f);
-                        Blend(w, 0, inside * Smooth(0.6f, 0.78f, Mathf.PerlinNoise(x * 0.09f + 3f, z * 0.09f + 6f)) * 0.3f);
+                        Blend(w, 13, inside * 0.10f * Smooth(0.3f, 0.8f, Mathf.PerlinNoise(x * 0.012f + 11f, z * 0.012f)));
                     }
                     else if (kind == 6)     // meadow: short green grass
                     {
-                        Blend(w, 0, inside); Blend(w, 1, inside * Smooth(0.55f, 0.75f, Mathf.PerlinNoise(x * 0.06f + 9f, z * 0.06f)) * 0.3f);
+                        Blend(w, 0, inside); Blend(w, 1, inside * 0.10f * Smooth(0.3f, 0.8f, Mathf.PerlinNoise(x * 0.015f + 9f, z * 0.015f)));
                     }
                     else if (nl)            // the new look: ripe gold with green-brown undertones, greener / thinner and lodged patches, rows barely there (the 3D crop carries them)
                     {
                         Blend(w, kind == 4 ? 9 : 12, inside);
-                        Blend(w, 13, inside * Mathf.Max(Smooth(0.5f, 0.78f, Mathf.PerlinNoise(x * 0.022f + fi * 7f, z * 0.022f + 13f)), 0.7f * Smooth(0.52f, 0.7f, Mathf.PerlinNoise(x * 0.07f + 8f, z * 0.07f + 2f))) * 0.85f);
-                        Blend(w, 14, inside * 0.5f * Smooth(0.58f, 0.7f, Mathf.PerlinNoise(x * 0.11f + 40f, z * 0.11f + 4f)));
-                        Blend(w, 14, inside * Smooth(0.72f, 0.82f, Mathf.PerlinNoise(x * 0.035f + 50f, z * 0.035f + 9f)) * 0.8f);
+                        // colour drift inside a field is large and soft (a few percent), never a mottled pattern
+                        Blend(w, 13, inside * 0.16f * Smooth(0.3f, 0.8f, Mathf.PerlinNoise(x * 0.012f + fi * 7f, z * 0.012f + 13f)));
+                        Blend(w, 14, inside * 0.10f * Smooth(0.35f, 0.85f, Mathf.PerlinNoise(x * 0.014f + 50f, z * 0.014f + 9f)));
                         float row = 0.5f + 0.5f * Mathf.Sin(cr.lz * 6.2832f / 1.6f + slow * 2.5f);
                         Blend(w, 13, inside * 0.04f * Smooth(0.45f, 0.7f, row));
                     }
@@ -563,6 +563,7 @@ namespace YellowFront.EditorTools
                     // burnt streaks: the fire ran with the wind, wide where it started and narrowing downwind, with a ragged edge and an ash rim
                     foreach (var bn in Def.burns)
                     {
+                        if (kind == 5 || kind == 6) break;   // no burnt streaks in the grass fields
                         float dx = x - bn[0], dz = z - bn[1];
                         if (dx * dx + dz * dz > bn[2] * bn[2] * 4.5f) continue;
                         float yw = bn[4] * Mathf.Deg2Rad, u = dx * Mathf.Sin(yw) + dz * Mathf.Cos(yw), v = dx * Mathf.Cos(yw) - dz * Mathf.Sin(yw);
@@ -862,7 +863,7 @@ namespace YellowFront.EditorTools
             var foliage = Foliage.Prefab(name);
             if (foliage != null) return foliage;
             if (models.TryGetValue(name, out var cached) && cached != null) return cached;
-            foreach (var folder in new[] { "Props", "Units" })
+            foreach (var folder in new[] { "Props", "Units", "Buildings" })
                 foreach (var guid in AssetDatabase.FindAssets($"{name} t:Model", new[] { $"{ModelRoot}/{folder}" }))
                 {
                     string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -1207,8 +1208,12 @@ namespace YellowFront.EditorTools
         /// <summary>Random stamps over the middle of the map, where the camera spends its time.</summary>
         public void Decals(string name, int count, float minSize, float maxSize, float extent = 130f)
         {
-            for (int i = 0; i < count; i++)
-                Decal(name, R(-extent, extent), R(-extent, extent), R(minSize, maxSize), R(0f, 360f), R(0.7f, 1.2f));
+            for (int i = 0, tries = 0; i < count && tries < count * 40; tries++)
+            {
+                float x = R(-extent, extent), z = R(-extent, extent);
+                if (Def.cropSeeds != null) { var cr = Crop(x, z); if (cr.cover > 0.2f && (cr.kind == 5 || cr.kind == 6)) continue; }   // stains and scorch stay out of the grass fields
+                Decal(name, x, z, R(minSize, maxSize), R(0f, 360f), R(0.7f, 1.2f)); i++;
+            }
         }
 
         /// <summary>The ring of woods round the edge of the map.</summary>
@@ -1246,7 +1251,7 @@ namespace YellowFront.EditorTools
         static void AddCloudShadows(Light sun, float depth)
         {
             const int n = 256;
-            string path = $"{TerrainDir}/CloudCookie{Mathf.RoundToInt(depth * 100)}.asset";
+            string path = $"{TerrainDir}/CloudCookieSoft{Mathf.RoundToInt(depth * 100)}.asset";
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (tex == null)
             {
@@ -1257,9 +1262,9 @@ namespace YellowFront.EditorTools
                     {
                         // periodic noise: sample on two circles so the texture tiles
                         float u = i * Mathf.PI * 2f / n, v = j * Mathf.PI * 2f / n;
-                        float c = Mathf.PerlinNoise(Mathf.Cos(u) * 1.3f + 5f + Mathf.Sin(v) * 0.7f, Mathf.Sin(u) * 1.3f + 9f + Mathf.Cos(v) * 1.3f) * 0.7f
-                                  + Mathf.PerlinNoise(Mathf.Cos(u * 3f) + Mathf.Sin(v * 2f) * 1.4f + 20f, Mathf.Sin(u * 3f) + Mathf.Cos(v * 2f) * 1.4f) * 0.3f;
-                        byte b = (byte)(255f * (1f - depth * Smooth(0.45f, 0.65f, c)));
+                        float c = Mathf.PerlinNoise(Mathf.Cos(u) * 0.8f + 5f + Mathf.Sin(v) * 0.45f, Mathf.Sin(u) * 0.8f + 9f + Mathf.Cos(v) * 0.8f) * 0.85f
+                                  + Mathf.PerlinNoise(Mathf.Cos(u * 2f) * 0.6f + Mathf.Sin(v) * 0.9f + 20f, Mathf.Sin(u * 2f) * 0.6f + Mathf.Cos(v) * 0.9f) * 0.15f;
+                        byte b = (byte)(255f * (1f - depth * Smooth(0.30f, 0.80f, c)));
                         px[j * n + i] = new Color32(b, b, b, b);
                     }
                 tex.SetPixels32(px);
@@ -1269,7 +1274,7 @@ namespace YellowFront.EditorTools
             sun.cookie = tex;
             var data = sun.GetComponent<UniversalAdditionalLightData>();
             if (data == null) data = sun.gameObject.AddComponent<UniversalAdditionalLightData>();
-            data.lightCookieSize = new Vector2(190f, 190f);
+            data.lightCookieSize = new Vector2(380f, 380f);
             if (sun.GetComponent<CloudDrift>() == null) sun.gameObject.AddComponent<CloudDrift>();
         }
 

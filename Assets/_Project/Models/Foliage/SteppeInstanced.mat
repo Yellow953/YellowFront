@@ -29,12 +29,12 @@ Material:
     - _HeadMode: 0
     - _Sheen: 2.2
     m_Colors:
-    - _ColorGreen: {r: 0.23, g: 0.29, b: 0.16, a: 1}
-    - _ColorPale: {r: 0.35, g: 0.39, b: 0.27, a: 1}
-    - _ColorRipe: {r: 0.19, g: 0.25, b: 0.13, a: 1}
-    - _EarTint: {r: 0.36, g: 0.39, b: 0.35, a: 1}
+    - _ColorGreen: {r: 0.245, g: 0.279, b: 0.203, a: 1}
+    - _ColorPale: {r: 0.279, g: 0.304, b: 0.236, a: 1}
+    - _ColorRipe: {r: 0.228, g: 0.262, b: 0.186, a: 1}
+    - _EarTint: {r: 0.304, g: 0.321, b: 0.279, a: 1}
     - _Fade: {r: 88, g: 124, b: 0, a: 0}
-    - _RootColor: {r: 0.14, g: 0.22, b: 0.07, a: 1}
+    - _RootColor: {r: 0.177, g: 0.22, b: 0.11, a: 1}
     - _Wind: {r: 0.86, g: 0.5, b: 0.95, a: 0.62}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

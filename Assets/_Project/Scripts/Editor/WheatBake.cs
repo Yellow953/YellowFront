@@ -123,13 +123,13 @@ namespace YellowFront.EditorTools
             switch (type)
             {
                 case 0:
-                    m.SetColor("_ColorRipe", C(0.74, 0.50, 0.09)); m.SetColor("_ColorGreen", C(0.54, 0.40, 0.09)); m.SetColor("_ColorPale", C(0.78, 0.60, 0.24)); m.SetColor("_EarTint", C(0.88, 0.62, 0.12)); m.SetColor("_RootColor", C(0.34, 0.32, 0.11));
+                    m.SetColor("_ColorRipe", C(0.494, 0.378, 0.141)); m.SetColor("_ColorGreen", C(0.361, 0.303, 0.141)); m.SetColor("_ColorPale", C(0.521, 0.454, 0.376)); m.SetColor("_EarTint", C(0.588, 0.469, 0.188)); m.SetColor("_RootColor", C(0.227, 0.242, 0.172));
                     m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.0f, 0.5f)); m.SetVector("_Fade", new Vector4(98f, 138f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
                 case 1:
-                    m.SetColor("_ColorRipe", C(0.19, 0.25, 0.13)); m.SetColor("_ColorGreen", C(0.23, 0.29, 0.16)); m.SetColor("_ColorPale", C(0.35, 0.39, 0.27)); m.SetColor("_EarTint", C(0.36, 0.39, 0.35)); m.SetColor("_RootColor", C(0.14, 0.22, 0.07)); m.SetFloat("_Sheen", 2.2f);
+                    m.SetColor("_ColorRipe", C(0.228, 0.262, 0.186)); m.SetColor("_ColorGreen", C(0.245, 0.279, 0.203)); m.SetColor("_ColorPale", C(0.279, 0.304, 0.236)); m.SetColor("_EarTint", C(0.304, 0.321, 0.279)); m.SetColor("_RootColor", C(0.177, 0.220, 0.110)); m.SetFloat("_Sheen", 2.2f);
                     m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 0.95f, 0.62f)); m.SetVector("_Fade", new Vector4(88f, 124f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
                 default:
-                    m.SetColor("_RootColor", C(0.10, 0.26, 0.04)); m.SetColor("_ColorRipe", C(0.14, 0.38, 0.05)); m.SetColor("_ColorGreen", C(0.20, 0.44, 0.07)); m.SetColor("_ColorPale", C(0.26, 0.46, 0.10)); m.SetColor("_EarTint", C(0.8, 0.8, 0.6));
+                    m.SetColor("_RootColor", C(0.066, 0.299, 0.073)); m.SetColor("_ColorRipe", C(0.093, 0.437, 0.091)); m.SetColor("_ColorGreen", C(0.133, 0.506, 0.127)); m.SetColor("_ColorPale", C(0.172, 0.529, 0.182)); m.SetColor("_EarTint", C(0.8, 0.8, 0.6));
                     m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.2f, 0.07f)); m.SetVector("_Fade", new Vector4(52f, 74f, 0f, 0f)); m.SetFloat("_HeadMode", 1f); break;
             }
             EditorUtility.SetDirty(m);
@@ -210,12 +210,12 @@ namespace YellowFront.EditorTools
                 keep = Mathf.Min(keep, 1f - 0.85f * ring); lodgeAmt = Mathf.Max(lodgeAmt, ring);
             }
             float thin = MapBuilder.Smooth(0.22f, 0.32f, Mathf.PerlinNoise(x * 0.045f + 20f, z * 0.045f + 70f));
-            keep *= Mathf.Lerp(0.4f, 1f, thin);
+            keep *= Mathf.Lerp(0.85f, 1f, thin);
             if ((float)rng.NextDouble() > keep) return false;
             float lp = MapBuilder.Smooth(0.72f, 0.82f, Mathf.PerlinNoise(x * 0.035f + 50f, z * 0.035f + 9f));
-            lodgeAmt = Mathf.Max(lodgeAmt, lp * 0.85f);
+            lodgeAmt = Mathf.Max(lodgeAmt, lp * 0.3f);
             float g = MapBuilder.Smooth(0.35f, 0.78f, Mathf.PerlinNoise(x * 0.022f + 31f, z * 0.022f + 13f));
-            float tn = type == 2 ? (float)rng.NextDouble() : Mathf.Clamp01(g * 0.85f + (cr.kind == 4 ? 0.45f : 0f) + ((float)rng.NextDouble() - 0.5f) * 0.12f);
+            float tn = type == 2 ? (float)rng.NextDouble() : Mathf.Clamp01(g * 0.3f + (cr.kind == 4 ? 0.45f : 0f) + ((float)rng.NextDouble() - 0.5f) * 0.06f);
             if (type == 2) lodgeAmt = 0f;
             tint = (byte)(tn * 255f); lodge = (byte)(Mathf.Clamp01(lodgeAmt) * 255f);
             return true;

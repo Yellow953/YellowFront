@@ -84,7 +84,7 @@ Shader "YellowFront/WheatInstanced"
                 float3 flower = d1.y < 0.3 ? float3(0.95, 0.95, 0.88) : d1.y < 0.55 ? float3(0.62, 0.015, 0.012) : d1.y < 0.8 ? float3(0.18, 0.30, 0.90) : float3(0.9, 0.7, 0.08);
                 body = lerp(body, lerp(_EarTint.rgb, flower, _HeadMode), v.col.b * 0.85);
                 body = lerp(_RootColor.rgb, body, smoothstep(0.0, 0.5, v.col.g));   // green-brown at the foot, ripe higher up
-                body *= 0.92 + 0.22 * gust;
+                body *= 0.95 + 0.12 * gust;
                 o.tint = body;
                 o.col = float4(v.col.r, gust, v.col.g, v.col.b);
                 o.fog = ComputeFogFactor(o.pos.z);

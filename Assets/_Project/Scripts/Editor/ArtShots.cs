@@ -70,6 +70,43 @@ namespace YellowFront.EditorTools
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Skirmish_Kursk.unity", OpenSceneMode.Single);   // reload: nothing from this shot is saved
         }
 
+        /// <summary>Average on-screen colour (hex) of the ground at each point, seen from the default zoom (h 74), with the camera on the point and a 90 px block around it.
+        /// Works in Edit and Play mode, so the two can be compared. pts: "name:x:z;name:x:z".</summary>
+        public static string Measure(string pts, float h = 74f, float yaw = 0f)
+        {
+            var rig = GameObject.Find("CameraRig");
+            var cam = rig.GetComponentInChildren<Camera>();
+            var so = new SerializedObject(rig.GetComponent<YellowFront.Core.RTSCamera>());
+            float pn = so.FindProperty("pitchNear").floatValue, pf = so.FindProperty("pitchFar").floatValue, hmin = so.FindProperty("minHeight").floatValue, hmax = so.FindProperty("maxHeight").floatValue;
+            float pitch = Mathf.Lerp(pn, pf, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(hmin, hmax, h)));
+            var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
+            var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            var sb = new System.Text.StringBuilder();
+            string dir = Path.GetFullPath("Screenshots/ArtPass"); Directory.CreateDirectory(dir);
+            foreach (var e in pts.Split(';'))
+            {
+                var f = e.Split(':'); float x = float.Parse(f[1]), z = float.Parse(f[2]);
+                rig.transform.position = new Vector3(x, 0f, z); rig.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                cam.transform.localPosition = new Vector3(0f, h, -h / Mathf.Tan(pitch * Mathf.Deg2Rad)); cam.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                cam.ResetProjectionMatrix(); { var pm = cam.projectionMatrix; pm.m12 = -UI.ConsoleFrame.Base / 1080f; cam.projectionMatrix = pm; }
+                cam.targetTexture = rt;
+                foreach (var wf in Object.FindObjectsByType<YellowFront.Core.WheatField>(FindObjectsInactive.Exclude)) wf.DrawFor(cam);
+                cam.Render();
+                RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply(); RenderTexture.active = null;
+                var t = Terrain.activeTerrain; float gy = t != null ? t.SampleHeight(new Vector3(x, 0f, z)) + t.transform.position.y : 0f;
+                var sp = cam.WorldToScreenPoint(new Vector3(x, gy, z));
+                cam.targetTexture = null;
+                int cx = Mathf.Clamp((int)sp.x, 45, 1875), cy = Mathf.Clamp((int)sp.y, 45, 1035);
+                var px = tex.GetPixels(cx - 45, cy - 45, 90, 90); float r = 0, g = 0, b = 0;
+                foreach (var c in px) { r += c.r; g += c.g; b += c.b; }
+                r /= px.Length; g /= px.Length; b /= px.Length;
+                sb.Append($"{f[0]} #{(int)(Mathf.LinearToGammaSpace(0f) + r * 255 + 0.5f):X2}{(int)(g * 255 + 0.5f):X2}{(int)(b * 255 + 0.5f):X2} ");
+                File.WriteAllBytes($"{dir}/M_{f[0]}.png", tex.EncodeToPNG());
+            }
+            Object.Destroy(rt);
+            return sb.ToString();
+        }
+
         static Texture2D prevWind;
 
         /// <summary>Play-mode wind check: renders the steppe/wheat spot, saves it, and returns how much it differs from the previous call (mean absolute pixel difference, 0-255).</summary>

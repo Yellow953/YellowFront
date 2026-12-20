@@ -92,7 +92,7 @@ namespace YellowFront.EditorTools
             Make("YF_MilTrim", "Military_Trim_A", "Military_Trim_N", "Military_Trim_M");
             Make("YF_MilTrim_Wind", "Military_Trim_A", "Military_Trim_N", "Military_Trim_M", false, m =>
             { m.SetFloat("_WindStrength", 0.1f); m.SetFloat("_WindSpeed", 1.2f); m.SetFloat("_WindHeight", 9.5f); });
-            foreach (var t in new[] { "Plaster", "Thatch", "Earth", "Canvas", "Planks", "Corrugated" })
+            foreach (var t in new[] { "Plaster", "Thatch", "Earth", "Canvas", "Planks", "Corrugated", "Shingle" })
                 Make("YF_" + t, $"Tile_{t}_A", $"Tile_{t}_N", t == "Corrugated" ? null : null);
             Make("YF_Decals", "Bld_Decals", null, null, true);
             var team = new Color(0.3f, 0.32f, 0.34f);

@@ -49,8 +49,8 @@ namespace YellowFront.EditorTools
             for (int f = 0; f < 2; f++)
             {
                 string pre = f == 0 ? "German" : "Soviet";
-                var teamMat = AssetDatabase.LoadAssetAtPath<Material>($"Assets/_Project/Materials/Weathered/{(f == 0 ? "TeamGermany" : "TeamUSSR")}_flat_Team.mat")
-                              ?? AssetDatabase.LoadAssetAtPath<Material>($"Assets/_Project/Materials/{(f == 0 ? "TeamGermany" : "TeamUSSR")}.mat");
+                var teamMat = AssetDatabase.LoadAssetAtPath<Material>($"Assets/_Project/Materials/Weathered/{(f == 0 ? "TeamSlot1" : "TeamSlot2")}_flat_Team.mat")
+                              ?? AssetDatabase.LoadAssetAtPath<Material>($"Assets/_Project/Materials/{(f == 0 ? "TeamSlot1" : "TeamSlot2")}.mat");
                 for (int i = 0; i < ids.Length; i++)
                 {
                     var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/Buildings/{pre}{ids[i]}.prefab"));

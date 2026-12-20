@@ -144,7 +144,7 @@ namespace YellowFront.Buildings
         void SetVisualHeight(float progress)
         {
             if (scaffold != null) scaffold.SetActive(!IsConstructed);
-            if (visual != null) visual.localPosition = Vector3.down * (height * 0.85f * (1f - progress));
+            if (visual != null && !TryGetComponent<BuildingStates>(out _)) visual.localPosition = Vector3.down * (height * 0.85f * (1f - progress));
         }
 
         public bool Enqueue(UnitData unit)

@@ -485,7 +485,7 @@ def tile_shingle():
             ln = int(r.integers(380, 760)); ya, yb = max(0, y), min(S, y + ln)
             if yb > ya:
                 tone = 0.5 + 0.5 * (r.random() - 0.5)
-                base = mix(hexc(0x77716a), hexc(0x5d5144), tone)
+                base = mix(hexc(0x9a8f7e), hexc(0x7a6247), tone)
                 g = (0.88 + 0.22 * streak[ya:yb, x:xb])[..., None]
                 rgb[ya:yb, x:xb] = base * g * (0.92 + 0.16 * n[ya:yb, x:xb])[..., None]
                 hf[ya:yb, x:xb] = 0.6 + 0.05 * tone

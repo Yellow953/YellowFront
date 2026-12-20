@@ -30,6 +30,13 @@ namespace YellowFront.EditorTools
 
         enum Body { Infantry, Tank, Truck, Dozer }
 
+        /// <summary>Saturated per-slot team colours (flags, stripes, canvas panels, pennants), independent of faction.</summary>
+        public static readonly Color[] SlotColors =
+        {
+            new Color(0.10f, 0.32f, 0.88f), new Color(0.86f, 0.12f, 0.10f), new Color(0.14f, 0.68f, 0.20f), new Color(0.98f, 0.62f, 0.08f),
+            new Color(0.62f, 0.2f, 0.78f), new Color(0.1f, 0.72f, 0.78f), new Color(0.9f, 0.9f, 0.9f), new Color(0.9f, 0.35f, 0.65f),
+        };
+
         [MenuItem("YellowFront/Build All Battlefields")]
         public static void Build() => Build(null);
 
@@ -42,10 +49,11 @@ namespace YellowFront.EditorTools
 
             int groundLayer = EnsureLayer("Ground");
             Weathering.Reset();
-            var matTeam0 = Weathering.ForTeam(GetMat("TeamGermany", new Color(0.3f, 0.32f, 0.34f)));   // team 0 = the player = Germany
-            var matTeam1 = Weathering.ForTeam(GetMat("TeamUSSR", new Color(0.6f, 0.15f, 0.12f)));
-            var unlitTeam0 = GetMat("TeamGermany_Unlit", new Color(0.55f, 0.6f, 0.68f), unlit: true);
-            var unlitTeam1 = GetMat("TeamUSSR_Unlit", new Color(0.85f, 0.2f, 0.15f), unlit: true);
+            // team colour belongs to the player SLOT, not the faction: P1 blue, P2 red (P3 green, P4 yellow-orange follow in SlotColors)
+            var matTeam0 = Weathering.ForTeam(GetMat("TeamSlot1", SlotColors[0]));
+            var matTeam1 = Weathering.ForTeam(GetMat("TeamSlot2", SlotColors[1]));
+            var unlitTeam0 = GetMat("TeamSlot1_Unlit", Color.Lerp(SlotColors[0], Color.white, 0.2f), unlit: true);
+            var unlitTeam1 = GetMat("TeamSlot2_Unlit", Color.Lerp(SlotColors[1], Color.white, 0.2f), unlit: true);
             var unlitNeutral = GetMat("Neutral_Unlit", new Color(0.8f, 0.8f, 0.8f), unlit: true);
 
             // Unit types (placeholder numbers, tuned in the data assets)
@@ -347,7 +355,7 @@ namespace YellowFront.EditorTools
         }
 
         /// <summary>Instantiates the model under root, adds a box collider fitted to it, returns its height.</summary>
-        const float HqScale = 0.7f;
+        const float HqScale = 1f;
 
         static float AttachModel(GameObject root, GameObject model, out Renderer[] renderers, float scale = 1f)
         {
@@ -640,6 +648,7 @@ namespace YellowFront.EditorTools
             root.AddComponent<Health>();
             root.AddComponent<Targetable>();
             var building = root.AddComponent<Building>();
+            if (buildingModel != null) root.AddComponent<BuildingStates>();
 
             var rso = new SerializedObject(root.GetComponent<Selectable>());
             rso.FindProperty("selectionIndicator").objectReferenceValue = ring;

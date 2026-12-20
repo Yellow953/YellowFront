@@ -33,6 +33,7 @@ namespace YellowFront.Units
             var pos = victim.transform.position;
             if (victim.TryGetComponent<Building>(out var building))
             {
+                BuildingStates.SpawnRuin(building);
                 float r = Mathf.Max(building.Data.footprint.x, building.Data.footprint.y) * 0.3f;
                 for (int i = 0; i < 4; i++)
                 {

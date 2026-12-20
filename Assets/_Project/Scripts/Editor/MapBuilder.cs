@@ -233,6 +233,17 @@ namespace YellowFront.EditorTools
                     hgt += vs * (-0.42f * (1f - Smooth(0.4f, 3.4f, dn))) + vs * 0.17f * Mathf.Exp(-((dn - 4.0f) * (dn - 4.0f)) / 0.9f) * (0.6f + 0.8f * Mathf.PerlinNoise(x * 0.8f, z * 0.8f));
                 }
             }
+            if (Def.urban)
+            {
+                // city: the paving stays level, but every shell hole is dished into the ground so the crater rim models (BerlinStreet_Crater*) sit round a real pit
+                for (int ci = 0; ci < Def.craters.Length; ci++)
+                {
+                    var c = Def.craters[ci];
+                    if ((c.x - x) * (c.x - x) + (c.y - z) * (c.y - z) > 100f) continue;
+                    float dn = CraterD(ci, c, x, z);
+                    hgt -= 0.55f * (1f - Smooth(0.5f, 2.8f, dn));
+                }
+            }
             hgt += Berm(x, z) - Ravine(x, z) * Def.ravineDepth * Smooth(Def.roadWidth + 2f, Def.roadWidth + 12f, road);
             return Mathf.Max(0.05f, Lift + hgt);
         }

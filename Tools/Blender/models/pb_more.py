@@ -572,10 +572,10 @@ def german_plant():
 def soviet_plant():
     k = yk.Kit(seed=62)
     fl = Flags()
-    hc, w, d, wh, rise = (-1.5, -3.0), 8.0, 5.2, 2.6, 2.7
+    hc, w, d, wh, rise = (-1.5, -3.0), 8.0, 5.2, 2.6, 4.0
     S = pb.sides_of(hc[0], hc[1], w, d)
     st = dict(frame='r:frame_white', leaf='r:plank_dark')
-    LIFT = 0.9
+    LIFT = 1.2
 
     def final():
         # granary on stone piers: raised floor, plank walls, a very steep roof
@@ -591,9 +591,11 @@ def soviet_plant():
         k.tmat = lambda v: (v[0], v[1] + LIFT, v[2])
         ops = {'FRONT': [(3.8, 0.0, 1.5, 2.0, 'door')], 'RIGHT': [(2.0, 1.2, 0.7, 0.7, 'window')], 'LEFT': [(2.0, 1.2, 0.7, 0.7, 'window')], 'BACK': [(4.0, 1.2, 0.7, 0.7, 'window')]}
         pb.hall(k, hc[0], hc[1], w, d, wh, lambda x, y: 'r:plank', ops, st, cell=0.6, yticks=())
-        k.gable(hc, w, d, wh, rise, 0.6, 0.6, 0.22, 't:planks', 'r:plank_dark', 'r:plank', cell=0.9, ridge_key='r:log')
+        k.gable(hc, w, d, wh, rise, 0.6, 0.6, 0.22, 'r:shingle', 'r:plank_dark', 'r:plank', cell=0.9, ridge_key='r:log')   # very steep shingled roof
         s = S['FRONT']
-        k.box('team', (w, 0.45, 0.06), s.W(w / 2, wh - 0.6, 0.04), yaw=s.yaw, bevel=0.0)
+        k.beam('r:beam', s.W(w / 2, wh + rise - 0.3, 0.1), s.W(w / 2, wh + rise - 0.3, 1.9), 0.18, 0.18, 0.01)   # hoist beam at the gable peak
+        k.box('r:plank_dark', (0.9, 1.1, 0.1), s.W(w / 2, wh + 0.6, 0.0), yaw=s.yaw, bevel=0.0)
+        k.cyl('r:log', 0.45, 0.8, (hc[0], wh + rise - 0.1, hc[1]), seg=8)   # roof ventilator
         k.box('team', (1.6, 0.5, 0.07), s.W(3.8, 2.7, 0.04), yaw=s.yaw, bevel=0.0)
         k.tmat = old
         # loading ramp from the ground to the door, with side rails
@@ -723,8 +725,8 @@ def german_bunker():
         for (x, z) in poles:
             k.beam('r:beam', (x, 0, z), (x, 2.5, z), 0.12, 0.12, 0.01)
         camo_net_draped(k, x0, x1, nz0, nz1, 2.5, 1.9, seed=4)
-        for (a_, b_) in (((x0, nz1), (x1, nz1)),):
-            k.cloth('team', (a_[0] + 0.4, 2.42, a_[1]), (x1 - x0 - 0.8, -0.05, 0.0), (0, -0.38, 0), 10, 1, wave=0.05, up_hint=(0, 0, 1))
+        for xc in (-w / 4 - 0.3, w / 4 + 0.3):    # two short team-colour canvas valances hung from the net's front edge
+            k.fabric((1.7, 0.75, 0.05), (xc, 1.55, nz1 + 0.05), 0.0)
         crate_stack(k, w / 2 + 0.6, d / 2 + 0.8, 2, 4, 0.5)
         flagpole(k, 3.4, 3.2, 5.0)
     fl.add(k, 3.4, 3.2, 5.0, 1.8, 1.1)

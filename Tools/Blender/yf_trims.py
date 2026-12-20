@@ -316,7 +316,7 @@ def burlap(h, tint=0xa8996c, dirt=0.35, seed=131):
     """Hessian weave, no painted bag pattern: over/under warp and weft threads, slubs, a stitched seam, soil and stains."""
     r = np.random.default_rng(seed)
     yy, xx = np.mgrid[0:h, 0:W].astype(np.float32)
-    p = 7.0                                                   # thread pitch in px
+    p = 15.0                                                  # thread pitch in px: coarse, so it never aliases at RTS distance
     warp = 0.5 + 0.5 * np.sin(xx / p * math.tau)
     weft = 0.5 + 0.5 * np.sin(yy / p * math.tau)
     cell = ((np.floor(xx / p * 2) + np.floor(yy / p * 2)) % 2)   # which thread rides over
@@ -326,20 +326,20 @@ def burlap(h, tint=0xa8996c, dirt=0.35, seed=131):
     n = fbm(h, W, 5, 5, seed + 2)
     blot = fbm(h, W, 3, 4, seed + 3)
     base = mix(np.broadcast_to(hexc(tint), (h, W, 3)), np.broadcast_to(hexc(tint) * 0.62, (h, W, 3)), np.clip(0.55 * n + 0.3 * slub, 0, 1))
-    rgb = base * (0.8 + 0.3 * hf[..., None] + 0.12 * (slub[..., None] - 0.5))
+    rgb = base * (0.9 + 0.06 * hf[..., None] + 0.16 * (slub[..., None] - 0.5))   # the weave itself lives in the normal map
     soil = np.clip((blot - 0.45) * 3.0, 0, 1) * dirt                 # earth rubbed into the cloth
     rgb = mix(rgb, np.broadcast_to(hexc(0x4d4331), rgb.shape), soil * 0.7)
     stain = np.clip((fbm(h, W, 2, 3, seed + 4) - 0.62) * 4, 0, 1) * 0.35
     rgb = rgb * (1 - stain[..., None] * 0.5)
     # stitched seam: dashed line with small diagonal stitches
     y0 = int(h * 0.5)
-    for x in range(0, W, 14):
-        xe = x + 9
+    for x in range(0, W, 30):
+        xe = x + 18
         rgb[y0 - 1:y0 + 1, x:xe] = hexc(0x2e2a1f) * 0.9
         hf[y0 - 1:y0 + 1, x:xe] -= 0.25
         yy2 = np.arange(y0 - 4, y0 + 4); xx2 = np.clip(x + 4 + (yy2 - y0) // 2, 0, W - 1)
         rgb[yy2, xx2] = hexc(0x2e2a1f)
-    return Layer(rgb, hf * 0.8 + 0.2 * n - 0.25 * soil, 0.06, nstrength=2.6)
+    return Layer(rgb, hf * 0.8 + 0.2 * n - 0.25 * soil, 0.06, nstrength=4.0)
 
 
 def sandbag(h):

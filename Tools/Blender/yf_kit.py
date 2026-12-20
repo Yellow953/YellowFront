@@ -65,6 +65,7 @@ def new_bm():
     bm.faces.layers.int.new('team')
     bm.faces.layers.int.new('grp')
     bm.faces.layers.float.new('soot')   # extra darkening (fire), 0..1
+    bm.faces.layers.int.new('smooth')   # 0 flat, 1 smooth, 2 smooth with creases over 50 degrees (logs)
     bm.faces.layers.float.new('uoff')   # per-object texture offsets (sandbags): -1 = hash of the face position
     bm.faces.layers.float.new('voff')
     return bm
@@ -98,6 +99,7 @@ class Kit:
         self.grp = 0
         self.tmat = None     # optional game-space point transform applied to every primitive committed while set (rigid-body results, hanging doors)
         self.soot_pts = []   # (x, y, z, radius, strength) game coords: fire darkening in the vertex AO
+        self.sm = 0   # smooth flag stamped on committed faces (see new_bm 'smooth')
         self.uvo = (-1.0, 0.0)   # (u, v) texture offset stamped on faces committed while set (one value per sandbag)
         self.cloth_weights = {}      # group name -> fn(blender co) -> wave weight 0..1, written to G and B (flags: the shader waves them)
 
@@ -153,7 +155,10 @@ class Kit:
         kind, _, name = key.partition(':')
         tm = tile if tile else (TILE_M.get(name, 2.0) if kind == 't' else STRIP_U.get(name, 4.0))
         ul, vl = tmp.faces.layers.float['uoff'], tmp.faces.layers.float['voff']
+        sml = tmp.faces.layers.int['smooth']
+        smv = self.sm or (1 if kind == 'm' and name.startswith('sandbag') else 0)
         for f in tmp.faces:
+            f[sml] = smv
             f[kl] = kid
             f[ul], f[vl] = self.uvo
             f[tl] = tm
@@ -171,9 +176,38 @@ class Kit:
         c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         return [(at[0] + x * c + z * s, at[1] + y, at[2] - x * s + z * c) for x, y, z in pts]
 
+    def fabric(self, size, at, yaw=0.0, folds=None, hang=True, seed=0, droop=0.05):
+        """A team-colour canvas/tarp panel instead of a flat board: w x h on the local +z face of the box that would have been, pinned at the top,
+        vertical folds that deepen toward the hem, a sagging, scalloped bottom edge. Both sides."""
+        w, h, d = size
+        w = min(w, 2.6)
+        nf = folds or max(3, round(w / 0.45))
+        nu, nv = max(8, round(w / 0.22)), max(3, round(h / 0.15))
+        rr = random.Random(seed + int(at[0] * 10) + int(at[2] * 7))
+        ph = rr.uniform(0, 3)
+        verts, faces = [], []
+        for j in range(nv + 1):
+            for i in range(nu + 1):
+                a, b = i / nu, j / nv
+                amp = 0.035 + 0.08 * b
+                z = d / 2 + 0.02 + amp * math.sin(a * math.pi * nf + ph) + droop * math.sin(a * math.pi) * b
+                hem = (0.06 * math.sin(a * math.pi * nf * 0.5 + ph)) * b if hang else 0.0
+                verts.append(((a - 0.5) * w, h * (1 - b) + hem, z))
+        for j in range(nv):
+            for i in range(nu):
+                q = j * (nu + 1) + i
+                faces.append((q, q + 1, q + nu + 2, q + nu + 1))
+        pts = self._xf(yaw, at, verts)
+        nz = self._xf(yaw, (0, 0, 0), [(0, 0, 1)])[0]
+        self._commit(pts, faces, 'team', None, 0.0, closed=False, up_hint=lib.pt(*nz), team=1)
+        self._commit(pts, [f[::-1] for f in faces], 'team', None, 0.0, closed=False, up_hint=lib.pt(*(-nz[0], -nz[1], -nz[2])), team=1)
+
     def box(self, key, size, at, yaw=0.0, bevel=0.03, cell=0.0, tile=None, taper=1.0, tilt=0.0, team=0):
         """size (w, h, d); at = (x, y of the BOTTOM, z) centre. taper scales the top outline. tilt shears the top in x (metres)."""
         w, h, d = size
+        if key == 'team' and d <= 0.15 and max(w, h) > 0.5 and not (h <= 0.32 and w <= 3.2):
+            self.fabric(size, at, yaw)   # no flat team boards: fabric with folds (thin painted stripes stay flat)
+            return
         nu = max(1, round(w / cell)) if cell else 1
         nv = max(1, round(h / cell)) if cell else 1
         nw = max(1, round(d / cell)) if cell else 1
@@ -220,7 +254,7 @@ class Kit:
         faces = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
         self._commit(verts, faces, key, tile, bevel)
 
-    def cyl(self, key, r, h, at, seg=10, r2=None, bevel=0.0, tile=None, cap=True, yaw=0.0, axis='y'):
+    def cyl(self, key, r, h, at, seg=10, r2=None, bevel=0.0, tile=None, cap=True, yaw=0.0, axis='y', smooth=None):
         """Cylinder/cone. axis 'y': `at` is the bottom centre; 'x' or 'z': `at` is the centre of the axis."""
         r2 = r if r2 is None else r2
         verts = [(math.cos(i * math.tau / seg) * r, 0, math.sin(i * math.tau / seg) * r) for i in range(seg)] + \
@@ -232,7 +266,15 @@ class Kit:
         faces = [(i, (i + 1) % seg, seg + (i + 1) % seg, seg + i) for i in range(seg)]
         if cap:
             faces += [tuple(range(seg)), tuple(range(seg, 2 * seg))]
-        self._commit(self._xf(yaw, at, verts), faces, key, tile, bevel)
+        if smooth is None:
+            smooth = key in ('r:log', 'r:beam') and seg >= 10
+        if key == 'r:log':
+            seg = seg  # logs are meant to be 10-12 sided
+        prev, self.sm = self.sm, (2 if smooth else self.sm)
+        try:
+            self._commit(self._xf(yaw, at, verts), faces, key, tile, bevel)
+        finally:
+            self.sm = prev
 
     def wire(self, key, p0, p1, sag=0.0, r=0.012, n=6):
         """A drooping wire or rope as n straight square-section bars."""
@@ -290,6 +332,8 @@ class Kit:
 
     def quad(self, key, p0, p1, p2, p3, up_hint=None, tile=None, cell=0.0, team=0, closed=False):
         """One flat (or twisted) surface; winding follows up_hint (a game-space vector the normal should face)."""
+        if key == 'team' and not closed:
+            return self._team_quad(p0, p1, p2, p3, up_hint)
         hint = None if up_hint is None else lib.pt(*up_hint)
         if cell:
             n1 = max(1, round((Vector(p1) - Vector(p0)).length / cell))
@@ -306,6 +350,32 @@ class Kit:
                 p = j * (n1 + 1) + i
                 faces.append((p, p + 1, p + n1 + 2, p + n1 + 1))
         self._commit(verts, faces, key, tile, 0.0, closed=False, up_hint=hint, team=team)
+
+    def _team_quad(self, p0, p1, p2, p3, up_hint):
+        """A sloped team awning / banner as canvas: scaled down to a panel, folds across the width, sag in the middle, scalloped hem."""
+        c = [sum(p[i] for p in (p0, p1, p2, p3)) / 4 for i in range(3)]
+        sc = 0.85
+        P = [tuple(c[i] + (p[i] - c[i]) * sc for i in range(3)) for p in (p0, p1, p2, p3)]
+        wl = (Vector(P[1]) - Vector(P[0])).length
+        nu, nv = max(8, round(wl / 0.22)), 4
+        nrm = (Vector(P[1]) - Vector(P[0])).cross(Vector(P[3]) - Vector(P[0])).normalized()
+        if up_hint is not None and nrm.dot(Vector(up_hint)) < 0:
+            nrm = -nrm
+        nf = max(3, round(wl / 0.5))
+        verts, faces = [], []
+        for j in range(nv + 1):
+            for i in range(nu + 1):
+                a, b = i / nu, j / nv
+                base = [P[0][k] * (1 - a) * (1 - b) + P[1][k] * a * (1 - b) + P[2][k] * a * b + P[3][k] * (1 - a) * b for k in range(3)]
+                off = (0.04 + 0.07 * b) * math.sin(a * math.pi * nf + 1.3) + 0.06 * math.sin(a * math.pi) * b
+                verts.append(tuple(base[k] + nrm[k] * off for k in range(3)))
+        for j in range(nv):
+            for i in range(nu):
+                q = j * (nu + 1) + i
+                faces.append((q, q + 1, q + nu + 2, q + nu + 1))
+        hint = tuple(nrm)
+        self._commit(verts, faces, 'team', None, 0.0, closed=False, up_hint=lib.pt(*hint), team=1)
+        self._commit(verts, [f[::-1] for f in faces], 'team', None, 0.0, closed=False, up_hint=lib.pt(*(-nrm)), team=1)
 
     def blob(self, key, centre, radii, seg=7, rings=4, jitter=0.25, tile=None, bevel=0.0):
         """Low-poly irregular lump (rubble, sacks, bushes, cabbages)."""
@@ -462,7 +532,7 @@ class Kit:
                 if free and c % 2 == 1 and m > 1:   # running bond: shift the joints half a bag on odd courses (half bags at the ends)
                     cuts = [s0] + [s0 + span * (i + 0.5) / m for i in range(m)] + [s1]
                 for rowi, (side, kind) in enumerate(((out, 'bags'), (-out, inner))):
-                    if kind == 'none':
+                    if kind in ('none', 'earth'):
                         continue
                     off = side * bw / 2 * 0.98
                     for ci in range(len(cuts) - 1):
@@ -490,6 +560,21 @@ class Kit:
                             self._bulge(rng, at_s, sa, sb, side * bw * 0.9, y, hc * 1.05, 0.15 if lod < 2 else 0.06, side, tints)
                 y += hc * 0.8
         total_h = y
+        if inner == 'earth':   # packed earth banked against the inward face instead of a second row of bags
+            for ri, (rp, c0, c1) in enumerate(runs):
+                rp2, cum = self._row_curve(rp)
+                for i in range(len(rp2) - 1):
+                    a, b = rp2[i], rp2[i + 1]
+                    L2 = cum[i + 1] - cum[i]
+                    if L2 < 0.15:
+                        continue
+                    ux, uz = (b[0] - a[0]) / L2, (b[1] - a[1]) / L2
+                    nx, nz = -out * (-uz), -out * ux      # inward
+                    ext = 0.35
+                    def Q(s_, off, yy):
+                        return (a[0] + ux * s_ + nx * off, yy, a[1] + uz * s_ + nz * off)
+                    s0_, s1_ = (-ext if (i == 0 and c0) else 0.0), L2 + (ext if (i == len(rp2) - 2 and c1) else 0.0)
+                    self.quad('t:earth', Q(s0_, bw * 0.45, total_h * 0.92), Q(s1_, bw * 0.45, total_h * 0.92), Q(s1_, bw * 0.45 + 1.1, 0.02), Q(s0_, bw * 0.45 + 1.1, 0.02), up_hint=(0, 1, 0), cell=0.9)
         if core:
             for ri, (rp, c0, c1) in enumerate(runs):
                 rp2, cum = self._row_curve(rp)
@@ -940,7 +1025,15 @@ class Kit:
             used = sorted({mat_name(_keys[f[kl2]]) for f in bm.faces})
             for f in bm.faces:
                 f.material_index = used.index(mat_name(_keys[f[kl2]]))
-                f.smooth = _keys[f[kl2]].startswith('m:sandbag')   # sacks are soft: smooth normals (each bag has its own vertices)
+                sv = f[bm.faces.layers.int['smooth']]
+                f.smooth = sv > 0
+            if any(f.smooth for f in bm.faces):
+                for e in bm.edges:   # logs: smooth round the barrel, crisp at the cut ends
+                    fs = e.link_faces
+                    if len(fs) == 2 and fs[0].smooth and fs[1].smooth and bm.faces.layers.int['smooth'] and fs[0][bm.faces.layers.int['smooth']] == 2 and e.calc_face_angle(0) > math.radians(50):
+                        e.smooth = False
+                    if len(fs) == 2 and (not fs[0].smooth or not fs[1].smooth):
+                        e.smooth = False
             bm.to_mesh(me)
             bm.free()
             for nm in used:

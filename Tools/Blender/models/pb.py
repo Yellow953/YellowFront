@@ -104,10 +104,12 @@ def hall(k, cx, cz, w, d, wh, wall_fn, ops, st, cell=0.6, yticks=(0.45,), tops=N
 
 
 def eave_band(k, S, wh, key='team', h=0.4, team=1):
-    """A team-colour stripe round the top of the wall, under the eaves."""
-    for name in ('FRONT', 'RIGHT', 'LEFT', 'BACK'):
-        s = S[name]
-        k.box(key, (s.L, h, 0.05), s.W(s.L / 2, wh - h - 0.1, 0.03), yaw=s.yaw, bevel=0.0, team=team if key == 'team' else 0)
+    """Team colour at the eaves: a canvas valance hung under the front eave (folds, sagging hem), not a band round the whole building."""
+    s = S['FRONT']
+    n = 2 if s.L > 9 else 1
+    for i in range(n):
+        c = s.L * (0.5 if n == 1 else (0.3 if i == 0 else 0.7))
+        k.fabric((min(2.4, s.L * 0.38), h * 1.5, 0.05), s.W(c, wh - h * 1.5 - 0.05, 0.05), s.yaw)
 
 
 # ------------------------------------------------------------------ props

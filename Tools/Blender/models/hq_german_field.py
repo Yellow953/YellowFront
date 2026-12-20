@@ -158,7 +158,7 @@ def sandbag_ring(k, coverage):
     elif 'B' in coverage and 'L' in coverage:
         pts = [(-RX, RZ), (-RX, -RZ), (RX, -RZ)]
     if pts:
-        k.sandbag_path(pts, courses=4, out=-1, bag=RING_BAG, inner='bulge', ring=4, seed=11)
+        k.sandbag_path(pts, courses=4, out=-1, bag=RING_BAG, inner='earth', ring=4, seed=11)
     if 'F' in coverage:
         sandbag_gate(k)
     # corner nests: a horseshoe of bags, taller, open toward the yard
@@ -166,7 +166,7 @@ def sandbag_ring(k, coverage):
         if (x < 0 and ('L' in coverage or 'B' in coverage) and z < 0) or (x > 0 and ('R' in coverage or 'B' in coverage) and z < 0) \
                 or (x < 0 and z > 0 and ('L' in coverage or 'F' in coverage)) or (x > 0 and z > 0 and ('R' in coverage or 'F' in coverage)):
             ang = math.degrees(math.atan2(z, x))
-            k.sandbag_arc((x, z), 1.0, ang - 105, ang + 105, courses=5, out=-1, bag=RING_BAG, inner='bulge', ring=4, seed=int(x * 7 + z * 3 + 50))
+            k.sandbag_arc((x, z), 1.0, ang - 105, ang + 105, courses=5, out=-1, bag=RING_BAG, inner='earth', ring=4, seed=int(x * 7 + z * 3 + 50))
 
 
 def sandbag_gate(k):

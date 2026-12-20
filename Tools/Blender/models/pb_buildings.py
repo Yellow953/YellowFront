@@ -149,8 +149,9 @@ def soviet_barracks():
 
 
 import pb_more as pm  # noqa: E402
-BUILD = {'GermanHQ': pm.german_hq, 'SovietHQ': pm.soviet_hq, 'GermanBarracks': german_barracks, 'SovietBarracks': soviet_barracks,
-         'GermanMotorPool': pm.german_motorpool, 'SovietMotorPool': pm.soviet_motorpool, 'GermanDepot': pm.german_depot, 'SovietDepot': pm.soviet_depot,
+import pb_soviet as ps  # noqa: E402
+BUILD = {'GermanHQ': pm.german_hq, 'SovietHQ': ps.soviet_hq, 'GermanBarracks': german_barracks, 'SovietBarracks': ps.soviet_barracks,
+         'GermanMotorPool': pm.german_motorpool, 'SovietMotorPool': ps.soviet_motorpool, 'GermanDepot': pm.german_depot, 'SovietDepot': ps.soviet_depot,
          'GermanHouse': pm.german_house, 'SovietHouse': pm.soviet_house, 'GermanPlant': pm.german_plant, 'SovietPlant': pm.soviet_plant,
          'GermanBunker': pm.german_bunker, 'SovietBunker': pm.soviet_bunker}
 

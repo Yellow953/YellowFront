@@ -1072,6 +1072,17 @@ namespace YellowFront.EditorTools
             go.transform.position = Ground(new Vector3(x, 0f, z)) + Quaternion.Euler(0f, yaw, 0f) * local;
         }
 
+        /// <summary>A tall, slow smoke column far outside the play area (the skyline of a burning city): the ruin-smoke emitter scaled up.</summary>
+        public void SmokeColumn(float x, float z, float scale)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Resources/Fx/RuinSmoke.prefab");
+            if (prefab == null) return;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, Deco);
+            go.name = "SmokeColumn";
+            go.transform.position = Ground(new Vector3(x, 0f, z));
+            go.transform.localScale = Vector3.one * scale;
+        }
+
         /// <summary>True where small decoration would not be in the way: off the roads and out of the base yards.</summary>
         public bool Open(float x, float z, float roadGap = 4.5f) =>
             DistToRoad(x, z) > roadGap && Dist(x, z, PlayerHq) > 24f && Dist(x, z, EnemyHq) > 24f && !NearSupply(x, z, 6f);

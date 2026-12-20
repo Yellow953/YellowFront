@@ -30,16 +30,18 @@ namespace YellowFront.EditorTools
             tiles = new[] { 7f, 8f, 6f, 5f, 6f, 8f },
             clouds = 0.15f,
             weather = "Ash",
-            sunAngles = new Vector3(42f, -40f, 0f),
-            sunColor = new Color(1f, 0.86f, 0.65f),
-            sunIntensity = 2.3f,
-            shadowStrength = 0.85f,
-            skyAmbient = new Color(0.52f, 0.57f, 0.68f),
-            equatorAmbient = new Color(0.50f, 0.43f, 0.37f),
-            groundAmbient = new Color(0.30f, 0.24f, 0.19f),
-            fogColor = new Color(0.50f, 0.42f, 0.35f),
-            fogStart = 100f, fogEnd = 330f,
-            exposure = 0.05f, contrast = 14f, saturation = -8f, temperature = 6f,
+            // overcast smoky afternoon: the sun is a pale disc behind haze (soft, weak shadows), light comes mostly from the sky
+            sunAngles = new Vector3(46f, 225f, 0f),
+            sunColor = new Color(1f, 0.93f, 0.80f),
+            sunIntensity = 1.8f,
+            shadowStrength = 0.6f,
+            skyAmbient = new Color(0.74f, 0.73f, 0.72f),
+            equatorAmbient = new Color(0.70f, 0.65f, 0.58f),
+            groundAmbient = new Color(0.46f, 0.40f, 0.33f),
+            fogColor = new Color(0.68f, 0.62f, 0.53f),   // grey-ochre smoke haze
+            fogStart = 70f, fogEnd = 360f,
+            exposure = 0.6f, contrast = 11f, saturation = -12f, temperature = 3f, vignette = 0.1f,
+            shadowTint = new Color(0.98f, 0.97f, 1.0f), highlightTint = new Color(1.03f, 1.0f, 0.94f),
             populate = Populate,
         };
 
@@ -101,6 +103,11 @@ namespace YellowFront.EditorTools
             m.Scatter(Shrubs, 50, 3, 2f, 0.4f, 0.8f);
             m.Scatter(Trees, 30, 2, 4f, 0.6f, 0.9f);
             m.Border(Trees, 700);
+
+            // the burning city beyond the play area: distant smoke columns on the skyline
+            foreach (var p in new[] { new Vector2(-230f, 120f), new Vector2(-250f, -70f), new Vector2(230f, 40f), new Vector2(250f, -150f),
+                                      new Vector2(-120f, 245f), new Vector2(110f, 250f), new Vector2(-150f, -240f), new Vector2(170f, -235f) })
+                m.SmokeColumn(p.x, p.y, 7f + m.R(0f, 3f));
         }
     }
 }

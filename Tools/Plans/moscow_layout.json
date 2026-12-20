@@ -1,4 +1,21 @@
 {
+ "riverCrossings": [
+  {
+   "kind": "ford / ice ramp",
+   "x": -48,
+   "z": -32.7
+  },
+  {
+   "kind": "wooden bridge",
+   "x": -3,
+   "z": -30.0
+  },
+  {
+   "kind": "collapsed bridge",
+   "x": 46,
+   "z": -36.0
+  }
+ ],
  "river": [
   [
    -200.0,
@@ -503,7 +520,7 @@
  ],
  "woodenBridge": [
   -3,
-  -30
+  -30.0
  ],
  "halt": [
   -26,
@@ -1406,16 +1423,16 @@
   "player": {
    "Home S": 42,
    "Home N": 165,
-   "West": 117,
-   "East": 95,
-   "Centre": 97
+   "West": 126,
+   "East": 100,
+   "Centre": 87
   },
   "enemy": {
-   "Home S": 160,
+   "Home S": 166,
    "Home N": 42,
    "West": 103,
    "East": 125,
-   "Centre": 79
+   "Centre": 89
   }
  }
 }

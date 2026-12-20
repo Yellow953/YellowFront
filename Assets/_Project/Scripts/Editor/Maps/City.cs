@@ -129,7 +129,7 @@ namespace YellowFront.EditorTools
             new() { name = north, pos = new Vector3(34f, 0f, 68f), radius = 12f, amount = 9000f, home = true },
             new() { name = west, pos = new Vector3(-66f, 0f, 13f), radius = 14f, amount = 12000f },
             new() { name = east, pos = new Vector3(66f, 0f, -9f), radius = 14f, amount = 12000f },
-            new() { name = centre, pos = new Vector3(-12f, 0f, 14f), radius = 16f, amount = 12000f },
+            new() { name = centre, pos = new Vector3(-12f, 0f, 5f), radius = 16f, amount = 12000f },
         };
 
         /// <summary>A grid of streets: two avenues, three cross streets and the approaches to both bases.</summary>

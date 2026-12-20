@@ -123,6 +123,27 @@ namespace YellowFront.EditorTools
 
         static Texture2D prevWind;
 
+        /// <summary>Play-mode 1080p screenshot for the overnight report: Screenshots/Overnight/&lt;map&gt;_&lt;name&gt;.png. Fog of war is switched off so the whole map shows.</summary>
+        public static string Overnight(string map, string name, float x, float z, float yaw, float h)
+        {
+            var rig = GameObject.Find("CameraRig");
+            var cam = rig.GetComponentInChildren<Camera>();
+            var fog = GameObject.Find("FogOfWar"); if (fog != null) fog.SetActive(false);
+            var so = new SerializedObject(rig.GetComponent<YellowFront.Core.RTSCamera>());
+            float pn = so.FindProperty("pitchNear").floatValue, pf = so.FindProperty("pitchFar").floatValue, hmin = so.FindProperty("minHeight").floatValue, hmax = so.FindProperty("maxHeight").floatValue;
+            float pitch = Mathf.Lerp(pn, pf, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(hmin, hmax, h)));
+            rig.transform.position = new Vector3(x, 0f, z); rig.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            cam.transform.localPosition = new Vector3(0f, h, -h / Mathf.Tan(pitch * Mathf.Deg2Rad)); cam.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32);
+            var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            cam.targetTexture = rt; cam.Render();
+            RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply(); RenderTexture.active = null; cam.targetTexture = null;
+            string dir = Path.GetFullPath("Screenshots/Overnight"); Directory.CreateDirectory(dir);
+            File.WriteAllBytes($"{dir}/{map}_{name}.png", tex.EncodeToPNG());
+            Object.Destroy(rt); Object.Destroy(tex);
+            return name;
+        }
+
         /// <summary>Play-mode wind check: renders the steppe/wheat spot, saves it, and returns how much it differs from the previous call (mean absolute pixel difference, 0-255).</summary>
         public static string WindFrame(string tag, int i, float x = -62f, float z = -52f, float yaw = 80f, float h = 20f)
         {

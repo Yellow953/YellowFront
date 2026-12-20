@@ -51,7 +51,7 @@ Material:
     - _MaskSmooth: 0.5
     - _Smoothness: 0.25
     - _SnowAffect: 1
-    - _Translucency: 0
+    - _Translucency: 0.9
     - _UpNormals: 0
     - _VarHue: 0.02
     - _VarValue: 0.06
@@ -63,6 +63,6 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.3, g: 0.32, b: 0.34, a: 1}
     - _GrimeColor: {r: 0.12999997, g: 0.09999997, b: 0.06999998, a: 1}
-    - _TranslucencyColor: {r: 0.54999995, g: 0.62, b: 0.17999998, a: 1}
+    - _TranslucencyColor: {r: 0.55, g: 0.6, b: 0.66, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

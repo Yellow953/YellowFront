@@ -98,7 +98,7 @@ namespace YellowFront.EditorTools
             var team = new Color(0.3f, 0.32f, 0.34f);
             Make("TeamColor", null, null, null, false, m => { m.SetColor("_BaseColor", team); m.SetFloat("_VertexAO", 1f); });
             Make("TeamColorFlag", null, null, null, false, m =>
-            { m.SetColor("_BaseColor", team); m.SetFloat("_VertexWind", 1f); m.SetFloat("_WindStrength", 0.35f); m.SetFloat("_Flutter", 0.12f); m.SetFloat("_WindSpeed", 2.2f); m.SetFloat("_Cull", 2f); m.SetFloat("_VertexAO", 0f); m.SetFloat("_Smoothness", 0.25f); });
+            { m.SetColor("_BaseColor", team); m.SetFloat("_VertexWind", 1f); m.SetFloat("_WindStrength", 0.35f); m.SetFloat("_Flutter", 0.12f); m.SetFloat("_WindSpeed", 2.2f); m.SetFloat("_Cull", 2f); m.SetFloat("_VertexAO", 0f); m.SetFloat("_Smoothness", 0.25f); m.SetFloat("_Translucency", 0.9f); m.SetColor("_TranslucencyColor", new Color(0.55f, 0.6f, 0.66f)); });
             AssetDatabase.SaveAssets();
             foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets/_Project/Models/Buildings" }))
             {

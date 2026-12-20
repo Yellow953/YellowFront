@@ -24,14 +24,17 @@ import lib  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TEX = os.path.join(ROOT, 'Assets', '_Project', 'Textures', 'Buildings')
+STAGE_TEX = os.path.join(ROOT, 'Tools', 'Blender', 'staging', 'tex')   # Berlin (urban) textures live here until the user approves the previews
 STRIPS = {'r': json.load(open(os.path.join(TEX, 'Rural_Trim.json'))), 'm': json.load(open(os.path.join(TEX, 'Military_Trim.json')))}
+if os.path.exists(os.path.join(STAGE_TEX, 'Urban_Trim.json')):
+    STRIPS['u'] = json.load(open(os.path.join(STAGE_TEX, 'Urban_Trim.json')))
 # metres of strip length per full 2048 px of sheet width: sets how large the pattern reads
 STRIP_U = {'plank': 4.0, 'plank_dark': 4.0, 'log': 4.0, 'beam': 4.0, 'frame_blue': 3.0, 'frame_white': 3.0, 'shingle': 3.0, 'thatch_edge': 3.0,
            'wattle': 8.0, 'clay': 3.0, 'stove': 3.0, 'brick': 3.0, 'glass': 2.0, 'band_blue': 3.0, 'tin': 2.0, 'leaf': 2.0, 'char': 3.0, 'soil': 2.0,
            'paint_grey': 4.0, 'paint_olive': 4.0, 'canvas_olive': 4.0, 'canvas_sand': 4.0, 'corrugated': 2.0, 'sandbag': 3.0, 'sandbag_dirty': 3.0, 'sandbag_earth': 3.0, 'concrete': 4.0,
-           'steel': 4.0, 'steel_rust': 4.0, 'timber': 4.0, 'tarred': 4.0, 'crates': 4.0, 'camo': 4.0, 'camo_net': 6.0, 'marking': 4.0}
-TILE_M = {'plaster': 2.0, 'thatch': 2.0, 'earth': 2.0, 'canvas': 1.6, 'planks': 1.6, 'corrugated': 1.2, 'shingle': 1.6}
-TILE_MAT = {'plaster': 'YF_Plaster', 'thatch': 'YF_Thatch', 'earth': 'YF_Earth', 'canvas': 'YF_Canvas', 'planks': 'YF_Planks', 'corrugated': 'YF_Corrugated', 'shingle': 'YF_Shingle'}
+           'steel': 4.0, 'steel_rust': 4.0, 'frame_dark': 3.0, 'void': 4.0, 'stucco_trim': 3.0, 'stucco_trim_soot': 3.0, 'iron': 3.0, 'zinc': 3.0, 'green_wood': 4.0, 'dark_wood': 4.0, 'paper_a': 3.0, 'paper_b': 3.0, 'paper_c': 3.0, 'tile_kitchen': 2.0, 'plaster_int': 3.0, 'rubble': 3.0, 'plank_dark': 4.0, 'timber': 4.0, 'tarred': 4.0, 'crates': 4.0, 'camo': 4.0, 'camo_net': 6.0, 'marking': 4.0}
+TILE_M = {'stucco_grey': 2.4, 'stucco_beige': 2.4, 'stucco_ochre': 2.4, 'stucco_soot': 2.4, 'brick': 1.6, 'slate': 1.6, 'clayroof': 1.6, 'cobble': 2.4, 'sidewalk': 3.2, 'asphalt': 4.0, 'plaster': 2.0, 'thatch': 2.0, 'earth': 2.0, 'canvas': 1.6, 'planks': 1.6, 'corrugated': 1.2, 'shingle': 1.6}
+TILE_MAT = {'stucco_grey': 'YF_StuccoGrey', 'stucco_beige': 'YF_StuccoBeige', 'stucco_ochre': 'YF_StuccoOchre', 'stucco_soot': 'YF_StuccoSoot', 'brick': 'YF_Brick', 'slate': 'YF_Slate', 'clayroof': 'YF_ClayRoof', 'cobble': 'YF_Cobble', 'sidewalk': 'YF_Sidewalk', 'asphalt': 'YF_Asphalt', 'plaster': 'YF_Plaster', 'thatch': 'YF_Thatch', 'earth': 'YF_Earth', 'canvas': 'YF_Canvas', 'planks': 'YF_Planks', 'corrugated': 'YF_Corrugated', 'shingle': 'YF_Shingle'}
 DECAL_CELL = {'soot': 0, 'stain': 1, 'crack': 2, 'scorch': 3}
 
 _keys = []
@@ -53,6 +56,8 @@ def mat_name(k):
         return 'YF_RuralTrim'
     if kind == 'm':
         return 'YF_MilTrim'
+    if kind == 'u':
+        return 'YF_UrbanTrim'
     if kind == 'd':
         return 'YF_Decals'
     raise KeyError(k)
@@ -852,7 +857,7 @@ class Kit:
                 for l, t in zip(loops, ts):
                     tv = min(1.0, max(0.0, base + (t - lo)))
                     l[uvl].uv = (l.vert.co.dot(a) / tile + uo, v0 + (v1 - v0) * (0.02 + 0.96 * tv))
-            elif kind == 'r' or kind == 'm':
+            elif kind in ('r', 'm', 'u'):
                 v0, v1 = STRIPS[kind][name]
                 edges = [(P[(i + 1) % len(P)] - P[i]) for i in range(len(P))]
                 a = max(edges, key=lambda e: e.length)
@@ -933,7 +938,8 @@ class Kit:
     def _materials(self, textured=False):
         mats = {}
         def tex(path, nonc=False):
-            img = bpy.data.images.load(os.path.join(TEX, path), check_existing=True)
+            st = os.path.join(STAGE_TEX, path)
+            img = bpy.data.images.load(st if os.path.exists(st) else os.path.join(TEX, path), check_existing=True)
             img.colorspace_settings.name = 'Non-Color' if nonc else 'sRGB'
             return img
         def make(name, albedo, normal=None, mask=None, alpha=False, flat=None):
@@ -1002,6 +1008,8 @@ class Kit:
         mats['YF_MilTrim'] = make('YF_MilTrim', 'Military_Trim_A.png', 'Military_Trim_N.png', 'Military_Trim_M.png')
         for k, nm in TILE_MAT.items():
             mats[nm] = make(nm, f'Tile_{k.capitalize()}_A.png', f'Tile_{k.capitalize()}_N.png')
+        if os.path.exists(os.path.join(STAGE_TEX, 'Urban_Trim_A.png')):
+            mats['YF_UrbanTrim'] = make('YF_UrbanTrim', 'Urban_Trim_A.png', 'Urban_Trim_N.png', 'Urban_Trim_M.png')
         mats['YF_Decals'] = make('YF_Decals', 'Bld_Decals.png', alpha=True)
         return mats
 
@@ -1045,7 +1053,7 @@ class Kit:
 
     def export(self, name, folder='Buildings', extra_empties=()):
         objs = self.objects()
-        rootdir = os.path.join(ROOT, 'Assets', '_Project', 'Models', folder)
+        rootdir = os.environ.get('YF_EXPORT_DIR') or os.path.join(ROOT, 'Assets', '_Project', 'Models', folder)   # Berlin kit: staging until the previews are approved
         os.makedirs(rootdir, exist_ok=True)
         for nm, loc in extra_empties:
             e = bpy.data.objects.new(nm, None)

@@ -28,8 +28,8 @@ STRIPS = {'r': json.load(open(os.path.join(TEX, 'Rural_Trim.json'))), 'm': json.
 # metres of strip length per full 2048 px of sheet width: sets how large the pattern reads
 STRIP_U = {'plank': 4.0, 'plank_dark': 4.0, 'log': 4.0, 'beam': 4.0, 'frame_blue': 3.0, 'frame_white': 3.0, 'shingle': 3.0, 'thatch_edge': 3.0,
            'wattle': 8.0, 'clay': 3.0, 'stove': 3.0, 'brick': 3.0, 'glass': 2.0, 'band_blue': 3.0, 'tin': 2.0, 'leaf': 2.0, 'char': 3.0, 'soil': 2.0,
-           'paint_grey': 4.0, 'paint_olive': 4.0, 'canvas_olive': 4.0, 'canvas_sand': 4.0, 'corrugated': 2.0, 'sandbag': 8.0, 'concrete': 4.0,
-           'steel': 4.0, 'steel_rust': 4.0, 'timber': 4.0, 'tarred': 4.0, 'crates': 4.0, 'camo': 4.0, 'marking': 4.0}
+           'paint_grey': 4.0, 'paint_olive': 4.0, 'canvas_olive': 4.0, 'canvas_sand': 4.0, 'corrugated': 2.0, 'sandbag': 3.0, 'sandbag_dirty': 3.0, 'sandbag_earth': 3.0, 'concrete': 4.0,
+           'steel': 4.0, 'steel_rust': 4.0, 'timber': 4.0, 'tarred': 4.0, 'crates': 4.0, 'camo': 4.0, 'camo_net': 6.0, 'marking': 4.0}
 TILE_M = {'plaster': 2.0, 'thatch': 2.0, 'earth': 2.0, 'canvas': 1.6, 'planks': 1.6, 'corrugated': 1.2}
 TILE_MAT = {'plaster': 'YF_Plaster', 'thatch': 'YF_Thatch', 'earth': 'YF_Earth', 'canvas': 'YF_Canvas', 'planks': 'YF_Planks', 'corrugated': 'YF_Corrugated'}
 DECAL_CELL = {'soot': 0, 'stain': 1, 'crack': 2, 'scorch': 3}
@@ -65,6 +65,8 @@ def new_bm():
     bm.faces.layers.int.new('team')
     bm.faces.layers.int.new('grp')
     bm.faces.layers.float.new('soot')   # extra darkening (fire), 0..1
+    bm.faces.layers.float.new('uoff')   # per-object texture offsets (sandbags): -1 = hash of the face position
+    bm.faces.layers.float.new('voff')
     return bm
 
 
@@ -96,6 +98,7 @@ class Kit:
         self.grp = 0
         self.tmat = None     # optional game-space point transform applied to every primitive committed while set (rigid-body results, hanging doors)
         self.soot_pts = []   # (x, y, z, radius, strength) game coords: fire darkening in the vertex AO
+        self.uvo = (-1.0, 0.0)   # (u, v) texture offset stamped on faces committed while set (one value per sandbag)
         self.cloth_weights = {}      # group name -> fn(blender co) -> wave weight 0..1, written to G and B (flags: the shader waves them)
 
     # ------------------------------------------------------------ groups
@@ -149,8 +152,10 @@ class Kit:
         kid = key_id(key)
         kind, _, name = key.partition(':')
         tm = tile if tile else (TILE_M.get(name, 2.0) if kind == 't' else STRIP_U.get(name, 4.0))
+        ul, vl = tmp.faces.layers.float['uoff'], tmp.faces.layers.float['voff']
         for f in tmp.faces:
             f[kl] = kid
+            f[ul], f[vl] = self.uvo
             f[tl] = tm
             f[ml] = 1 if key == 'team' else team
             f[gl] = self.grp
@@ -318,6 +323,228 @@ class Kit:
                 b = j * seg + (i + 1) % seg
                 faces.append((a, b, b + seg, a + seg))
         self._commit(verts, faces, key, tile, bevel)
+
+
+    # ------------------------------------------------------------ sandbags
+    SANDBAG_KEYS = ('m:sandbag', 'm:sandbag_dirty', 'm:sandbag_earth')
+
+    def bag(self, at, yaw=0.0, size=(0.62, 0.36, 0.19), variant=0, ring=6, tilt=0.0, key='m:sandbag', ears=True):
+        """One pillow-shaped burlap bag lying on `at` (centre of its underside, game space): long axis = local x. Tied, pinched ends,
+        flat bottom, 4 shape variants. ring=6 -> 36 tris (ring 5 -> 30, ring 4 -> 24)."""
+        L, Wd, H = size
+        vr = random.Random(self.rng.random())
+        e = (2.6, 2.2, 3.0, 2.4)[variant % 4]
+        neck = (0.78, 0.84, 0.70, 0.74)[variant % 4]
+        ear = (0.46, 0.34, 0.55, 0.30)[variant % 4]
+        phase = (math.pi / ring, 0.0, math.pi / ring * 0.5, math.pi / ring * 1.4)[variant % 4]
+        ts = [-1.0, -0.70, 0.0, 0.70, 1.0]
+        prof = [0.0, neck, 1.0, neck, 0.0]
+        verts = []
+        for si, (t, pr) in enumerate(zip(ts, prof)):
+            x = t * L / 2
+            if pr == 0.0:
+                verts.append((x, H * ear if ears else H * 0.5, 0.0))
+                continue
+            for i in range(ring):
+                ph = phase + math.tau * i / ring
+                cz, sy = math.cos(ph), math.sin(ph)
+                cz = math.copysign(abs(cz) ** (2.0 / e), cz)
+                sy = math.copysign(abs(sy) ** (2.0 / e), sy)
+                j = 1.0 + vr.uniform(-0.05, 0.05)
+                y = H * (0.5 + 0.5 * sy * pr * j) if sy >= 0 else H * (0.5 + 0.5 * sy * pr * 0.55)
+                # slight sag toward the ends: the filling sits low in the middle
+                y += H * 0.12 * (abs(t) - 0.35) * (1 if abs(t) > 0.35 else 0)
+                verts.append((x + vr.uniform(-0.01, 0.01), max(y, 0.0), cz * Wd / 2 * pr * j))
+        faces = []
+        def R(si, i):
+            return 1 + (si - 1) * ring + (i % ring)
+        last = 1 + 3 * ring
+        for i in range(ring):
+            faces.append((0, R(1, i + 1), R(1, i)))
+            for si in (1, 2):
+                faces.append((R(si, i), R(si, i + 1), R(si + 1, i + 1), R(si + 1, i)))
+            faces.append((last, R(3, i), R(3, i + 1)))
+        c, s_ = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+        verts = [(x * c - y * s_, x * s_ + y * c, z) for x, y, z in verts]   # lean about the width axis
+        self.uvo = (vr.random() * 3.0, vr.random())
+        try:
+            self._commit(self._xf(yaw, at, verts), faces, key, None, 0.0)
+        finally:
+            self.uvo = (-1.0, 0.0)
+
+    def _row_curve(self, pts, closed=False):
+        pts = [tuple(p) for p in pts]
+        if closed:
+            pts = pts + [pts[0]]
+        cum = [0.0]
+        for a, b in zip(pts, pts[1:]):
+            cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        return pts, cum
+
+    def sandbag_path(self, pts, courses=4, closed=False, out=1, bag=(0.64, 0.34, 0.2), inner='bulge', ring=5, top_round=True, burst=0.04,
+                     slump=0.05, tints=(0.55, 0.28, 0.17), base_y=-0.01, core=True, corner_deg=38, seed=None, lod=0, gaps=()):
+        """A sandbag wall along the plan polyline `pts` ((x, z) points). Staggered courses, a real bag row on the `out` side (out = +1 -> the
+        local +z / left of travel, -1 the other), `inner` = 'bags' | 'bulge' (cheap scalloped loft) | 'none' on the other face. Straight runs meet at
+        corners with alternating overlap (running bond); smooth polylines (arcs) are treated as one curve. A hidden earth core fills the middle.
+        lod 2: a single scalloped block per course (far view). Returns the wall height."""
+        rng = random.Random(seed if seed is not None else self.rng.random())
+        pts = [tuple(p) for p in pts]
+        n = len(pts)
+        # split into runs at sharp corners
+        def turn(i):
+            a, b, c = pts[(i - 1) % n], pts[i], pts[(i + 1) % n]
+            u1 = (b[0] - a[0], b[1] - a[1]); u2 = (c[0] - b[0], c[1] - b[1])
+            l1, l2 = math.hypot(*u1), math.hypot(*u2)
+            if l1 < 1e-6 or l2 < 1e-6:
+                return 0.0
+            return math.degrees(math.acos(max(-1, min(1, (u1[0] * u2[0] + u1[1] * u2[1]) / (l1 * l2)))))
+        cut = [i for i in range(n) if (closed or 0 < i < n - 1) and turn(i) > corner_deg]
+        runs = []
+        if closed:
+            if not cut:
+                runs.append((pts + [pts[0]], False, False))
+            else:
+                order = cut[cut.index(cut[0]):] + cut[:cut.index(cut[0])]
+                for a_i, b_i in zip(order, order[1:] + order[:1]):
+                    seq = [pts[a_i]]
+                    j = a_i
+                    while True:
+                        j = (j + 1) % n
+                        seq.append(pts[j])
+                        if j == b_i:
+                            break
+                    runs.append((seq, True, True))
+        else:
+            idx = [0] + cut + [n - 1]
+            for a_i, b_i in zip(idx, idx[1:]):
+                runs.append((pts[a_i:b_i + 1], a_i != 0, b_i != n - 1))
+        bl, bw, bh = bag
+        pitch_h = bh * 0.92
+        total_h = 0.0
+        for ri, (rp, c0, c1) in enumerate(runs):
+            rp, cum = self._row_curve(rp)
+            Ltot = cum[-1]
+            if Ltot < 0.2:
+                continue
+            def at_s(sv):
+                sv = max(0.0, min(Ltot, sv))
+                for i in range(len(cum) - 1):
+                    if sv <= cum[i + 1] + 1e-9:
+                        t = (sv - cum[i]) / max(cum[i + 1] - cum[i], 1e-6)
+                        a, b = rp[i], rp[i + 1]
+                        ux, uz = (b[0] - a[0]) / max(cum[i + 1] - cum[i], 1e-6), (b[1] - a[1]) / max(cum[i + 1] - cum[i], 1e-6)
+                        return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), (ux, uz)
+                return rp[-1], (1, 0)
+            y = base_y
+            for c in range(courses):
+                top = c == courses - 1
+                hc = bh * (0.9 + 0.2 * c / max(1, courses - 1))
+                par = (c + ri) % 2
+                s0 = -bw * 0.95 if (c0 and par == 0) else (bw * 0.95 if c0 else 0.0)
+                s1 = Ltot + bw * 0.95 if (c1 and par == 1) else (Ltot - bw * 0.95 if c1 else Ltot)
+                free = not c0 and not c1
+                if not c0 and Ltot > 2 * bw:   # free end: a header bag across the wall closes it
+                    (hx, hz), (hux, huz) = at_s(0.0)
+                    hsz = (bw * 2 * 0.96, bw * 0.9, hc * 1.18)
+                    self.bag((hx + hux * bw * 0.45, y, hz + huz * bw * 0.45), math.degrees(math.atan2(-hux, -huz)) + rng.uniform(-5, 5), hsz, rng.randrange(4), ring, 0.0, rng.choice(self.SANDBAG_KEYS))
+                    s0 = bw * 0.95
+                if not c1 and Ltot > 2 * bw:
+                    (hx, hz), (hux, huz) = at_s(Ltot)
+                    hsz = (bw * 2 * 0.96, bw * 0.9, hc * 1.18)
+                    self.bag((hx - hux * bw * 0.45, y, hz - huz * bw * 0.45), math.degrees(math.atan2(-hux, -huz)) + rng.uniform(-5, 5), hsz, rng.randrange(4), ring, 0.0, rng.choice(self.SANDBAG_KEYS))
+                    s1 = Ltot - bw * 0.95
+                span = s1 - s0
+                if span < 0.15:
+                    y += hc * 0.8
+                    continue
+                m = max(1, round(span / (bl * 0.92)))
+                cuts = [s0 + span * i / m for i in range(m + 1)]
+                if free and c % 2 == 1 and m > 1:   # running bond: shift the joints half a bag on odd courses (half bags at the ends)
+                    cuts = [s0] + [s0 + span * (i + 0.5) / m for i in range(m)] + [s1]
+                for rowi, (side, kind) in enumerate(((out, 'bags'), (-out, inner))):
+                    if kind == 'none':
+                        continue
+                    off = side * bw / 2 * 0.98
+                    for ci in range(len(cuts) - 1):
+                        sa, sb = cuts[ci], cuts[ci + 1]
+                        if any(g[0] < (sa + sb) / 2 < g[1] for g in gaps):
+                            continue
+                        sm = (sa + sb) / 2
+                        (px, pz), (ux, uz) = at_s(sm)
+                        nx, nz = -uz, ux
+                        L_ = (sb - sa) * rng.uniform(1.0, 1.1)
+                        if kind == 'bags' and lod < 2:
+                            wr = rng.random()
+                            if wr < burst and c >= 1:
+                                # burst bag: spilled earth mound
+                                self.blob('m:sandbag_earth', (px + nx * off, y + 0.04, pz + nz * off), (L_ * 0.45, 0.07, bw * 0.55), seg=6, rings=2, jitter=0.18)
+                                continue
+                            tint = rng.choices(self.SANDBAG_KEYS, weights=tints if c > 0 else (0.3, 0.4, 0.3))[0]
+                            sl = rng.uniform(5, 12) * rng.choice((-1, 1)) if rng.random() < slump and not top else 0.0
+                            var = rng.randrange(4) if not top else rng.choice((1, 3))
+                            yaw = math.degrees(math.atan2(-uz, ux)) + rng.uniform(-6, 6)
+                            sz = (L_, bw * rng.uniform(0.95, 1.08), hc * 1.22 * rng.uniform(0.94, 1.1) * (1.1 if top and top_round else 1.0))
+                            jx = rng.uniform(-0.02, 0.02)
+                            self.bag((px + nx * (off + jx), y, pz + nz * (off + jx)), yaw, sz, var, ring, sl, tint)
+                        elif kind in ('bulge', 'bags'):
+                            self._bulge(rng, at_s, sa, sb, side * bw * 0.9, y, hc * 1.05, 0.15 if lod < 2 else 0.06, side, tints)
+                y += hc * 0.8
+        total_h = y
+        if core:
+            for ri, (rp, c0, c1) in enumerate(runs):
+                rp2, cum = self._row_curve(rp)
+                for i in range(len(rp2) - 1):
+                    a, b = rp2[i], rp2[i + 1]
+                    L2 = cum[i + 1] - cum[i]
+                    if L2 < 0.2:
+                        continue
+                    yawc = math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0]))
+                    self.box('m:sandbag_earth', (L2 - 0.1, total_h - max(base_y, 0.0) - 0.12, bw * 1.5), ((a[0] + b[0]) / 2, max(base_y, 0.0) + 0.04, (a[1] + b[1]) / 2), yaw=yawc, bevel=0.0)
+        return total_h
+
+    def _bulge(self, rng, at_s, sa, sb, off, y, hc, bulge, side, tints):
+        """One bag-sized scalloped panel (12 tris): the cheap face of a sandbag wall (hidden-side rows, far LOD)."""
+        cols = 4
+        tint = rng.choices(self.SANDBAG_KEYS, weights=tints)[0]
+        rows = [(0.0, 0.3), (0.5, 1.0), (1.0, 0.35)]
+        verts = []
+        for r_, (fy, bf) in enumerate(rows):
+            for i in range(cols):
+                sv = sa + (sb - sa) * i / (cols - 1)
+                (px, pz), (ux, uz) = at_s(sv)
+                nx, nz = -uz, ux
+                u = i / (cols - 1)
+                dd = off + side * bulge * bf * math.sin(math.pi * u) ** 0.8 * rng.uniform(0.8, 1.15)
+                verts.append((px + nx * dd, y + hc * fy, pz + nz * dd))
+        faces = []
+        for r_ in range(len(rows) - 1):
+            for i in range(cols - 1):
+                p = r_ * cols + i
+                faces.append((p, p + 1, p + cols + 1, p + cols))
+        (px, pz), (ux, uz) = at_s((sa + sb) / 2)
+        hint = (side * -uz, 0.0, side * ux)
+        self.uvo = (rng.random() * 3.0, rng.random())
+        try:
+            self._commit(verts, faces, tint, None, 0.0, closed=False, up_hint=hint)
+        finally:
+            self.uvo = (-1.0, 0.0)
+
+    def sandbag_arc(self, centre, r, a0, a1, step=0.7, **kw):
+        """Sandbag wall along an arc (degrees, 0 = +x, counter-clockwise seen from above with z up the screen)."""
+        n = max(2, int(abs(a1 - a0) * math.pi / 180 * r / step))
+        pts = [(centre[0] + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), centre[1] + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+        return self.sandbag_path(pts, corner_deg=60, **kw)
+
+    def sandbag_stack(self, centre, n=(3, 2), yaw=0.0, y0=0.0, **kw):
+        """Loose pile of bags (supply dump): rows x columns of lying bags, a few on top."""
+        rows, cols = n
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        for j in range(rows):
+            cnt = cols + (1 if j % 2 else 0)
+            for i in range(cnt):
+                x = (i - (cnt - 1) / 2) * 0.58
+                self.bag((centre[0] + x * c, y0 + j * 0.17, centre[1] - x * s), yaw + self.r(-7, 7), (0.6, 0.34, 0.18), self.rng.randrange(4), 6, self.r(-3, 3),
+                         self.rng.choice(self.SANDBAG_KEYS))
 
     # ------------------------------------------------------------ walls
     def wall(self, key_fn, a, b, height, out, cell=0.6, openings=(), top_fn=None, base=0.0, yticks=(), bevel_ends=True, tile=None, thick=0.0, cap=0.0, cap_key='t:plaster'):
@@ -498,6 +725,7 @@ class Kit:
     def _uv(self, bm):
         uvl = bm.loops.layers.uv.new('UVMap')
         kl, tl = bm.faces.layers.int['key'], bm.faces.layers.float['tile']
+        uol, vol = bm.faces.layers.float['uoff'], bm.faces.layers.float['voff']
         up = Vector((0, 0, 1))
         for f in bm.faces:
             key = _keys[f[kl]]
@@ -518,6 +746,27 @@ class Kit:
                 for l in loops:
                     p = l.vert.co
                     l[uvl].uv = (p.dot(ua) / tile, p.dot(va) / tile)
+            elif kind == 'm' and (name.startswith('sandbag') or name == 'camo_net'):
+                # burlap weave at true scale: world-space U, V stepped inside the strip (never leaves it); one offset per bag
+                v0, v1 = STRIPS['m']['camo' if name == 'camo_net' else name]
+                span = (v1 - v0) * tile
+                if abs(n.z) > 0.7:
+                    a, b = Vector((1, 0, 0)), Vector((0, 1, 0))
+                else:
+                    a = n.cross(up)
+                    a = a.normalized() if a.length > 1e-6 else Vector((1, 0, 0))
+                    b = up
+                uo, vo = f[uol], f[vol]
+                if uo < 0:
+                    uo, vo = ((hash((round(f.calc_center_median().x, 1), round(f.calc_center_median().y, 1))) % 997) / 997.0 * 3.7), 0.0
+                ts = [p.dot(b) / span + vo for p in P]
+                lo, hi = min(ts), max(ts)
+                base = lo - math.floor(lo)
+                if base + (hi - lo) > 1.0:
+                    base = max(0.0, 1.0 - (hi - lo))
+                for l, t in zip(loops, ts):
+                    tv = min(1.0, max(0.0, base + (t - lo)))
+                    l[uvl].uv = (l.vert.co.dot(a) / tile + uo, v0 + (v1 - v0) * (0.02 + 0.96 * tv))
             elif kind == 'r' or kind == 'm':
                 v0, v1 = STRIPS[kind][name]
                 edges = [(P[(i + 1) % len(P)] - P[i]) for i in range(len(P))]
@@ -691,14 +940,13 @@ class Kit:
             used = sorted({mat_name(_keys[f[kl2]]) for f in bm.faces})
             for f in bm.faces:
                 f.material_index = used.index(mat_name(_keys[f[kl2]]))
+                f.smooth = _keys[f[kl2]].startswith('m:sandbag')   # sacks are soft: smooth normals (each bag has its own vertices)
             bm.to_mesh(me)
             bm.free()
             for nm in used:
                 me.materials.append(mats[nm])
             ob = bpy.data.objects.new(gname, me)
             bpy.context.scene.collection.objects.link(ob)
-            for p in me.polygons:
-                p.use_smooth = False
             out.append(ob)
         return out
 

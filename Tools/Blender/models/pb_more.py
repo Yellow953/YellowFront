@@ -133,7 +133,8 @@ def soviet_hq():
            'BACK': [(2.0, 0.95, 0.9, 1.0, 'window'), (4.8, 0.95, 0.9, 1.0, 'window'), (7.6, 0.95, 0.9, 1.0, 'window')]}
     RX, RZ = 7.2, 6.6
 
-    def bank(p0, p1, h=1.1):
+    def bank(p0, p1, h=1.1, out=-1):
+        k.sandbag_path([p0, p1], courses=2, out=out, bag=(0.7, 0.4, 0.22), inner='bulge', ring=4, base_y=h - 0.06, seed=int(abs(p0[0]) * 3 + abs(p0[1])), core=False)   # sandbag crown on the earth bank
         L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
         yaw = math.degrees(math.atan2(-(p1[1] - p0[1]), p1[0] - p0[0]))
         mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
@@ -144,14 +145,14 @@ def soviet_hq():
 
     def ring(sides):
         if 'B' in sides:
-            bank((-RX, -RZ), (RX, -RZ))
+            bank((-RX, -RZ), (RX, -RZ), out=-1)
         if 'L' in sides:
-            bank((-RX, -RZ), (-RX, RZ))
+            bank((-RX, -RZ), (-RX, RZ), out=1)
         if 'R' in sides:
-            bank((RX, -RZ), (RX, RZ))
+            bank((RX, -RZ), (RX, RZ), out=-1)
         if 'F' in sides:
-            bank((-RX, RZ), (-2.0, RZ))
-            bank((2.0, RZ), (RX, RZ))
+            bank((-RX, RZ), (-2.0, RZ), out=1)
+            bank((2.0, RZ), (RX, RZ), out=1)
             for gx in (-2.25, 2.25):
                 k.beam('r:beam', (gx, 0, RZ), (gx, 3.2, RZ), 0.24, 0.24, 0.02)
             k.beam('r:beam', (-2.25, 3.0, RZ), (2.25, 3.0, RZ), 0.2, 0.2, 0.015)
@@ -159,6 +160,8 @@ def soviet_hq():
         for (x, z) in ((-RX, -RZ), (RX, -RZ), (-RX, RZ), (RX, RZ)):
             if x * z != 0:
                 k.box('t:earth', (1.9, 1.4, 1.9), (x, 0, z), yaw=45, bevel=0.0, taper=0.6)
+                ang = math.degrees(math.atan2(z, x))
+                k.sandbag_arc((x, z), 1.0, ang - 105, ang + 105, courses=3, out=-1, bag=(0.7, 0.4, 0.22), inner='bulge', ring=4, base_y=1.3, seed=int(x * 5 + z), core=False)
 
     def final():
         pb.hall(k, hc[0], hc[1], w, d, wh, wall, ops, st, cell=0.5, yticks=())
@@ -336,7 +339,7 @@ def german_depot():
         open_frame(k, hc, w, d, wh, rise, 4)
         k.gable(hc, w, d, wh, rise, 0.6, 0.6, 0.2, 't:corrugated', 'r:plank_dark', 'm:paint_grey', cell=1.0)
         # back wall of sandbags and planks, team canvas banners hung between the front posts
-        k.box('m:sandbag', (w, 1.0, 0.7), (hc[0], 0.2, hc[1] - d / 2 + 0.2), bevel=0.08, cell=1.3, tile=8.0)
+        k.sandbag_path([(hc[0] - w / 2, hc[1] - d / 2 + 0.2), (hc[0] + w / 2, hc[1] - d / 2 + 0.2)], courses=5, out=-1, bag=(0.7, 0.38, 0.24), inner='bulge', ring=5, seed=21)
         k.wall(lambda x, y: 'r:plank_dark', (hc[0] - w / 2, hc[1] - d / 2 + 0.05), (hc[0] + w / 2, hc[1] - d / 2 + 0.05), wh, (0, 1), cell=0.8)
         for i in range(4):
             x = hc[0] - w / 2 + w * (i + 0.5) / 4
@@ -633,37 +636,96 @@ def soviet_plant():
 
 
 # ------------------------------------------------------------------ BUNKERS
+def camo_net_draped(k, x0, x1, z0, z1, y_hi, y_lo, seed=3, nx=None, nz=5):
+    """Camouflage net draped over poles: an uneven grid of mesh with ragged holes, sagging between the poles, knotted burlap and foliage strips
+    hanging from it. Both faces; the corners sit on the pole tops (y_hi), the middle sags toward y_lo."""
+    rr = random.Random(seed)
+    nx = nx or max(6, round((x1 - x0) / 0.62))
+    P = {}
+    for j in range(nz + 1):
+        for i in range(nx + 1):
+            u, v = i / nx, j / nz
+            sag = math.sin(u * math.pi) ** 0.8 * (0.35 + 0.65 * math.sin(v * math.pi))
+            ripple = math.sin(u * 17 + v * 5 + seed) * 0.05 + math.sin(u * 7 - v * 11) * 0.04
+            y = y_hi - (y_hi - y_lo) * sag + rr.uniform(-0.05, 0.05) + ripple
+            P[i, j] = (x0 + (x1 - x0) * u + rr.uniform(-0.07, 0.07), y, z0 + (z1 - z0) * v + rr.uniform(-0.08, 0.08))
+    for j in range(nz):
+        for i in range(nx):
+            border = i in (0, nx - 1) or j in (0, nz - 1)
+            if not border and rr.random() < 0.16:
+                continue   # a hole
+            q = [P[i, j], P[i + 1, j], P[i + 1, j + 1], P[i, j + 1]]
+            key = 'm:camo_net'
+            k.quad(key, *q, up_hint=(0, 1, 0))
+            k.quad(key, q[0], q[3], q[2], q[1], up_hint=(0, -1, 0))
+    # frayed strips: burlap and foliage dangling from the edges and a few knots in the middle
+    for _ in range(26):
+        i, j = rr.randrange(nx), rr.choice((0, nz, rr.randrange(nz + 1)))
+        a, b = P[i, j], P[min(i + 1, nx), j]
+        t = rr.random()
+        px, py, pz = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t
+        ln = rr.uniform(0.3, 0.75)
+        key = rr.choice(('m:camo_net', 'r:leaf', 'm:canvas_olive', 'm:camo_net'))
+        k.quad(key, (px, py, pz), (px + 0.1, py, pz), (px + 0.12 + rr.uniform(-0.05, 0.05), py - ln, pz + rr.uniform(-0.08, 0.08)), (px + rr.uniform(-0.05, 0.05), py - ln, pz + rr.uniform(-0.08, 0.08)), up_hint=(0, 0, 1))
+        k.quad(key, (px, py, pz), (px, py - ln, pz), (px + 0.12, py - ln, pz), (px + 0.1, py, pz), up_hint=(0, 0, -1))
+    return P
+
+
 def german_bunker():
     k = yk.Kit(seed=71)
     fl = Flags()
     hc, w, d, wh = (0.0, 0.0), 5.8, 4.6, 1.5
     S = pb.sides_of(0.0, 0.0, w, d)
+    BAG = (0.62, 0.36, 0.21)
+    SLIT = 1.15   # half width of the firing embrasure
+
+    def walls(courses, base_y=-0.01, seed=5):
+        # one running-bond wall around the box, open at the embrasure; outward = -1 (see Kit.sandbag_path)
+        pts = [(-SLIT, d / 2), (-w / 2, d / 2), (-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (SLIT, d / 2)]
+        return k.sandbag_path(pts, courses=courses, out=-1, bag=BAG, inner='bulge', ring=6, seed=seed, base_y=base_y)
 
     def final():
-        # sunken timber box walled in sandbags with a slit to the front, log roof with a sandbag layer, camo net over everything
-        k.box('r:soil', (w + 1.4, 0.05, d + 1.4), (0, 0.0, 0), bevel=0.0, cell=2.0)
-        for name, s in S.items():
-            for t in range(3):
-                n = max(2, round(s.L / 1.2))
-                k.box('m:sandbag', (s.L + 0.4 - t * 0.2, 0.5, 0.9 - t * 0.12), s.W(s.L / 2, t * 0.46, 0.0), yaw=s.yaw, bevel=0.07, cell=1.2, tile=8.0)
-        s = S['FRONT']
-        k.box('m:tarred', (1.9, 0.38, 0.5), s.W(s.L / 2, 0.55, 0.05), yaw=s.yaw, bevel=0.0)     # firing slit
-        k.cyl('m:steel', 0.045, 1.1, (0.0, 0.75, d / 2 + 0.55), seg=6, axis='z')                 # MG barrel
-        k.box('m:steel', (0.3, 0.2, 0.5), (0.0, 0.68, d / 2 - 0.1), bevel=0.02)
-        for i in range(8):
-            k.beam('r:log', (-w / 2 - 0.3, 1.5, -d / 2 + 0.4 + i * (d - 0.8) / 7), (w / 2 + 0.3, 1.5, -d / 2 + 0.4 + i * (d - 0.8) / 7), 0.28, 0.28, 0.02)
-        for t in range(3):
-            k.box('m:sandbag', (w - 0.2, 0.28, 0.0 + d - 0.3 - t * 0.5 - 0.5), (0, 1.62 + t * 0.0, 0), bevel=0.06, cell=1.2, tile=8.0) if False else None
-        k.box('m:sandbag', (w - 0.4, 0.4, d - 0.6), (0, 1.68, 0), bevel=0.1, cell=1.3, tile=8.0, taper=0.9)
-        # camo net: a short rear/top section only, front and slit left open
-        nz0, nz1 = -d / 2 - 0.9, 0.2
-        k.quad('m:camo', (-w / 2 - 0.9, 2.2, nz0), (w / 2 + 0.9, 2.2, nz0), (w / 2 + 0.9, 2.0, nz1), (-w / 2 - 0.9, 2.0, nz1), up_hint=(0, 1, 0), cell=1.2)
+        k.box('r:soil', (w + 1.6, 0.05, d + 1.6), (0, 0.0, 0), bevel=0.0, cell=2.0)
+        h = walls(7)
+        # firing embrasure: a sill of bags, a dark opening framed in timber, a log lintel with bags over it, the MG barrel inside
+        k.sandbag_path([(-SLIT, d / 2), (SLIT, d / 2)], courses=2, out=1, bag=BAG, inner='bulge', ring=6, seed=9)
+        k.box('r:char', (2.0 * SLIT + 0.7, 0.9, 0.3), (0, 0.1, d / 2 - 1.5), bevel=0.0)
+        k.box('r:char', (2.0 * SLIT + 0.7, 0.05, 1.2), (0, 0.04, d / 2 - 0.9), bevel=0.0)                   # the dark opening / bunker interior seen through it
+        k.soot_pts.append((0.0, 0.6, d / 2 - 0.9, 1.3, 0.9))
+        for zz, sc in ((d / 2 - 0.8, 1.0), (d / 2 - 1.25, 1.15)):   # soot-black interior: scorch decals layered in front of the charred back panel
+            hw = SLIT + 0.25
+            k.quad('d:scorch', (-hw, 0.06, zz), (hw, 0.06, zz), (hw, 1.0, zz), (-hw, 1.0, zz), up_hint=(0, 0, 1), tile=1.0)
         for sg in (-1, 1):
-            k.quad('m:camo', (sg * (w / 2 + 0.9), 2.2, nz0), (sg * (w / 2 + 0.9), 2.0, nz1), (sg * (w / 2 + 1.4), 0.9, nz1 - 0.2), (sg * (w / 2 + 1.4), 0.9, nz0 - 0.2), up_hint=(sg, 1, 0), cell=1.2)
-        for (x, z) in ((-w / 2 - 0.9, -d / 2 - 0.9), (w / 2 + 0.9, -d / 2 - 0.9), (-w / 2 - 0.9, 0.2), (w / 2 + 0.9, 0.2)):
-            k.beam('r:beam', (x, 0, z), (x, 2.2, z), 0.12, 0.12, 0.01)
+            k.beam('r:beam', (sg * (SLIT + 0.02), 0.2, d / 2 + 0.2), (sg * (SLIT + 0.02), 1.12, d / 2 + 0.2), 0.14, 0.16, 0.012)
+        k.beam('r:log', (-SLIT - 0.4, 1.2, d / 2 + 0.2), (SLIT + 0.4, 1.2, d / 2 + 0.2), 0.3, 0.26, 0.02)
+        k.box('r:plank', (2.0 * SLIT, 0.05, 0.4), (0, 0.34, d / 2 + 0.2), bevel=0.01)                      # sill plank
+        k.sandbag_path([(-SLIT - 0.2, d / 2), (SLIT + 0.2, d / 2)], courses=1, out=1, bag=BAG, inner='bulge', ring=5, seed=10, base_y=1.32)
+        k.cyl('m:steel', 0.045, 1.2, (0.0, 0.68, d / 2 + 0.45), seg=6, axis='z')                           # MG barrel with its jacket
+        k.cyl('m:steel', 0.07, 0.42, (0.0, 0.68, d / 2 + 0.15), seg=6, axis='z')
+        k.box('m:steel', (0.34, 0.24, 0.5), (0.0, 0.56, d / 2 - 0.25), bevel=0.02)
+        for sg in (-1, 1):   # ammo boxes beside the gun
+            k.box('m:crates', (0.35, 0.22, 0.25), (sg * 0.55, 0.0, d / 2 - 0.5), yaw=sg * 8, bevel=0.01)
+        # log roof: round logs across the box, ends resting on the left and right walls
+        wt = h - 0.03
+        nlogs = 16
+        for i in range(nlogs):
+            x = -w / 2 - 0.15 + (w + 0.3) * i / (nlogs - 1)
+            k.cyl('r:log', 0.15, d + 0.9 + k.r(-0.1, 0.1), (x, wt + 0.13, k.r(-0.05, 0.05)), seg=8, axis='z')
+        # earth blanket pressed into the logs, then a parapet of bags around the roof edge and loose bags on top
+        k.box('t:earth', (w + 0.1, 0.2, d + 0.5), (0, wt + 0.24, 0), bevel=0.0, taper=0.86, cell=1.4)
+        yt = wt + 0.4
+        k.sandbag_path([(-w / 2 + 0.2, d / 2 - 0.05), (-w / 2 + 0.2, -d / 2 + 0.05), (w / 2 - 0.2, -d / 2 + 0.05), (w / 2 - 0.2, d / 2 - 0.05)], courses=2, out=-1, bag=BAG, inner='bulge', ring=5, seed=12, base_y=yt)
+        k.sandbag_stack((0.3, -0.4), (3, 2), yaw=8, y0=wt + 0.35)
+        # camo net: a short draped rear/top section on poles, front and slit left open; team canvas strip along its front edge
+        nz0, nz1 = -d / 2 - 0.9, 0.3
+        x0, x1 = -w / 2 - 0.9, w / 2 + 0.9
+        poles = [(x0, nz0), (x1, nz0), (x0, nz1), (x1, nz1), (0.0, nz0)]
+        for (x, z) in poles:
+            k.beam('r:beam', (x, 0, z), (x, 2.5, z), 0.12, 0.12, 0.01)
+        camo_net_draped(k, x0, x1, nz0, nz1, 2.5, 1.9, seed=4)
+        for (a_, b_) in (((x0, nz1), (x1, nz1)),):
+            k.cloth('team', (a_[0] + 0.4, 2.42, a_[1]), (x1 - x0 - 0.8, -0.05, 0.0), (0, -0.38, 0), 10, 1, wave=0.05, up_hint=(0, 0, 1))
         crate_stack(k, w / 2 + 0.6, d / 2 + 0.8, 2, 4, 0.5)
-        k.box('team', (1.6, 0.4, 0.06), s.W(s.L / 2, 1.1, 0.5), yaw=s.yaw, bevel=0.0)             # team board on the front sandbags
         flagpole(k, 3.4, 3.2, 5.0)
     fl.add(k, 3.4, 3.2, 5.0, 1.8, 1.1)
 
@@ -671,24 +733,22 @@ def german_bunker():
         k.box('r:soil', (w + 1.4, 0.05, d + 1.4), (0, 0.0, 0), bevel=0.0, cell=2.0)
         k.box('t:earth', (w + 1.2, 0.4, 1.0), (0, 0.0, -d / 2 - 1.0), bevel=0.0, taper=0.5)
         for i in range(6):
-            k.beam('r:log', (-w / 2, 0.12 + (i // 3) * 0.26, 2.9 + (i % 3) * 0.0), (w / 2, 0.12 + (i // 3) * 0.26, 2.9), 0.26, 0.26, 0.02) if False else None
             k.box('r:log', (3.4, 0.26, 0.26), (3.3, (i // 3) * 0.26, 2.6 + (i % 3) * 0.28), yaw=4, bevel=0.03)
-        for i in range(8):
-            k.box('m:sandbag', (0.5, 0.18, 0.28), (-3.4 + (i % 4) * 0.52, (i // 4) * 0.19, 3.0), yaw=k.r(-8, 8), bevel=0.05, tile=8.0)
+        k.sandbag_stack((-2.8, 3.0), (3, 2), yaw=4)
         flagpole(k, 3.4, 3.2, 3.5)
 
     def frame_fn():
         k.box('r:soil', (w + 1.4, 0.05, d + 1.4), (0, 0.0, 0), bevel=0.0, cell=2.0)
-        for name, s in S.items():
-            k.box('m:sandbag', (s.L + 0.4, 0.5, 0.9), s.W(s.L / 2, 0.0, 0.0), yaw=s.yaw, bevel=0.07, cell=1.2, tile=8.0) if name in ('BACK', 'LEFT') else None
+        k.sandbag_path([(w / 2, -d / 2), (-w / 2, -d / 2), (-w / 2, d / 2)], courses=3, out=-1, bag=BAG, inner='bulge', ring=5, seed=6)
         for i in range(0, 8, 2):
             k.beam('r:log', (-w / 2 - 0.3, 1.5, -d / 2 + 0.4 + i * (d - 0.8) / 7), (w / 2 + 0.3, 1.5, -d / 2 + 0.4 + i * (d - 0.8) / 7), 0.28, 0.28, 0.02)
         for sx in (-1, 1):
             for sz in (-1, 1):
                 k.beam('r:log', (sx * w / 2, 0, sz * d / 2), (sx * w / 2, 1.5, sz * d / 2), 0.28, 0.28, 0.02)
+        k.sandbag_stack((2.2, 3.0), (3, 2), yaw=-6)
         flagpole(k, 3.4, 3.2, 4.5)
     assemble(k, random.Random(12), hc, w, d, wh, lambda x, z: 1.9, S, final, site_fn, frame_fn, 'm:sandbag', simple=True, ruin_wh=0.5)
-    return k, fl, [('smoke', (0.0, 1.8, 0.0)), ('flagTop', (3.4, 5.0, 3.2)), ('muzzle', (0.0, 0.75, d / 2 + 1.1))], 26.0
+    return k, fl, [('smoke', (0.0, 1.8, 0.0)), ('flagTop', (3.4, 5.0, 3.2)), ('muzzle', (0.0, 0.68, d / 2 + 1.05))], 26.0
 
 
 def soviet_bunker():

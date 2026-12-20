@@ -145,43 +145,37 @@ def farmhouse(k, stage):
         k.box('m:concrete', (HW + 0.4, 0.2, HD + 0.4), (cx, 0.0, cz), bevel=0.03, cell=2.0)   # the foundation slab
 
 
-def sandbag_run(k, p0, p1, h=0.95, th=0.9, gap=None, nest_at=()):
-    dx, dz = p1[0] - p0[0], p1[1] - p0[1]
-    L = math.hypot(dx, dz)
-    yaw = math.degrees(math.atan2(-dz, dx))
-    n = max(1, round(L / 2.6))
-    for i in range(n):
-        t0, t1 = i / n, (i + 1) / n
-        a = (p0[0] + dx * t0, p0[1] + dz * t0)
-        b = (p0[0] + dx * t1, p0[1] + dz * t1)
-        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        seg = L / n
-        k.box('m:sandbag', (seg + 0.06, h + k.r(-0.03, 0.05), th + k.r(-0.05, 0.05)), (mid[0], 0, mid[1]), yaw=yaw + k.r(-2, 2), bevel=0.08, cell=1.3, tile=8.0)
+RING_BAG = (0.74, 0.4, 0.25)   # a big, chunky bag reads better from the RTS camera than a true-scale one
 
 
 def sandbag_ring(k, coverage):
-    """coverage: sides present: subset of 'FBLR'. Front has a 3.6 m gate."""
-    if 'B' in coverage:
-        sandbag_run(k, (-RX, -RZ), (RX, -RZ))
-    if 'L' in coverage:
-        sandbag_run(k, (-RX, -RZ), (-RX, RZ))
-    if 'R' in coverage:
-        sandbag_run(k, (RX, -RZ), (RX, RZ))
+    """coverage: sides present: subset of 'FBLR'. Front has a 3.8 m gate. Real bags on the outside, scalloped bags inside (see Kit.sandbag_path)."""
+    pts = None
+    if coverage == 'FBLR':
+        pts = [(-1.9, RZ), (-RX, RZ), (-RX, -RZ), (RX, -RZ), (RX, RZ), (1.9, RZ)]
+    elif 'B' in coverage and 'L' in coverage and 'R' in coverage:
+        pts = [(-RX, RZ), (-RX, -RZ), (RX, -RZ), (RX, RZ)]
+    elif 'B' in coverage and 'L' in coverage:
+        pts = [(-RX, RZ), (-RX, -RZ), (RX, -RZ)]
+    if pts:
+        k.sandbag_path(pts, courses=4, out=-1, bag=RING_BAG, inner='bulge', ring=4, seed=11)
     if 'F' in coverage:
-        sandbag_run(k, (-RX, RZ), (-1.9, RZ))
-        sandbag_run(k, (1.9, RZ), (RX, RZ))
-        for gx in (-2.15, 2.15):   # gate posts
-            k.beam('r:beam', (gx, 0, RZ), (gx, 3.0, RZ), 0.2, 0.2, 0.02)
-        k.beam('r:beam', (-2.15, 2.8, RZ), (2.15, 2.8, RZ), 0.16, 0.16, 0.015)
-        # team-colour pennants on the gate posts
-        for gx, sg in ((-2.15, -1), (2.15, 1)):
-            k.cloth('team', (gx + sg * 0.1, 2.75, RZ), (sg * 0.7, -0.1, 0.0), (0, -0.55, 0), 4, 2, wave=0.05, up_hint=(0, 0, 1))
-    # corner nests: a taller block with an MG slit
-    for (x, z, ya) in ((-RX, -RZ, 45), (RX, -RZ, -45), (-RX, RZ, -45), (RX, RZ, 45)):
-        if ('L' in coverage or 'B' in coverage) and x < 0 and z < 0 or ('R' in coverage or 'B' in coverage) and x > 0 and z < 0 \
-                or ('L' in coverage or 'F' in coverage) and x < 0 and z > 0 or ('R' in coverage or 'F' in coverage) and x > 0 and z > 0:
-            k.box('m:sandbag', (1.5, 0.45, 1.5), (x, 0.7, z), yaw=ya, bevel=0.08, cell=1.0, tile=8.0)
-            k.box('m:sandbag', (1.2, 0.3, 1.2), (x, 1.15, z), yaw=ya + 8, bevel=0.07, tile=8.0)
+        sandbag_gate(k)
+    # corner nests: a horseshoe of bags, taller, open toward the yard
+    for (x, z) in ((-RX, -RZ), (RX, -RZ), (-RX, RZ), (RX, RZ)):
+        if (x < 0 and ('L' in coverage or 'B' in coverage) and z < 0) or (x > 0 and ('R' in coverage or 'B' in coverage) and z < 0) \
+                or (x < 0 and z > 0 and ('L' in coverage or 'F' in coverage)) or (x > 0 and z > 0 and ('R' in coverage or 'F' in coverage)):
+            ang = math.degrees(math.atan2(z, x))
+            k.sandbag_arc((x, z), 1.0, ang - 105, ang + 105, courses=5, out=-1, bag=RING_BAG, inner='bulge', ring=4, seed=int(x * 7 + z * 3 + 50))
+
+
+def sandbag_gate(k):
+    for gx in (-2.15, 2.15):   # gate posts
+        k.beam('r:beam', (gx, 0, RZ), (gx, 3.0, RZ), 0.2, 0.2, 0.02)
+    k.beam('r:beam', (-2.15, 2.8, RZ), (2.15, 2.8, RZ), 0.16, 0.16, 0.015)
+    # team-colour pennants on the gate posts
+    for gx, sg in ((-2.15, -1), (2.15, 1)):
+        k.cloth('team', (gx + sg * 0.1, 2.75, RZ), (sg * 0.7, -0.1, 0.0), (0, -0.55, 0), 4, 2, wave=0.05, up_hint=(0, 0, 1))
 
 
 def tent(k, centre, yaw, L=4.7, W=3.1, wall=1.55, ridge=2.75, up=True):
@@ -326,8 +320,7 @@ def stage_one(k):
         k.box('r:plank', (3.2, 0.1, 0.35), (-6.1, i * 0.11, 1.2 + 0.0), yaw=4 + i, bevel=0.01)
     for i in range(3):
         k.box('r:beam', (3.0, 0.14, 0.14), (-6.0, 0.55 + i * 0.15, 1.9), yaw=90, bevel=0.01) if False else None
-    for i in range(10):
-        k.box('m:sandbag', (0.5, 0.18, 0.28), (5.4 + (i % 4) * 0.52, (i // 4) * 0.19, 3.3 + k.r(-0.1, 0.1)), yaw=k.r(-8, 8), bevel=0.05, tile=8.0)
+    k.sandbag_stack((5.9, 3.3), (3, 3), yaw=6)
     tent(k, (5.0, -3.2), 0, up=False)
     crates_and_drums(k, 1)
     for x, z in ((3.7, 4.2), (4.3, 4.8)):

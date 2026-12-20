@@ -165,11 +165,12 @@ def drums(k, x, z, rows=2, cols=3, key='m:paint_olive'):
 
 
 def sacks(k, x, z, rows=3, cols=4, yaw=0):
+    """A heap of burlap sandbags: `rows` x `cols` footprint, two layers, built from real bags."""
     for r in range(rows):
         for c in range(cols):
             for h in range(2):
-                p = k._xf(yaw, (x, 0, z), [(c * 0.62 + (0.3 if h else 0), 0, r * 0.4)])[0]
-                k.blob('m:canvas_sand', (p[0], 0.18 + h * 0.3, p[2]), (0.3, 0.14, 0.2), seg=6, rings=3, jitter=0.12)
+                p = k._xf(yaw, (x, 0, z), [(c * 0.64 + (0.32 if h else 0), 0, r * 0.4)])[0]
+                k.bag((p[0], h * 0.17, p[2]), yaw + k.r(-9, 9) + (90 if (r + h) % 3 == 2 else 0), (0.62, 0.34, 0.19), k.rng.randrange(4), 5, k.r(-3, 3), k.rng.choice(k.SANDBAG_KEYS))
 
 
 def stovepipe(k, x, z, y0, y1, key='m:steel', r=0.1):
@@ -211,8 +212,7 @@ def site(k, cx, cz, w, d, style='timber'):
     # materials stacked beside the plot
     for i in range(6):
         k.box('r:plank' if style == 'timber' else 'r:log', (3.0, 0.11, 0.38), (cx - hx + 1.8, i * 0.12, cz + hz + 1.6), yaw=3 + i, bevel=0.01)
-    for i in range(8):
-        k.box('m:sandbag', (0.5, 0.18, 0.28), (cx + hx - 2.2 + (i % 4) * 0.52, (i // 4) * 0.19, cz + hz + 1.5), yaw=k.r(-8, 8), bevel=0.05, tile=8.0)
+    k.sandbag_stack((cx + hx - 1.2, cz + hz + 1.5), (2, 3), yaw=4)
     crate_stack(k, cx + hx + 0.2, cz + hz + 1.7, 3, 10, 0.8)
 
 
@@ -364,6 +364,9 @@ def finish_and_export(k, name, flags, empties, preview=False, dist=48.0, close=1
         show('Final', 'Flag', 'Antenna', 'Door')
         yk.person(0.0, 0.0) if False else None
         yk.preview(out, target=(0, 1.6, 0), views=('rtsF', 'closeB'), dist=dist, close=close)
+        if os.environ.get('YF_DETAIL'):   # YF_DETAIL="x,y,z,close": an extra close-up from the front-left and rear-right
+            dx, dy, dz, dc = [float(v) for v in os.environ['YF_DETAIL'].split(',')]
+            yk.preview(out + '_detail', target=(dx, dy, dz), views=('closeB', 'closeA'), dist=dist, close=dc, samples=40)
         for tag, vis in (('s1', ('Stage1', 'Flag')), ('s2', ('Stage2', 'Flag')), ('dmg', ('Final', 'Damaged', 'Flag', 'Antenna', 'Door')), ('ruin', ('Ruin',))):
             if all(v in names or v in ('Flag', 'Antenna', 'Door') for v in vis):
                 show(*vis)

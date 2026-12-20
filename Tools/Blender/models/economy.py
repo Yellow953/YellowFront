@@ -9,7 +9,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.append(os.path.dirname(__file__))
 import lib  # noqa: E402
 from lib import Part, export  # noqa: E402
-from parts import tracks, headlight, windows, door, gable_roof, sandbags, crate, drum  # noqa: E402
+from parts import tracks, headlight, windows, door, gable_roof, sandbags, bag, crate, drum  # noqa: E402
 from buildings import camp_setup, earth, ammo_stack, jerrycans, tarp_pile, woodpile, flag_pole  # noqa: E402
 
 
@@ -233,8 +233,7 @@ def supply_pile(variant=0):
         for layer, count in enumerate((5, 4, 2)):
             for k in range(count):
                 sx = (k - (count - 1) / 2) * 0.62 + r.uniform(-0.03, 0.03)
-                with p.rot((sx, 0, zs), yaw=r.uniform(-8, 8)):
-                    p.box('sack', (0.6, 0.2, 0.36), (sx, 0.08 + layer * 0.2, zs + r.uniform(-0.04, 0.04)), bevel=0.085)
+                bag(p, sx, 0.08 + layer * 0.17, zs + r.uniform(-0.04, 0.04), 90 + r.uniform(-8, 8), (0.62, 0.36, 0.2), r.choice(('sack', 'sack', 'sand')), r.randrange(4), r.uniform(-3, 3), r.randrange(99))
         # a tarp thrown over a heap at one end of the block
         tx = nx / 2 * 1.12 + 0.95
         tarp_pile(p, tx, 0.0, 0.8, 0.9, 0.8, variant + 3, mat='sand')
@@ -243,12 +242,11 @@ def supply_pile(variant=0):
         with p.rot((-nx / 2 * 1.12 - 1.3, 0, -0.9), yaw=35):
             p.box('crate', (0.9, 0.55, 0.75), (-nx / 2 * 1.12 - 1.3, 0.1, -0.9), bevel=0.04)
         for k in range(2):
-            with p.rot((tx - 0.2 + k * 0.7, 0, 1.4 + k * 0.3), yaw=r.uniform(0, 180)):
-                p.box('sack', (0.6, 0.2, 0.36), (tx - 0.2 + k * 0.7, 0.08, 1.4 + k * 0.3), bevel=0.085)
+            bag(p, tx - 0.2 + k * 0.7, 0.08, 1.4 + k * 0.3, r.uniform(0, 180), (0.62, 0.36, 0.2), 'sack', r.randrange(4), r.uniform(-3, 3), r.randrange(99))
         jerrycans(p, tx + 0.3, -1.3, 3, rows=1, yaw=r.uniform(-20, 20))
         with p.rot((-1.8, 0, zc + 1.7), yaw=r.uniform(0, 360)):
             p.cyl('fuel', 0.29, 0.9, (-1.8, 0.37, zc + 1.7 if zc + 1.7 < 3.1 else 3.0), axis='x', seg=10)
-    export([p], 'SupplyPile' + 'ABC'[variant], 'Props', texture=2048)
+    export([p], 'SupplyPile' + 'ABC'[variant], os.environ.get('YF_PROP_OUT', 'Props'), texture=2048)
 
 
 BUILD = {

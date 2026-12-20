@@ -1,6 +1,7 @@
 """Reusable pieces: wheels, tracks, guns, truck cabs, airframes, ship hulls, building details.
 The code is shared; every model still has its own shape."""
 import math
+import random
 
 # ---- vehicle fittings --------------------------------------------------------
 
@@ -407,21 +408,49 @@ def fence(p, w, d, front=False, h=0.85, y=G):
             t += 0.45
 
 
+def bag(p, x, y, z, yaw=0.0, size=(0.62, 0.34, 0.19), mat='sand', variant=0, roll=0.0, seed=0):
+    """One burlap sandbag lying with the middle of its underside at (x, y, z): a pillow lofted from 5 sections, flat bottom, pinched tied ends
+    (~40 tris). Long axis = local z; yaw turns it. 4 shape variants."""
+    L, Wd, H = size
+    vr = random.Random(seed * 7 + variant)
+    e = (2.6, 2.2, 3.0, 2.4)[variant % 4]
+    neck = (0.78, 0.84, 0.70, 0.74)[variant % 4]
+    ear = (0.46, 0.34, 0.55, 0.30)[variant % 4]
+    ph0 = (math.pi / 6, 0.0, math.pi / 12, math.pi / 4)[variant % 4]
+    secs = []
+    for t, pr in ((-1.0, 0.16), (-0.7, neck), (0.0, 1.0), (0.7, neck), (1.0, 0.16)):
+        ring = []
+        for i in range(6):
+            ph = ph0 + math.tau * i / 6
+            c, sn = math.cos(ph), math.sin(ph)
+            c = math.copysign(abs(c) ** (2.0 / e), c)
+            sn = math.copysign(abs(sn) ** (2.0 / e), sn)
+            j = 1 + vr.uniform(-0.05, 0.05)
+            yy = H * (0.5 + 0.5 * sn * pr * j) if sn >= 0 else H * (0.5 + 0.5 * sn * pr * 0.55)
+            if pr < 0.2:
+                yy = H * ear + sn * 0.012
+            yy += H * 0.12 * (abs(t) - 0.35) if abs(t) > 0.35 else 0.0
+            ring.append((x + c * Wd / 2 * pr * j, y + max(yy, 0.0)))
+        secs.append((z + t * L / 2, ring))
+    with p.rot((x, y, z), yaw=yaw, roll=roll):
+        p.skin(mat, secs, soft=True)
+
+
 def sandbags(p, pts, rows=2, y=G, closed=False):
-    """Wall of sandbags along a polyline of (x, z)."""
+    """Wall of sandbags along a polyline of (x, z): staggered courses of real bags (rows = courses)."""
     path = pts + pts[:1] if closed else pts
+    rr = random.Random(len(pts) * 13 + rows)
     for r in range(rows):
         for (x0, z0), (x1, z1) in zip(path, path[1:]):
             ln = math.dist((x0, z0), (x1, z1))
-            n = max(1, round(ln / 0.55))
-            yaw = math.degrees(math.atan2(x1 - x0, z1 - z0))
+            n = max(1, round(ln / 0.58))
+            yaw = math.degrees(math.atan2(x1 - x0, z1 - z0)) + 90
             for i in range(n):
-                t = (i + 0.5 + (r % 2) * 0.35) / n
-                if t > 1:
+                t = (i + 0.5 + (r % 2) * 0.5) / n
+                if t > 1.0:
                     continue
-                x, z = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
-                with p.rot((x, y, z), yaw=yaw):
-                    p.box('sand', (0.34, 0.2, ln / n * 0.94), (x, y + r * 0.2, z), bevel=0.07)
+                bx, bz = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
+                bag(p, bx, y + r * 0.165, bz, yaw + rr.uniform(-6, 6), (ln / n * 1.04, 0.34, 0.2 * (0.9 + 0.2 * r / max(1, rows - 1))), rr.choice(('sand', 'sack')), rr.randrange(4), rr.uniform(-3, 3), rr.randrange(99))
 
 
 def crate(p, x, z, s=0.5, y=G, mat='wood'):

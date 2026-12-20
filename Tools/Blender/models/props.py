@@ -446,19 +446,25 @@ def pine(name, seed, h):
 
 
 def sandbags(name):
+    """The defence-line prop: a shallow arc of staggered burlap sandbags, 5 courses, built from real bags."""
     p = setup(0.5)
     r = random.Random(4)
-
-    def bag(x, y, z, yaw):
-        with p.rot((x, y, z), yaw=yaw + r.uniform(-7, 7), roll=r.uniform(-4, 4)):
-            p.box('sand', (0.82, 0.24, 0.42), (x, y, z), bevel=0.09)
-
-    for row in range(4):  # a shallow arc, bricks overlapping
-        n = 8 - (row % 2)
+    from parts import bag
+    lib.PAINT.update({'sack': (0x9c8d63, 'noise', None), 'sand': (0xb6a474, 'noise', None)})
+    courses = 5
+    for row in range(courses):
+        n = 10 - (row % 2)
         for i in range(n):
-            u = (i + 0.5 * (row % 2)) / 7.5 - 0.5
-            bag(u * 5.6, row * 0.23, -((u * 2) ** 2) * 0.9 + 0.5, math.degrees(math.atan(u * 1.3)))
-    export([p], name, 'Props', texture=512)
+            u = (i + 0.5 * (row % 2)) / (n - 0.5 * (row % 2) + 0.0001) - 0.5 if False else ((i + 0.5 * (row % 2)) / 9.5 - 0.5)
+            if abs(u) > 0.52:
+                continue
+            h = 0.19 * (0.9 + 0.2 * row / (courses - 1))
+            x, z = u * 5.6, -((u * 2) ** 2) * 0.9 + 0.5
+            yaw = math.degrees(math.atan(u * 1.3)) + 90 + r.uniform(-6, 6)
+            for off in (0.0, 0.34):    # two bags thick
+                zz = z + off
+                bag(p, x, 0.015 + row * 0.155, zz, yaw, (0.6, 0.34, h * 1.15), r.choice(('sand', 'sack')), r.randrange(4), r.uniform(-3, 3), r.randrange(99))
+    export([p], name, os.environ.get('YF_PROP_OUT', 'Props'), texture=1024)
 
 
 def plank_fence(name, length=6.0):

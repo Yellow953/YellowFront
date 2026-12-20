@@ -203,7 +203,7 @@ class Part:
         bmesh.ops.transform(bm, matrix=Matrix.Translation(pt(*at)) @ rot, verts=bm.verts)
         self._add(bm, mat, bevel)
 
-    def skin(self, mat, sections, bevel=0.0, smooth=False):
+    def skin(self, mat, sections, bevel=0.0, smooth=False, soft=False):
         """Loft through cross-sections [(z, [(x, y), ...]), ...] with equal point counts: fuselages, ship hulls."""
         bm = bmesh.new()
         rings = [[bm.verts.new(pt(x, y, z)) for x, y in ring] for z, ring in sections]
@@ -215,6 +215,9 @@ class Part:
         bm.faces.new(rings[0])
         bm.faces.new(rings[-1])
         self._add(bm, mat, bevel)
+        if soft:   # soft goods (sandbags): smooth normals
+            for pg in self.pieces[-1].data.polygons:
+                pg.use_smooth = True
 
     def hexa(self, mat, bottom, top, bevel=0.0):
         """Any six-sided solid from two quads of (x, y, z): wings, fins, sloped plates."""

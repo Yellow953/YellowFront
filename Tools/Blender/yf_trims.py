@@ -312,31 +312,46 @@ def canvas(h, color=0x6b6a45, seed=121):
     return Layer(rgb, weave * 0.3 + n * 0.2, 0.12, nstrength=3)
 
 
+def burlap(h, tint=0xa8996c, dirt=0.35, seed=131):
+    """Hessian weave, no painted bag pattern: over/under warp and weft threads, slubs, a stitched seam, soil and stains."""
+    r = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:h, 0:W].astype(np.float32)
+    p = 7.0                                                   # thread pitch in px
+    warp = 0.5 + 0.5 * np.sin(xx / p * math.tau)
+    weft = 0.5 + 0.5 * np.sin(yy / p * math.tau)
+    cell = ((np.floor(xx / p * 2) + np.floor(yy / p * 2)) % 2)   # which thread rides over
+    hf = np.where(cell > 0, warp, weft) * 0.55 + 0.25 * np.minimum(warp, weft)
+    slub = vnoise(h, W, max(2, h // 5), W // 3, seed + 1)       # uneven thread thickness
+    hf = hf * (0.75 + 0.5 * slub)
+    n = fbm(h, W, 5, 5, seed + 2)
+    blot = fbm(h, W, 3, 4, seed + 3)
+    base = mix(np.broadcast_to(hexc(tint), (h, W, 3)), np.broadcast_to(hexc(tint) * 0.62, (h, W, 3)), np.clip(0.55 * n + 0.3 * slub, 0, 1))
+    rgb = base * (0.8 + 0.3 * hf[..., None] + 0.12 * (slub[..., None] - 0.5))
+    soil = np.clip((blot - 0.45) * 3.0, 0, 1) * dirt                 # earth rubbed into the cloth
+    rgb = mix(rgb, np.broadcast_to(hexc(0x4d4331), rgb.shape), soil * 0.7)
+    stain = np.clip((fbm(h, W, 2, 3, seed + 4) - 0.62) * 4, 0, 1) * 0.35
+    rgb = rgb * (1 - stain[..., None] * 0.5)
+    # stitched seam: dashed line with small diagonal stitches
+    y0 = int(h * 0.5)
+    for x in range(0, W, 14):
+        xe = x + 9
+        rgb[y0 - 1:y0 + 1, x:xe] = hexc(0x2e2a1f) * 0.9
+        hf[y0 - 1:y0 + 1, x:xe] -= 0.25
+        yy2 = np.arange(y0 - 4, y0 + 4); xx2 = np.clip(x + 4 + (yy2 - y0) // 2, 0, W - 1)
+        rgb[yy2, xx2] = hexc(0x2e2a1f)
+    return Layer(rgb, hf * 0.8 + 0.2 * n - 0.25 * soil, 0.06, nstrength=2.6)
+
+
 def sandbag(h):
-    rows = max(2, h // 56)
-    rgb = np.zeros((h, W, 3), np.float32); rgb[:] = hexc(0x4a4230); hf = np.zeros((h, W), np.float32)
-    n = fbm(h, W, 14, 4, 131)
-    rh = h / rows
-    for r in range(rows):
-        off = (r % 2) * 64
-        for x in range(-128, W + 128, 128):
-            x0 = x + off; y0 = int(r * rh); y1 = int((r + 1) * rh)
-            cx = x0 + 64; cy = (y0 + y1) / 2
-            xx = np.arange(max(0, x0), min(W, x0 + 128)); yy = np.arange(y0, y1)
-            if len(xx) == 0:
-                continue
-            u = (xx[None, :] - cx) / 64.0; v = (yy[:, None] - cy) / (rh / 2)
-            m = 1 - (np.abs(u) ** 2.6 + np.abs(v) ** 2.6)
-            m = np.clip(m, 0, 1)
-            tone = 0.5 + 0.5 * RNG.random()
-            c = mix(hexc(0xa89b73), hexc(0x7d7355), tone)
-            sel = m > 0
-            sub = hf[y0:y1, xx]
-            hf[y0:y1, xx] = np.where(sel, np.maximum(sub, m ** 0.5), sub)
-            blk = rgb[y0:y1, xx]
-            rgb[y0:y1, xx] = np.where(sel[..., None], c * (0.55 + 0.6 * (m ** 0.4)[..., None]), blk)
-    rgb *= 0.8 + 0.4 * n[..., None]
-    return Layer(rgb, hf, 0.08, nstrength=7)
+    return burlap(h, 0xb09d6c, 0.3, 131)
+
+
+def sandbag_dirty(h):
+    return burlap(h, 0x8f8157, 0.7, 137)
+
+
+def sandbag_earth(h):
+    return burlap(h, 0x6c6044, 0.55, 143)
 
 
 def concrete(h):
@@ -470,10 +485,10 @@ RURAL = [
     ('tin', 64, tin), ('leaf', 64, leaf), ('char', 64, char), ('soil', 64, soil),
 ]
 MILITARY = [
-    ('paint_grey', 192, lambda h: paint_boards(h, 0x77796c, 301)), ('paint_olive', 192, lambda h: paint_boards(h, 0x5d6040, 302)),
-    ('canvas_olive', 192, lambda h: canvas(h, 0x686a45, 303)), ('canvas_sand', 128, lambda h: canvas(h, 0x9a8c63, 304)),
-    ('corrugated', 192, tin), ('sandbag', 192, sandbag), ('concrete', 112, concrete), ('steel', 112, steel),
-    ('steel_rust', 96, lambda h: steel(h, 0.9, 311)), ('timber', 160, lambda h: plank(h, 0x8d7b5c, 0x56462f, 312)),
+    ('paint_grey', 160, lambda h: paint_boards(h, 0x77796c, 301)), ('paint_olive', 160, lambda h: paint_boards(h, 0x5d6040, 302)),
+    ('canvas_olive', 160, lambda h: canvas(h, 0x686a45, 303)), ('canvas_sand', 128, lambda h: canvas(h, 0x9a8c63, 304)),
+    ('corrugated', 160, tin), ('sandbag', 112, sandbag), ('sandbag_dirty', 112, sandbag_dirty), ('sandbag_earth', 112, sandbag_earth), ('concrete', 112, concrete), ('steel', 112, steel),
+    ('steel_rust', 96, lambda h: steel(h, 0.9, 311)), ('timber', 144, lambda h: plank(h, 0x8d7b5c, 0x56462f, 312)),
     ('tarred', 96, tarred), ('crates', 128, crates), ('camo', 128, camo), ('marking', 64, marking), ('glass', 64, glass),
 ]
 

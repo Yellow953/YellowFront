@@ -40,7 +40,7 @@ Material:
     m_Floats:
     - _AlphaClip: 0
     - _BumpScale: 1
-    - _Cull: 0
+    - _Cull: 2
     - _Cutoff: 0.5
     - _Desaturate: 0.06
     - _DetailScale: 2.2
@@ -49,7 +49,7 @@ Material:
     - _GrimeHeight: 0.9
     - _GrimeStrength: 0.3
     - _MaskSmooth: 0.5
-    - _Smoothness: 0.12
+    - _Smoothness: 0.25
     - _SnowAffect: 1
     - _Translucency: 0
     - _UpNormals: 0

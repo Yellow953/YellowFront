@@ -372,6 +372,7 @@ def build():
         k.cloth('team', (3.3 + 0.04, h - 0.08, 5.0), (2.3, 0, 0), (0, -1.45, 0), 14, 5, wave=0.14, phase=0.0, up_hint=(0, 0, 1))
         k.box('m:steel', (0.05, 1.6, 0.05), (3.33, h - 1.6, 5.0), bevel=0.0)
     k.soot_pts = []
+    k.cloth_weights['Flag'] = lambda co: min(max((co.x - 3.34) / 2.3, 0.0), 1.0)
     k.finalize(wobble=0.03)
     return k
 

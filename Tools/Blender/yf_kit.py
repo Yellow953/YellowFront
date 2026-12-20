@@ -95,6 +95,7 @@ class Kit:
         self.groups = ['Main']
         self.grp = 0
         self.soot_pts = []   # (x, y, z, radius, strength) game coords: fire darkening in the vertex AO
+        self.cloth_weights = {}      # group name -> fn(blender co) -> wave weight 0..1, written to G and B (flags: the shader waves them)
 
     # ------------------------------------------------------------ groups
     class _G:
@@ -541,7 +542,7 @@ class Kit:
 
     def _colours(self, bm, rays, dist):
         col = bm.loops.layers.float_color.new('Col')
-        ml, sl = bm.faces.layers.int['team'], bm.faces.layers.float['soot']
+        ml, sl, gl = bm.faces.layers.int['team'], bm.faces.layers.float['soot'], bm.faces.layers.int['grp']
         tree = BVHTree.FromBMesh(bm)
         rnd = random.Random(7)
         soot = [(Vector(lib.pt(x, y, z)), r, s) for x, y, z, r, s in self.soot_pts]
@@ -579,8 +580,14 @@ class Kit:
             wear[v.index] = w
         for f in bm.faces:
             team = 1.0 if f[ml] else 0.0
+            fn = self.cloth_weights.get(self.groups[f[gl]])
             for l in f.loops:
-                l[col] = (ao.get(l.vert.index, 1.0), wear.get(l.vert.index, 0.0), 0.0, team)
+                r, g, b = ao.get(l.vert.index, 1.0), wear.get(l.vert.index, 0.0), 0.0
+                if team:
+                    r = 1.0          # cloth is double-sided: its faces would occlude each other
+                if fn:
+                    r, g, b = 1.0, fn(l.vert.co), fn(l.vert.co)
+                l[col] = (r, g, b, team)
 
     # ------------------------------------------------------------ output
     def stats(self):

@@ -145,11 +145,11 @@ def build(state):
     ridge_y0 = 2.0
     if not burnt:
         H = k.thatch_hip((0, 0), WX, WZ, ridge_y0, 2.0, 3.2, over=0.4, thick=0.36, sag=0.14, holes=holes, seed=k.seed)
-        # rafters under the thatch, visible through holes and breaches
-        for sx in (-1, 1):
-            for z in (-1.6, -0.55, 0.55, 1.6):
-                k.beam('r:beam', (sx * (HX + 0.3), ridge_y0 + 0.02, z * 1.4), (sx * 0.8, ridge_y0 + 1.85, z * 0.35), 0.1, 0.1, 0.0)
-        k.beam('r:beam', (-1.6, ridge_y0 + 1.85, 0), (1.6, ridge_y0 + 1.85, 0), 0.14, 0.12, 0.01)
+        if damaged:   # rafters, visible through the holes (kept below the thatch skin so they never poke through the hips)
+            for sx in (-1, 1):
+                for z in (-1.6, -0.55, 0.55, 1.6):
+                    k.beam('r:beam', (sx * (HX + 0.2), ridge_y0 - 0.05, z * 1.3), (sx * 0.8, ridge_y0 + 1.25, z * 0.3), 0.1, 0.1, 0.0)
+            k.beam('r:beam', (-1.6, ridge_y0 + 1.3, 0), (1.6, ridge_y0 + 1.3, 0), 0.14, 0.12, 0.01)
         for h in holes:
             k.soot_pts.append((h[0], ridge_y0 + 2.0, h[1], 1.8, 0.8))
             k.soot_pts.append((h[0], ridge_y0 + 0.5, h[1], 1.6, 0.8))

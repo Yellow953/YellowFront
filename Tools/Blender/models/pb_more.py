@@ -655,13 +655,13 @@ def german_bunker():
         for t in range(3):
             k.box('m:sandbag', (w - 0.2, 0.28, 0.0 + d - 0.3 - t * 0.5 - 0.5), (0, 1.62 + t * 0.0, 0), bevel=0.06, cell=1.2, tile=8.0) if False else None
         k.box('m:sandbag', (w - 0.4, 0.4, d - 0.6), (0, 1.68, 0), bevel=0.1, cell=1.3, tile=8.0, taper=0.9)
-        camo_net(k, (-w / 2 - 1.3, -d / 2 - 1.3), (w / 2 + 1.3, -d / 2 - 1.3), 0.6, 2.3)
-        k.quad('m:camo', (-w / 2 - 1.3, 2.3, -d / 2 - 1.3), (w / 2 + 1.3, 2.3, -d / 2 - 1.3), (w / 2 + 1.3, 2.3, d / 2 + 0.3), (-w / 2 - 1.3, 2.3, d / 2 + 0.3), up_hint=(0, 1, 0), cell=1.2)
-        k.quad('m:camo', (-w / 2 - 1.3, 2.3, d / 2 + 0.3), (w / 2 + 1.3, 2.3, d / 2 + 0.3), (w / 2 + 1.3, 1.1, d / 2 + 1.0), (-w / 2 - 1.3, 1.1, d / 2 + 1.0), up_hint=(0, 1, 1), cell=1.2)
+        # camo net: a short rear/top section only, front and slit left open
+        nz0, nz1 = -d / 2 - 0.9, 0.2
+        k.quad('m:camo', (-w / 2 - 0.9, 2.2, nz0), (w / 2 + 0.9, 2.2, nz0), (w / 2 + 0.9, 2.0, nz1), (-w / 2 - 0.9, 2.0, nz1), up_hint=(0, 1, 0), cell=1.2)
         for sg in (-1, 1):
-            k.quad('m:camo', (sg * (w / 2 + 1.3), 2.3, -d / 2 - 1.3), (sg * (w / 2 + 1.3), 2.3, d / 2 + 0.3), (sg * (w / 2 + 1.9), 0.9, d / 2 + 0.6), (sg * (w / 2 + 1.9), 0.9, -d / 2 - 1.8), up_hint=(sg, 1, 0), cell=1.2)
-        for (x, z) in ((-w / 2 - 1.3, -d / 2 - 1.3), (w / 2 + 1.3, -d / 2 - 1.3), (-w / 2 - 1.3, d / 2 + 0.3), (w / 2 + 1.3, d / 2 + 0.3)):
-            k.beam('r:beam', (x, 0, z), (x, 2.4, z), 0.12, 0.12, 0.01)
+            k.quad('m:camo', (sg * (w / 2 + 0.9), 2.2, nz0), (sg * (w / 2 + 0.9), 2.0, nz1), (sg * (w / 2 + 1.4), 0.9, nz1 - 0.2), (sg * (w / 2 + 1.4), 0.9, nz0 - 0.2), up_hint=(sg, 1, 0), cell=1.2)
+        for (x, z) in ((-w / 2 - 0.9, -d / 2 - 0.9), (w / 2 + 0.9, -d / 2 - 0.9), (-w / 2 - 0.9, 0.2), (w / 2 + 0.9, 0.2)):
+            k.beam('r:beam', (x, 0, z), (x, 2.2, z), 0.12, 0.12, 0.01)
         crate_stack(k, w / 2 + 0.6, d / 2 + 0.8, 2, 4, 0.5)
         k.box('team', (1.6, 0.4, 0.06), s.W(s.L / 2, 1.1, 0.5), yaw=s.yaw, bevel=0.0)             # team board on the front sandbags
         flagpole(k, 3.4, 3.2, 5.0)

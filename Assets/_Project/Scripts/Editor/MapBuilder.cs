@@ -943,7 +943,7 @@ namespace YellowFront.EditorTools
                 float span = Mathf.Max(size.x, size.z);
                 Decal("Soil", x, z, span * 1.7f, R(0f, 360f), R(0.85f, 1.1f));
                 Decal("Stain", x + R(-1.5f, 1.5f), z + R(-1.5f, 1.5f), span * 1.1f, R(0f, 360f));
-                for (int i = 0; i < 4; i++)
+ for (int i = 0; i < (prop.Contains("Mazanka") ? 0 : 4); i++)
                 {
                     float ang = R(0f, Mathf.PI * 2f), rr = Mathf.Max(size.x, size.z) * R(0.5f, 0.7f);
                     Put("Debris", x + Mathf.Cos(ang) * rr, z + Mathf.Sin(ang) * rr, R(0f, 360f), R(0.25f, 0.5f));
@@ -1059,6 +1059,15 @@ namespace YellowFront.EditorTools
             if (prefab == null) return;
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, Deco);
             go.transform.position = Ground(new Vector3(x, 0f, z)) + Vector3.up * height;
+        }
+
+        /// <summary>Faint smoke from a burnt ruin's chimney; `local` is the chimney top in the model's own frame.</summary>
+        public void RuinSmoke(float x, float z, float yaw, Vector3 local)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Resources/Fx/RuinSmoke.prefab");
+            if (prefab == null) return;
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, Deco);
+            go.transform.position = Ground(new Vector3(x, 0f, z)) + Quaternion.Euler(0f, yaw, 0f) * local;
         }
 
         /// <summary>True where small decoration would not be in the way: off the roads and out of the base yards.</summary>

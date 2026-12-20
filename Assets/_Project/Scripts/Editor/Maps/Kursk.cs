@@ -86,13 +86,15 @@ namespace YellowFront.EditorTools
                         m.Solid(h.model, h.x, h.z, h.yaw, h.model == "IzbaC" ? new Vector3(7.8f, 3.6f, 5.8f) : new Vector3(7.4f, 3.6f, 5.6f));
                         break;
                     case KurskLayout.State.Damaged:
-                        Ruin(m, h.model, h.x, h.z, h.yaw);
+                        Ruin(m, h.model, "RuinMazanka" + (ho % 2 == 0 ? "A" : "B"), h.x, h.z, h.yaw + m.R(-9f, 9f));
                         break;
                     default:   // burnt out: the stove and chimney stand, the rest is ash and a few charred beams
-                        m.Solid("Chimney", h.x, h.z, h.yaw, new Vector3(5f, 12f, 5f));
-                        m.Decal("Scorch", h.x, h.z, 9f, m.R(0f, 360f), 1f);
-                        for (int i = 0; i < 4; i++) m.Put("Debris", h.x + m.R(-3.5f, 3.5f), h.z + m.R(-3f, 3f), m.R(0f, 360f), m.R(0.4f, 0.9f));
-                        m.Put("LogPile", h.x + m.R(-2f, 2f), h.z + away * 3f, m.R(0f, 360f), 0.35f);
+                        // stove and brick chimney stand in a field of ash and fallen beams (kit model with baked rigid-body rubble, same collision as the old chimney)
+                        bool varB = (ho + h.model.Length) % 2 == 1;
+                        float byaw = h.yaw + m.R(-9f, 9f);
+                        m.Solid("BurntMazanka" + (varB ? "B" : "A"), h.x, h.z, byaw, new Vector3(5f, 12f, 5f));
+                        m.Decal("Scorch", h.x, h.z, 10.5f, m.R(0f, 360f), 1f);
+                        m.RuinSmoke(h.x, h.z, byaw, varB ? new Vector3(-0.85f, 4.5f, -0.5f) : new Vector3(-0.75f, 4.95f, -0.5f));
                         break;
                 }
                 // two fruit trees and a stretch of fence in the garden
@@ -171,9 +173,9 @@ namespace YellowFront.EditorTools
             Debug.Log($"[KurskCount] trees={trees} shrubs={shrubs} houses={KurskLayout.Village.Length} church=1 windmill=1 folds={m.Def.folds.Length} placed: " + string.Join(", ", System.Linq.Enumerable.Select(m.Placed, kv => $"{kv.Key}={kv.Value}")));
         }
 
-        static void Ruin(MapBuilder m, string prop, float x, float z, float yaw)
+        static void Ruin(MapBuilder m, string layoutModel, string prop, float x, float z, float yaw)
         {
-            var size = prop switch
+            var size = layoutModel switch
             {
                 "RuinHouseA" => new Vector3(10f, 4.4f, 7f), "RuinHouseC" => new Vector3(9f, 4.0f, 6.6f), "RuinHouseD" => new Vector3(10.8f, 4.6f, 6.4f),
                 "RuinHouseE" => new Vector3(7f, 3.6f, 7f), _ => new Vector3(7.4f, 3.8f, 6f),
@@ -183,9 +185,6 @@ namespace YellowFront.EditorTools
             // (positive scale only: negative scale breaks BoxColliders and NavMesh carving; variety comes from yaw + footprint)
             float sc = m.R(0.94f, 1.1f);
             root.transform.localScale = new Vector3(sc * m.R(0.92f, 1.08f), sc, sc * m.R(0.92f, 1.08f));
-            for (int i = 0; i < 3; i++)    // rubble spilt inside and outside the walls
-                m.Put("Debris", x + m.R(-size.x * 0.6f, size.x * 0.6f), z + m.R(-size.z * 0.6f, size.z * 0.6f), m.R(0f, 360f), m.R(0.4f, 0.95f));
-            if (m.R() < 0.25f) m.Put("LogPile", x + m.R(-3f, 3f), z + m.R(-2f, 2f), m.R(0f, 360f), 0.35f);    // fallen, charred beams
             for (int i = 0; i < 1; i++)
                 m.Put("BushB", x + m.R(-6.5f, 6.5f), z + (m.R() > 0.5f ? 1f : -1f) * (size.z * 0.5f + m.R(0.5f, 2f)), m.R(0f, 360f), m.R(0.6f, 1f));
         }

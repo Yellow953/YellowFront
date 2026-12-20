@@ -67,6 +67,18 @@ namespace YellowFront.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>A thin, slow column for smouldering ruins: a handful of big soft puffs that fade out; the quality preset scales it (QualitySmoke).</summary>
+        public static void BuildRuinSmoke()
+        {
+            smoke = Mat("Smoke", false);
+            Save("RuinSmoke", root =>
+            {
+                Loop(root, smoke, new Color(0.34f, 0.32f, 0.3f, 0.2f), 2.2f, 7f, 10f, 1.1f, 2.6f, 0.9f, 0.12f);
+                root.AddComponent<QualitySmoke>();
+            }, true);
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>Flakes falling through a wide box above the view.</summary>
         static void Drift(GameObject root, Material mat, Color color, float rate, float size0, float size1, float fall)
         {

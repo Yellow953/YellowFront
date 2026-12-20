@@ -29,15 +29,15 @@ def hsh(a, b, k=0):
     return hm.cell_hash(a, b, k)
 
 
-def profile(pts, seed, jag=0.1):
+def profile(pts, seed, jag=0.1, floor=0.12):
     """piecewise-linear wall-top height along the wall with a little deterministic jag."""
     def fn(x):
         for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
             if x0 <= x <= x1:
                 t = (x - x0) / max(1e-6, x1 - x0)
                 h = y0 + (y1 - y0) * t
-                return max(0.12, h + (hsh(round(x * 4), seed) - 0.5) * 2 * jag * (1 if h < WH - 0.01 else 0))
-        return max(0.12, pts[-1][1])
+                return max(floor, h + (hsh(round(x * 4), seed) - 0.5) * 2 * jag * (1 if h < WH - 0.01 else 0))
+        return max(floor, pts[-1][1])
     return fn
 
 
@@ -56,7 +56,7 @@ def swing(pivot, axis, deg):
 
 
 # ------------------------------------------------------------------ walls and openings
-def wall_key(name, patches):
+def wall_key(name, patches, burnt=False):
     mine = [p for p in patches if p[0] == name]
 
     def fn(x, y):
@@ -70,7 +70,7 @@ def wall_key(name, patches):
             if d < rad + 0.26:
                 return 'r:clay'
         if y < 0.5:
-            return 'r:band_blue' if hsh(x, y, 1) > 0.15 else 'r:clay'
+            return 'r:band_blue' if hsh(x, y, 1) > (0.55 if burnt else 0.15) else 'r:clay'
         return 't:plaster'
     return fn
 
@@ -162,7 +162,7 @@ def build_walls(k, tops, patches, damaged, door_mode, brk_for, burnt=False):
                 continue
             ops.append((c, y0, w, h, kind))
         o4 = [(c, y0, w, h) for c, y0, w, h, _ in ops]
-        k.wall(wall_key(name, patches), s.a, s.b, WH, s.out, cell=0.3, openings=o4, top_fn=top, yticks=(0.5,), cap=0.3, cap_key='r:char' if burnt else 'r:clay')
+        k.wall(wall_key(name, patches, burnt), s.a, s.b, WH, s.out, cell=0.25, openings=o4, top_fn=top, yticks=(0.5,), cap=0.3, cap_key='r:char' if burnt else 'r:clay')
         inner = Side((s.a[0] - s.out[0] * 0.3, s.a[1] - s.out[1] * 0.3), (s.b[0] - s.out[0] * 0.3, s.b[1] - s.out[1] * 0.3), (-s.out[0], -s.out[1]))
         k.wall((lambda x, y: 'r:char') if burnt else (lambda x, y: 't:plaster'), inner.a, inner.b, WH, inner.out, cell=1.2, openings=o4, top_fn=top)
         for (c, y0, w, h, kind) in ops:
@@ -173,7 +173,7 @@ def build_walls(k, tops, patches, damaged, door_mode, brk_for, burnt=False):
                 window(k, s, c, y0, w, h, brk_for(name, c), name)
             else:
                 door(k, s, c, y0, w, h, door_mode, k.rng)
-    k.box('r:char' if burnt else 'r:plank_dark', (WX - 0.6, 0.05, WZ - 0.6), (0, 0.02, 0), bevel=0.0, cell=1.5)
+    k.box('r:soil' if burnt else 'r:plank_dark', (WX - 0.6, 0.05, WZ - 0.6), (0, 0.02, 0), bevel=0.0, cell=1.5)
 
 
 # ------------------------------------------------------------------ rigid-body drop
@@ -318,7 +318,9 @@ def fill_chunk_geometry(k, chunks, with_bricks=False):
         k.tmat = gtrans(c.M)
         w, h, d = c.size
         if c.kind == 'box':
-            k.box(c.key, (w, h, d), (0, -h / 2, 0), bevel=(min(0.025, h * 0.25, w * 0.2, d * 0.2) if min(w, h, d) > 0.1 else 0.0), tile=None)
+            lump = c.key in ('r:clay', 't:plaster') and min(w, h, d) > 0.07
+            k.box(c.key, (w, h, d), (0, -h / 2, 0), bevel=(min(0.025, h * 0.25, w * 0.2, d * 0.2) if min(w, h, d) > 0.1 else 0.0),
+                  taper=k.r(0.5, 0.92) if lump else 1.0, tilt=k.r(-0.5, 0.5) * w * 0.3 if lump else 0.0)
         elif c.kind == 'beam':
             k.beam(c.key, (-w / 2, 0, 0), (w / 2, 0, 0), d, h, 0.012)
         elif c.kind == 'blob':
@@ -327,7 +329,7 @@ def fill_chunk_geometry(k, chunks, with_bricks=False):
 
 
 # ------------------------------------------------------------------ the two states
-CLAY_KEYS = ['r:clay', 'r:clay', 't:plaster', 'r:clay', 't:plaster']
+CLAY_KEYS = ['r:clay', 'r:clay', 'r:clay', 'r:clay', 't:plaster']
 
 
 def chunk_clay(rng, big=False):
@@ -343,19 +345,19 @@ def build_damaged(variant):
     if A:
         tops = {'RIGHT': profile([(0, WH), (0.8, WH), (1.3, 1.5), (1.9, 0.7), (2.8, 0.45), (3.5, 0.95), (4.2, 0.55), (4.8, 0.4)], 3),
                 'BACK': profile([(0, 0.4), (0.9, 0.62), (1.6, 1.25), (2.3, WH), (6.6, WH)], 4)}
-        holes = [(2.1, -0.8, 1.6), (1.3, -1.7, 0.9), (-2.0, 1.0, 0.6)]
+        holes = [(2.1, -0.8, 1.9), (1.2, -1.8, 0.9), (-2.0, 1.1, 0.9)]
         door_mode = 'hang'
         spill = [((HX, 0, -0.9), (1.0, 0, -0.35), 1.8), ((HX, 0, 0.7), (1.0, 0, 0.0), 1.5), ((HX - 0.3, 0, -HZ), (0.6, 0, -1.0), 1.3)]
         patch_seed = 3
     else:
         tops = {'BACK': profile([(0, WH), (1.0, WH), (1.6, 1.3), (2.4, 0.6), (3.4, 0.45), (4.5, 0.85), (5.4, 0.5), (6.6, 0.35)], 6),
                 'LEFT': profile([(0, 0.35), (0.7, 0.6), (1.4, 1.3), (2.1, WH), (4.8, WH)], 7)}
-        holes = [(-1.1, -0.9, 1.35), (2.1, 0.6, 0.55)]
+        holes = [(-1.1, -0.9, 1.5), (-1.6, 0.9, 1.2), (2.1, 0.6, 0.6)]
         door_mode = 'gone'
         spill = [((0.0, 0, -HZ), (-0.2, 0, -1.0), 2.2), ((-HX, 0, -HZ + 0.4), (-1.0, 0, -0.7), 1.2), ((2.0, 0, -HZ), (0.2, 0, -1.0), 1.5)]
         patch_seed = 9
     k.rng.seed(patch_seed)
-    patches = make_patches(k, tops, 3)
+    patches = make_patches(k, tops, 2)
 
     def brk(name, c):
         r = random.Random(int(c * 100) + sum(map(ord, name)) % 97 + seed)
@@ -453,17 +455,17 @@ def build_burnt(variant):
     k = yk.Kit(seed=seed)
     rng = random.Random(seed * 5)
     if A:
-        tops = {'FRONT': profile([(0, 0.35), (1.2, 0.8), (2.0, 0.3), (3.0, 0.2), (4.6, 0.5), (6.6, 0.9)], 1, 0.15),
-                'RIGHT': profile([(0, 0.9), (1.1, 0.4), (2.2, 0.25), (3.4, 0.8), (4.8, 1.1)], 2, 0.15),
-                'BACK': profile([(0, 1.1), (1.0, 1.7), (2.2, 1.3), (3.3, 0.45), (5.0, 0.3), (6.6, 0.6)], 3, 0.15),
-                'LEFT': profile([(0, 0.7), (1.0, 0.3), (2.6, 0.2), (3.7, 0.5), (4.8, 0.3)], 4, 0.15)}
+        tops = {'FRONT': profile([(0, 0.35), (1.0, 0.9), (1.9, 0.08), (3.4, 0.08), (4.6, 0.4), (5.4, 0.08), (6.6, 0.7)], 1, 0.1, 0.08),
+                'RIGHT': profile([(0, 0.9), (1.1, 0.3), (1.8, 0.08), (3.0, 0.08), (3.6, 0.9), (4.8, 1.1)], 2, 0.1, 0.08),
+                'BACK': profile([(0, 1.1), (1.0, 1.7), (2.0, 1.2), (2.8, 0.3), (3.6, 0.08), (5.4, 0.08), (6.6, 0.5)], 3, 0.1, 0.08),
+                'LEFT': profile([(0, 0.7), (0.9, 0.2), (1.8, 0.08), (3.4, 0.08), (4.0, 0.5), (4.8, 0.25)], 4, 0.1, 0.08)}
         posts = [(HX - 0.15, HZ - 0.15, 1.1), (-HX + 0.15, HZ - 0.15, 0.6), (-HX + 0.15, -HZ + 0.15, 1.5), (HX - 0.15, -HZ + 0.15, 0.0)]
         ch_top, ch_lean = 4.6, 0.09
     else:
-        tops = {'FRONT': profile([(0, 0.2), (1.5, 0.55), (2.6, 0.2), (4.2, 0.3), (5.4, 1.0), (6.6, 0.4)], 5, 0.15),
-                'RIGHT': profile([(0, 0.4), (1.6, 0.2), (3.0, 0.65), (4.0, 1.25), (4.8, 0.5)], 6, 0.15),
-                'BACK': profile([(0, 0.3), (1.4, 0.7), (2.0, 0.3), (3.8, 0.25), (5.2, 1.0), (6.6, 1.35)], 7, 0.15),
-                'LEFT': profile([(0, 1.3), (0.8, 0.8), (2.0, 0.25), (3.4, 0.35), (4.8, 0.8)], 8, 0.15)}
+        tops = {'FRONT': profile([(0, 0.08), (1.4, 0.5), (2.6, 0.08), (4.2, 0.08), (5.2, 0.95), (6.6, 0.3)], 5, 0.1, 0.08),
+                'RIGHT': profile([(0, 0.3), (1.4, 0.08), (2.6, 0.08), (3.6, 0.6), (4.2, 1.25), (4.8, 0.4)], 6, 0.1, 0.08),
+                'BACK': profile([(0, 0.2), (1.4, 0.7), (2.0, 0.08), (3.6, 0.08), (5.0, 0.9), (6.6, 1.35)], 7, 0.1, 0.08),
+                'LEFT': profile([(0, 1.3), (0.8, 0.8), (1.8, 0.08), (3.4, 0.08), (4.0, 0.3), (4.8, 0.6)], 8, 0.1, 0.08)}
         posts = [(HX - 0.15, HZ - 0.15, 0.0), (-HX + 0.15, HZ - 0.15, 1.3), (-HX + 0.15, -HZ + 0.15, 0.5), (HX - 0.15, -HZ + 0.15, 1.0)]
         ch_top, ch_lean = 4.1, -0.07
     k.rng.seed(seed)
@@ -473,10 +475,10 @@ def build_burnt(variant):
     # stove (whitewashed, sooted) and the brick chimney standing
     cx, cz = STOVE
     k.box('r:stove', (1.5, 1.35, 1.25), (cx, 0.0, cz), bevel=0.06, cell=0.5)
-    k.box('t:plaster', (0.62, 1.6, 0.62), (cx, 1.35, cz), bevel=0.035, taper=0.95, tile=2.0, cell=0.8, tilt=ch_lean * 0.4)
-    k.box('r:brick', (0.6, ch_top - 2.95, 0.6), (cx + ch_lean * 0.4 * 1.0, 2.95, cz), bevel=0.02, taper=0.9, tilt=ch_lean)
+    k.box('t:plaster', (0.62, ch_top - 0.75 - 1.35, 0.62), (cx, 1.35, cz), bevel=0.035, taper=0.95, tile=2.0, cell=0.8, tilt=ch_lean * 0.4)
+    k.box('r:brick', (0.6, 0.75, 0.6), (cx + ch_lean * 0.4, ch_top - 0.75, cz), bevel=0.02, taper=0.92, tilt=ch_lean * 0.6)
     k.box('r:brick', (0.38, 0.22, 0.3), (cx + ch_lean * 1.4, ch_top, cz + 0.12), bevel=0.02, yaw=15)   # broken crown
-    k.soot_pts += [(cx, 1.4, cz, 1.6, 0.5), (cx, 3.2, cz, 1.4, 0.42), (cx, ch_top, cz, 1.0, 0.55), (0.0, 0.4, 0.0, 4.5, 0.65)]
+    k.soot_pts += [(cx, 1.4, cz, 1.6, 0.55), (cx, 3.0, cz, 1.6, 0.5), (cx, ch_top, cz, 1.4, 0.7), (0.0, 0.4, 0.0, 4.5, 0.65)]
 
     # corner posts: charred stubs of different height
     statics_posts = []

@@ -70,6 +70,37 @@ namespace YellowFront.EditorTools
             EditorSceneManager.OpenScene("Assets/_Project/Scenes/Skirmish_Kursk.unity", OpenSceneMode.Single);   // reload: nothing from this shot is saved
         }
 
+        static Texture2D prevWind;
+
+        /// <summary>Play-mode wind check: renders the steppe/wheat spot, saves it, and returns how much it differs from the previous call (mean absolute pixel difference, 0-255).</summary>
+        public static string WindFrame(string tag, int i, float x = -62f, float z = -52f, float yaw = 80f, float h = 20f)
+        {
+            var rig = GameObject.Find("CameraRig");
+            var cam = rig.GetComponentInChildren<Camera>();
+            var so = new SerializedObject(rig.GetComponent<YellowFront.Core.RTSCamera>());
+            float pn = so.FindProperty("pitchNear").floatValue, pf = so.FindProperty("pitchFar").floatValue, hmin = so.FindProperty("minHeight").floatValue, hmax = so.FindProperty("maxHeight").floatValue;
+            float pitch = Mathf.Lerp(pn, pf, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(hmin, hmax, h)));
+            rig.transform.position = new Vector3(x, 0f, z); rig.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            cam.transform.localPosition = new Vector3(0f, h, -h / Mathf.Tan(pitch * Mathf.Deg2Rad)); cam.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            var rt = new RenderTexture(960, 540, 24, RenderTextureFormat.ARGB32);
+            var tex = new Texture2D(960, 540, TextureFormat.RGB24, false);
+            cam.targetTexture = rt;
+            foreach (var wf in Object.FindObjectsByType<YellowFront.Core.WheatField>(FindObjectsInactive.Exclude)) wf.DrawFor(cam);
+            cam.Render();
+            RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 960, 540), 0, 0); tex.Apply(); RenderTexture.active = null; cam.targetTexture = null;
+            string dir = Path.GetFullPath("Screenshots/ArtPass"); Directory.CreateDirectory(dir);
+            File.WriteAllBytes($"{dir}/Wind_{tag}_{i}.png", tex.EncodeToPNG());
+            float diff = -1f;
+            if (prevWind != null)
+            {
+                var a = prevWind.GetRawTextureData<byte>(); var b = tex.GetRawTextureData<byte>(); long sum = 0;
+                for (int k = 0; k < a.Length; k++) sum += System.Math.Abs(a[k] - b[k]);
+                diff = sum / (float)a.Length;
+            }
+            prevWind = tex; Object.Destroy(rt);
+            return $"frame {i} t={Time.time:F2}s meanAbsDiff vs previous = {diff:F3}";
+        }
+
         public static void Run(string map, string tag)
         {
             EditorSceneManager.OpenScene($"Assets/_Project/Scenes/Skirmish_{map}.unity", OpenSceneMode.Single);

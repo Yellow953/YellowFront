@@ -82,6 +82,58 @@ def dashed_rect(d, half, col):
             d.line([(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n), (x0 + (x1 - x0) * (i + 1) / n, y0 + (y1 - y0) * (i + 1) / n)], fill=col, width=2)
 
 
+def in_poly(p, poly):
+    c = False
+    for i in range(len(poly)):
+        a, b = poly[i], poly[(i + 1) % len(poly)]
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]: c = not c
+    return c
+
+
+def route_table(blocked, label):
+    """Dijkstra on a 2 m grid (8 neighbours); blocked(x, z) -> bool. Returns walking distance (m) from each HQ to each supply centre."""
+    import heapq
+    N = 200
+    free = [[not blocked(-200 + (i + .5) * 2, -200 + (j + .5) * 2) for i in range(N)] for j in range(N)]
+    cell = lambda x, z: (int((x + 200) // 2), int((z + 200) // 2))
+
+    def nearest_free(x, z):
+        i0, j0 = cell(x, z)
+        for r in range(0, 12):
+            for di in range(-r, r + 1):
+                for dj in range(-r, r + 1):
+                    i, j = i0 + di, j0 + dj
+                    if 0 <= i < N and 0 <= j < N and free[j][i]: return i, j
+        return i0, j0
+
+    def dijk(start):
+        dist = {start: 0.0}; h = [(0.0, start)]
+        while h:
+            dd, (i, j) = heapq.heappop(h)
+            if dd > dist.get((i, j), 1e9): continue
+            for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                a, b = i + di, j + dj
+                if 0 <= a < N and 0 <= b < N and free[b][a] and (di == 0 or dj == 0 or (free[j][a] and free[b][i])):
+                    nd = dd + (2.0 if di == 0 or dj == 0 else 2.828)
+                    if nd < dist.get((a, b), 1e9): dist[(a, b)] = nd; heapq.heappush(h, (nd, (a, b)))
+        return dist
+    res = {}
+    for who, hq in (("player", PLAYER_HQ), ("enemy", ENEMY_HQ)):
+        dist = dijk(nearest_free(*hq))
+        res[who] = {}
+        for name, x, z, r, home in SUPPLIES:
+            res[who][name] = round(dist.get(nearest_free(x, z), float("nan")))
+    print(label, res)
+    return res
+
+
+def route_lines(res):
+    out = ["# Walking distance HQ -> supply (m)", "              player   enemy"]
+    for name, *_ in SUPPLIES:
+        out.append("%-9s %7s %7s" % (name, res["player"][name], res["enemy"][name]))
+    return out
+
+
 def common(d, base_col, text_col):
     dashed_rect(d, PLAY, text_col)
     for name, x, z, r, home in SUPPLIES:
@@ -122,14 +174,14 @@ def berlin():
 
     # --- streets (existing lane structure kept) + new breaks of the grid
     streets = [[(0, -190), (0, 190)], [(-44, -72), (-44, 2), (-44, 60)], [(44, -60), (44, 2), (44, 82)],
-               [(-190, 2), (190, 2)], [(-190, -42), (190, -42)], [(-190, 46), (190, 46)], [(-45, -72), (0, -72)], [(0, 82), (45, 82)]]
-    diagonal = [(-150, -112), (-96, -52), (-44, -15), (-26, 0), (-17, 7)]      # new diagonal avenue ending in the square (Charlottenburger Chaussee)
-    diag2 = [(150, 100), (96, 70), (60, 44), (30, 28), (6, 20)]               # short second diagonal in the north-east
-    square = (-12, 14, 19)
-    canal = smooth([(-200, -14), (-110, -13), (-44, -12), (0, -11), (26, -8), (40, 4), (52, 16), (70, 19), (120, 18), (200, 16)], 6)
-    bridges = [(-44, -12, 90), (0, -11, 90), (44, 11, 90)]
+               [(-190, 2), (190, 2)], [(-190, -42), (190, -42)], smooth([(-190, 46), (-70, 46), (-46, 52), (-38, 58), (-10, 58), (-2, 52), (8, 46), (190, 46)], 6), [(-45, -72), (0, -72)], [(0, 82), (45, 82)]]
+    diagonal = [(-150, -112), (-96, -52), (-52, -17), (-30, -5), (-18, 0)]      # new diagonal avenue ending in the square (Charlottenburger Chaussee)
+    diag2 = [(150, 100), (96, 70), (60, 48), (30, 36), (6, 31)]               # short second diagonal in the north-east
+    square = (-12, 14, 19)   # kept as the plaza centre / radius for the dressing
+    canal = smooth([(-200, -12), (-120, -12), (-80, -12), (-60, -8), (-44, 0.5), (-28, 9), (-12, 14), (6, 14), (26, 14), (44, 14), (70, 14), (120, 14), (200, 14)], 6)
+    bridges = [(-44, 0.5, 9, 18), (-12, 14, 36, 16), (44, 14, 9, 18)]   # x, z, width, length; the middle one is the bridge plaza
     tiergarten = [(-170, -4), (-96, 0), (-90, 36), (-98, 78), (-100, 126), (-170, 132)]
-    reichstag = (-24, 36, 30, 16)
+    reichstag = (-25, 42, 24, 15)
     gate = (0, 40)
     L.update(streets=streets, diagonals=[diagonal, diag2], square=square, canal=canal, bridges=bridges, tiergarten=tiergarten, reichstag=reichstag, gate=gate)
 
@@ -137,27 +189,26 @@ def berlin():
     for s in streets + [diagonal, diag2]:
         line(d, s, 16 if s in (streets[0], diagonal) else 13, (150, 140, 124))     # pavements
         line(d, s, 7.4, (104, 100, 96))                                           # carriageway
-    circ(d, square[0], square[1], square[2], fill=(150, 140, 124), outline=(104, 100, 96), width=5)
-    circ(d, square[0], square[1], square[2] - 5, fill=(124, 120, 108))
+    rect(d, -12, 14, 38, 34, 0, (150, 140, 124), (104, 100, 96))
+    rect(d, -12, 14, 33, 29, 0, (124, 120, 108))
     line(d, canal, 11, (92, 118, 140), cap=False)
     line(d, canal, 11.5, (92, 118, 140), cap=False)
-    for bx, bz, _ in bridges:
-        line(d, [(bx, bz - 9), (bx, bz + 9)] if bx != 44 else [(bx, bz - 9), (bx, bz + 9)], 13, (150, 140, 124), cap=False)
-        line(d, [(bx, bz - 9), (bx, bz + 9)], 7.4, (104, 100, 96), cap=False)
+    for bx, bz, bw, bl in bridges:
+        rect(d, bx, bz, bw + 6, bl, 0, (150, 140, 124)); rect(d, bx, bz, bw, bl, 0, (124, 120, 108) if bw > 20 else (104, 100, 96))
     # tram tracks (z=-42 east-west, x=0 avenue south of the canal) and wire poles
-    trams = [[(-190, -43.2), (190, -43.2)], [(-1.6, -190), (-1.6, -16)], [(-1.6, 6), (-1.6, 80)]]
+    trams = [[(-190, -43.2), (190, -43.2)], [(-1.6, -190), (-1.6, 80)]]
     poles = []
     for t in trams:
         line(d, t, 0.9, (40, 40, 40), cap=False)
         a, b = t[0], t[1]; n = int(math.hypot(b[0] - a[0], b[1] - a[1]) / 24)
         for i in range(n + 1):
             p = (a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)
-            if max(abs(p[0]), abs(p[1])) <= PLAY + 10 and dist_line(p, canal) > 10:
+            if max(abs(p[0]), abs(p[1])) <= PLAY + 10 and (abs(p[1] - 14) > 20 or abs(p[0] + 12) > 22 or abs(p[0]) > 30):
                 poles.append(p); circ(d, p[0], p[1], 1.0, fill=(20, 20, 20))
     L.update(trams=trams, wirePoles=poles)
 
     # --- rubble mountains used as lane shapers (partly block side streets)
-    rubble = [(-86, 2, 9), (-24, -42, 7), (24, -42, 6), (84, -42, 8), (-120, 46, 8), (96, 46, 9), (60, 2, 7), (44, 58, 6), (-44, -58, 6), (112, 2, 7)]
+    rubble = [(-86, 2, 9), (-24, -42, 7), (24, -42, 6), (84, -42, 8), (-120, 46, 8), (96, 46, 9), (88, 2, 7), (44, 62, 6), (-44, -58, 6), (60, -42, 6)]
     for x, z, r in rubble:
         circ(d, x, z, r, fill=(120, 96, 78), outline=(84, 62, 48), width=2)
         for _ in range(7):
@@ -174,11 +225,11 @@ def berlin():
             p = (x, z)
             if dist_line(p, canal) < 13: continue
             if any(dist_line(p, s) < 11 for s in streets + [diagonal, diag2]): continue
-            if math.hypot(x - square[0], z - square[1]) < square[2] + 12: continue
+            if abs(x + 12) < 36 and abs(z - 14) < 32: continue
             if math.hypot(x - PLAYER_HQ[0], z - PLAYER_HQ[1]) < 46 or math.hypot(x - ENEMY_HQ[0], z - ENEMY_HQ[1]) < 46: continue
             if any(math.hypot(x - sx, z - sz) < sr + 12 for _, sx, sz, sr, _ in SUPPLIES): continue
             if any(math.hypot(x - rx, z - rz) < rr + 8 for rx, rz, rr in rubble): continue
-            if abs(x - reichstag[0]) < 30 and abs(z - reichstag[1]) < 18: continue
+            if abs(x - reichstag[0]) < 26 and abs(z - reichstag[1]) < 16: continue
             if abs(x - gate[0]) < 20 and abs(z - gate[1]) < 14: continue
             if Image.new("L", (1, 1)) and False: pass
             cand.append((x + rnd.uniform(-1.5, 1.5), z + rnd.uniform(-1.5, 1.5), w, h, rnd.choice([0, 0, 180])))
@@ -220,23 +271,23 @@ def berlin():
     flak = (170, 135)
     rect(d, flak[0], flak[1], 38, 38, 0, (90, 90, 96), (20, 20, 20)); text(d, flak[0], flak[1], "FLAK\nTOWER", 14, (240, 240, 240))
     L["flakTower"] = flak
-    for bx, bz, yaw in bridges:
-        rect(d, bx, bz, 9, 18, 0, (170, 150, 120), (40, 30, 20))
+    text(d, -36, 24, "BRIDGE PLAZA", 13, (20, 20, 20), bg=(255, 255, 255))
     text(d, -150, -22, "LANDWEHR CANAL (impassable)", 15, (255, 255, 255), bg=(60, 90, 120))
     text(d, -130, 100, "TIERGARTEN EDGE\nshattered trees, stumps", 15, (30, 50, 20), bg=(220, 232, 200))
 
     # --- barricades, U-Bahn, wrecks, craters
-    bar = [(0, -42, "tram"), (-44, -42, "rubble"), (44, -42, "at"), (-44, 46, "tram"), (0, 46, "rubble"), (44, 46, "at"),
-           (-44, -4, "rubble"), (0, -4, "tram"), (44, 18, "at"), (-44, -66, "at"), (44, -52, "rubble"), (0, 70, "tram"), (0, -66, "at")]
+    bar = [(0, -42, "tram"), (-44, -42, "rubble"), (44, -42, "at"), (-44, 46, "tram"), (0, 47, "rubble"), (44, 46, "at"),
+           (-44, -10, "rubble"), (-44, 12, "rubble"), (-12, -6, "tram"), (-12, 34, "tram"), (44, 3, "at"), (44, 25, "at"),
+           (-44, -66, "at"), (44, -52, "rubble"), (0, 70, "tram"), (0, -66, "at")]
     for x, z, k in bar:
         col = {"tram": (190, 40, 40), "rubble": (110, 80, 60), "at": (50, 50, 50)}[k]
         rect(d, x, z, 9, 2.6, 0 if k != "at" else 0, col, (0, 0, 0))
     L["barricades"] = [dict(x=x, z=z, kind=k) for x, z, k in bar]
-    ub = [(-27, -49), (17, -35), (-60, 9), (62, 52), (-8, 56)]
+    ub = [(-27, -49), (17, -35), (-62, 26), (62, 52), (14, 62)]
     for x, z in ub:
         rect(d, x, z, 5, 4, 0, (30, 110, 70), (0, 0, 0)); text(d, x + 4, z, "U", 14, (20, 70, 40), anchor="lm")
     L["ubahn"] = ub
-    wr = [(-9, -30, "tank"), (9, 24, "tank"), (-36, -42, "tank"), (36, 46, "truck"), (38, -34, "truck"), (56, 2, "tank"), (-44, 30, "tram"), (30, 2, "tram"), (44, -26, "tram")]
+    wr = [(-9, -30, "tank"), (9, 36, "tank"), (-36, -42, "tank"), (36, 52, "truck"), (38, -34, "truck"), (56, 2, "tank"), (-44, 30, "tram"), (30, -4, "tram"), (44, -26, "tram")]
     for x, z, k in wr: circ(d, x, z, 3, fill=(30, 30, 30), outline=(200, 80, 20), width=2)
     L["wrecks"] = wr
     cr = [(-18, -26), (14, -52), (26, 18), (-30, 34), (8, -12), (-12, 50), (52, -18), (-56, 20), (20, 60), (-22, -60), (34, -34), (-52, -30), (0, -30), (-8, 22), (12, 34), (-34, -8), (54, 30), (-14, -44), (4, 66), (-40, 56), (38, 4), (-3, 4)]
@@ -261,6 +312,17 @@ def berlin():
         text(d, lx, -108, nm, 14, (60, 60, 60), bg=(240, 236, 225))
     L["lanes"] = [dict(x=lx) for lx in lane_x]
 
+    def b_blocked(x, z):
+        if abs(x) > 195 or abs(z) > 195: return True
+        if dist_line((x, z), canal) < 5.5 and not any(abs(x - bx) <= bw / 2 and abs(z - bz) <= bl / 2 for bx, bz, bw, bl in bridges): return True
+        for b in blds:
+            hw, hd = (b["w"] / 2 + 1, b["d"] / 2 + 1)
+            if abs(x - b["x"]) < hw and abs(z - b["z"]) < hd: return True
+        if abs(x - reichstag[0]) < reichstag[2] / 2 + 1 and abs(z - reichstag[1]) < reichstag[3] / 2 + 1: return True
+        if abs(x - flak[0]) < 20 and abs(z - flak[1]) < 20: return True
+        if any(abs(x - gate[0] - dx) < 1.5 and abs(z - gate[1]) < 3 for dx in (-5.5, 5.5)): return True
+        return any(math.hypot(x - rx, z - rz) < rr * .85 for rx, rz, rr in rubble)
+    routes = route_table(b_blocked, "berlin"); L["routes"] = routes
     cnt = {k: sum(1 for b in blds if b["state"] == k) for k in cols_s}
     tot = len(blds)
     ruined = cnt["shell"] + cnt["collapsed"]
@@ -270,18 +332,18 @@ def berlin():
            ("dot", (120, 96, 78), "rubble mountain (lane shaper)"), ("box", (190, 40, 40), "barricade: tram car"), ("box", (110, 80, 60), "barricade: rubble"),
            ("box", (50, 50, 50), "barricade: anti-tank obstacles"), ("box", (30, 110, 70), "U-Bahn entrance"), ("line", (40, 40, 40), "tram track + wire poles"),
            ("dot", (30, 30, 30), "burnt wreck"), ("dot", (70, 56, 44), "crater"), ("dot", (70, 50, 30), "shattered tree / stump"),
-           ("box", (92, 118, 140), "Landwehr Canal, 3 bridges"), ("ring", (230, 190, 40), "supply / resource point")],
+           ("box", (92, 118, 140), "Landwehr Canal (3 bridges, centre = plaza)"), ("ring", (230, 190, 40), "supply / resource point")],
           ["# Buildings: %d blocks" % tot,
            "intact   %2d  (%d%%)" % (cnt["intact"], round(100 * cnt["intact"] / tot)),
            "damaged  %2d  (%d%%)" % (cnt["damaged"], round(100 * cnt["damaged"] / tot)),
            "shell    %2d  (%d%%)" % (cnt["shell"], round(100 * cnt["shell"] / tot)),
            "collapsed %2d (%d%%)" % (cnt["collapsed"], round(100 * cnt["collapsed"] / tot)),
            "ruined + shell + collapsed = %d%%" % round(100 * ruined / tot), "",
-           "# Layout changes vs today", "diagonal avenue + round square at centre",
-           "canal crosses all 3 lanes, 1 bridge each", "rubble mountains narrow 10 side streets",
+           "# Layout changes vs today", "diagonal avenue SW + NE diagonal to plaza",
+           "canal re-routed: 3 lane bridges, centre = plaza", "rubble mountains narrow 10 side streets",
            "13 barricades at intersections + bridgeheads", "no intact block within 24 m of a lane",
-           "Reichstag by the centre supply, Gate at (0,40)", "flak tower on the NE map edge", "",
-           "# Unchanged", "HQ spawns, 5 supply points, 3 lanes,", "street grid endpoints, base yards"],)
+           "Reichstag N of plaza, clear of ring + lanes", "flak tower on the NE map edge", "",
+           "# Unchanged", "HQ spawns, 5 supply points, 3 lanes,", "street grid endpoints, base yards", ""] + route_lines(routes))
     im.save(os.path.join(OUT, "Berlin_plan.png"))
     json.dump(L, open(os.path.join(HERE, "berlin_layout.json"), "w"), indent=1)
     return cnt, tot
@@ -299,7 +361,7 @@ def moscow():
         circ(d, rnd.uniform(-190, 190), rnd.uniform(-190, 190), rnd.uniform(14, 34), fill=(222, 230, 240))
 
     river = smooth([(-200, -26), (-120, -30), (-60, -33), (0, -30), (50, -36), (110, -38), (200, -33)], 6)
-    rail = [(-200, 58), (-120, 55), (-60, 50), (20, 48), (100, 52), (200, 58)]   # embankment (north of the south base, south of the enemy yard)
+    rail = [(-200, 46), (-120, 44), (-60, 42), (20, 41), (100, 43), (200, 46)]   # embankment: 8 m south of the enemy yard edge (yard ring r38 -> z 50)
     L.update(river=river, railway=rail)
     # forests: birch (pale) and spruce (dark) belts and groves
     spruce = [[(-200, -200), (-150, -190), (-110, -140), (-130, -90), (-200, -80)],        # SW edge
@@ -317,7 +379,7 @@ def moscow():
     # tracks (packed snow, same lanes as before)
     tracks = [[(0, -78), (-6, -50), (-3, -30), (4, 10), (-3, 50), (0, 88)], [(-44, -72), (-48, -30), (-42, 20), (-44, 60)], [(44, -60), (46, -30), (42, 20), (44, 82)],
               [(-190, 2), (-100, -2), (-44, 6), (0, 4), (44, 6), (100, 0), (190, 4)], [(-190, -62), (-100, -60), (0, -62), (100, -60), (190, -64)],
-              [(-45, -72), (0, -72)], [(0, 82), (45, 82)], [(-60, 40), (-30, 36), (0, 40)]]
+              [(-45, -72), (0, -72)], [(0, 82), (45, 82)]]
     for t in tracks:
         line(d, smooth(t, 6) if len(t) > 2 else t, 5.4, (206, 210, 214)); line(d, smooth(t, 6) if len(t) > 2 else t, 2.6, (150, 140, 128))
     L["tracks"] = tracks
@@ -329,27 +391,28 @@ def moscow():
 
     # railway embankment, halt, level crossings
     line(d, rail, 8, (172, 160, 146), cap=False); line(d, rail, 1.4, (50, 50, 50), cap=False)
-    halt = (-22, 48)
+    halt = (-26, 41)
     rect(d, halt[0], halt[1] + 6, 26, 3, 0, (150, 120, 90), (40, 30, 20)); rect(d, halt[0] - 4, halt[1] - 7, 9, 6, 0, (170, 100, 70), (40, 30, 20))
     text(d, halt[0], halt[1] + 14, "halt", 13, (60, 40, 20), bg=(236, 242, 248))
     L["halt"] = halt
-    for t in [(-3, 49), (-44, 51), (44, 50)]:
+    xings = [(-44, 42.4), (-3, 41.2), (44, 41.6)]   # one level crossing per lane, no other way over the embankment
+    for t in xings:
         rect(d, t[0], t[1], 8, 8, 0, (235, 235, 150), (60, 60, 20))
-    L["levelCrossings"] = [(-3, 49), (-44, 51), (44, 50)]
+    L["levelCrossings"] = xings
 
     # village (west): street through the West supply, 18 izbas, wooden church, wells, banyas
-    vstreet = smooth([(-132, -14), (-112, -2), (-92, 8), (-76, 30), (-70, 48), (-72, 66)], 10)
+    vstreet = smooth([(-132, -14), (-112, -2), (-92, 8), (-76, 24), (-72, 36)], 10)
     line(d, vstreet, 5, (206, 210, 214)); line(d, vstreet, 2.4, (150, 140, 128)); L["villageStreet"] = vstreet
     izbas = []
     for i in range(0, len(vstreet) - 1):
         a, b = vstreet[i], vstreet[i + 1]
         dx, dz = b[0] - a[0], b[1] - a[1]; ln = math.hypot(dx, dz) or 1
         for s in (-1, 1):
-            if rnd.random() < .5: continue
+            if rnd.random() < .15: continue
             off = rnd.uniform(8.5, 11.5) * s
             x = a[0] + (-dz / ln) * off + rnd.uniform(-2, 2); z = a[1] + (dx / ln) * off + rnd.uniform(-2, 2)
             if math.hypot(x + 66, z - 13) < 21 or math.hypot(x - (-84), z - 30) < 12: continue
-            if any(math.hypot(x - h["x"], z - h["z"]) < 11 for h in izbas): continue
+            if any(math.hypot(x - h["x"], z - h["z"]) < 10 for h in izbas): continue
             st = rnd.choices(["intact", "damaged", "burnt"], [.4, .35, .25])[0]
             izbas.append(dict(x=round(x, 1), z=round(z, 1), w=rnd.choice([7, 9, 12]), d=6.5, yaw=round(math.degrees(math.atan2(dz, dx)), 0), state=st))
     ic = {"intact": (150, 100, 56), "damaged": (170, 120, 50), "burnt": (50, 40, 36)}
@@ -380,7 +443,7 @@ def moscow():
     trench2 = smooth([(-70, -48), (-50, -52), (-30, -46), (-14, -52)], 6)
     line(d, trench, 3.6, (250, 252, 255)); line(d, trench, 1.4, (60, 46, 38))
     line(d, trench2, 3.6, (250, 252, 255)); line(d, trench2, 1.4, (60, 46, 38))
-    wire = [[(-44, 38), (-20, 38), (30, 36), (80, 38)]]
+    wire = [[(-44, 33), (-20, 33), (30, 32), (80, 33)]]
     for w in wire: line(d, w, 0.8, (60, 60, 60), cap=False)
     bunkers = [(-40, 26), (-6, 24), (30, 24), (62, 24), (-34, -48)]
     for x, z in bunkers: rect(d, x, z, 6, 5, 0, (96, 70, 46), (20, 10, 0))
@@ -408,10 +471,21 @@ def moscow():
         text(d, lx, -110, nm, 14, (60, 60, 60), bg=(240, 244, 248))
     L["lanes"] = [dict(x=lx) for lx in (-44, 0, 44)]
 
+    def m_blocked(x, z):
+        if abs(x) > 195 or abs(z) > 195: return True
+        if dist_line((x, z), rail) < 5 and not any(abs(x - cx) <= 4 and abs(z - cz) <= 6 for cx, cz in xings): return True
+        for h in izbas:
+            if abs(x - h["x"]) < h["w"] / 2 + 1.5 and abs(z - h["z"]) < h["w"] / 2 + 1.5: return True
+        if abs(x - factory[0]) < factory[2] / 2 + 1 and abs(z - factory[1]) < factory[3] / 2 + 1: return True
+        if any(abs(x - e[0]) < e[2] / 2 + 1 and abs(z - e[1]) < e[3] / 2 + 1 for e in edge): return True
+        if math.hypot(x - church[0], z - church[1]) < 7: return True
+        if any(abs(x - bx) < 4 and abs(z - bz) < 3.5 for bx, bz in bunkers): return True
+        return any(in_poly((x, z), poly) for poly in spruce)
+    routes = route_table(m_blocked, "moscow"); L["routes"] = routes
     cnt = {s: sum(1 for h in izbas if h["state"] == s) for s in ic}
     panel(im, "MOSCOW  -  plan", "Dec 1941, outskirts | 400 m map | dashed = play area | N up",
           [("box", (232, 238, 244), "snow field (gentle rolls, tracks in dark earth)"), ("box", (186, 204, 218), "frozen river, walkable, 1 wooden bridge"),
-           ("box", (58, 82, 70), "spruce forest edge"), ("box", (176, 190, 168), "birch grove"), ("line", (172, 160, 146), "railway embankment + halt"),
+           ("box", (58, 82, 70), "spruce forest edge"), ("box", (176, 190, 168), "birch grove"), ("line", (172, 160, 146), "railway embankment, 3 level crossings"),
            ("box", ic["intact"], "izba: intact"), ("box", ic["damaged"], "izba: damaged"), ("box", ic["burnt"], "izba: burnt"),
            ("box", (140, 78, 60), "brick factory + chimney (city edge)"), ("box", (190, 120, 96), "2-3 storey brick/plaster, damaged"),
            ("line", (60, 46, 38), "trench with snow parapet"), ("box", (96, 70, 46), "log bunker"), ("dot", (40, 40, 40), "anti-tank hedgehog"),
@@ -419,7 +493,7 @@ def moscow():
           ["# Content", "%d izbas: %d intact, %d damaged, %d burnt" % (len(izbas), cnt["intact"], cnt["damaged"], cnt["burnt"]),
            "1 wooden church, 2 wells, 3 banyas", "1 factory + 7 city-edge buildings", "2 trench lines, 5 bunkers, 35 hedgehogs", "",
            "# Removed from today's Moscow", "St Basil's, Berlin tenements (flat roofs,", "water tanks), advertising columns,", "city-square layout", "",
-           "# Unchanged", "HQ spawns, 5 supply points, 3 lanes", "(tracks follow the same lane lines),", "base yards"])
+           "# Unchanged", "HQ spawns, 5 supply points, 3 lanes", "(tracks follow the same lane lines),", "base yards", "", "# Railway: 3 level crossings (one per lane),", "same for both sides; river = walkable ice", ""] + route_lines(routes))
     im.save(os.path.join(OUT, "Moscow_plan.png"))
     json.dump(L, open(os.path.join(HERE, "moscow_layout.json"), "w"), indent=1)
 

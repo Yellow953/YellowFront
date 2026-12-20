@@ -30,6 +30,13 @@ OPEN = {
     'LEFT': [(2.1, 0.95, 0.68, 0.85, 'window')],
 }
 SIDES = {'FRONT': FRONT, 'RIGHT': RIGHT, 'BACK': BACK, 'LEFT': LEFT}
+# variant B: door and windows mirrored, stove on the other side (the village needs two intact houses that are not clones)
+OPEN_B = {
+    'FRONT': [(3.7, 0.0, 0.92, 1.75, 'door'), (1.4, 0.95, 0.72, 0.9, 'window'), (5.55, 0.95, 0.72, 0.9, 'window')],
+    'RIGHT': [(2.5, 0.95, 0.68, 0.85, 'window')],
+    'BACK': [(1.8, 0.95, 0.68, 0.85, 'window'), (4.9, 0.95, 0.68, 0.85, 'window')],
+    'LEFT': [(1.5, 0.95, 0.68, 0.85, 'window'), (3.3, 0.95, 0.68, 0.85, 'window')],
+}
 
 
 def cell_hash(x, y, k=0):
@@ -57,8 +64,9 @@ def ragged(seed, lo, hi, L, steps=7):
     return fn
 
 
-def build(state):
-    k = yk.Kit(seed={'intact': 3, 'damaged': 5, 'burnt': 8}[state])
+def build(state, variant='A', garden=True):
+    OPEN = OPEN_B if variant == 'B' else globals()['OPEN']
+    k = yk.Kit(seed={'intact': 3, 'damaged': 5, 'burnt': 8}[state] + (40 if variant == 'B' else 0))
     burnt, damaged = state == 'burnt', state == 'damaged'
     tops = {}
     if burnt:
@@ -123,12 +131,13 @@ def build(state):
     if not burnt:
         k.box('r:clay', (WX - 0.4, 0.42, 0.34), (0, 0.0, HZ + 0.17), bevel=0.06, taper=0.98)
         k.box('r:plank', (WX - 0.4, 0.05, 0.4), (0, 0.42, HZ + 0.2), bevel=0.01)
-        for px in (-1.7, 0.9):
+        for px in ((-1.7, 0.9) if variant == 'A' else (-0.95, 1.75)):
             k.beam('r:beam', (px, 0.0, HZ + 0.4), (px + 0.02, 2.05, HZ + 0.4), 0.13, 0.13, 0.015)
-        k.beam('r:beam', (-1.75, 1.95, HZ + 0.4), (0.95, 1.95, HZ + 0.4), 0.14, 0.12, 0.015)
+        pa, pb = (-1.75, 0.95) if variant == 'A' else (-1.0, 1.8)
+        k.beam('r:beam', (pa, 1.95, HZ + 0.4), (pb, 1.95, HZ + 0.4), 0.14, 0.12, 0.015)
 
     # --- stove and chimney
-    cx, cz = -0.9, -0.5
+    cx, cz = (-0.9, -0.5) if variant == 'A' else (0.9, -0.4)
     if burnt:
         k.box('r:stove', (1.5, 1.35, 1.25), (cx, 0.0, cz), bevel=0.06, cell=0.5)
     else:
@@ -218,6 +227,12 @@ def build(state):
                     for zz in (-4.3, -5.5):
                         k.blob('r:leaf', (bx - 1.2 + i * 0.6 + k.r(-0.08, 0.08), 0.3, zz), (0.22, 0.14, 0.22), seg=6, rings=3, jitter=0.15)
 
+    if not garden:
+        import bmesh
+        gl = k.bm.faces.layers.int['grp']
+        gi = k.groups.index('Garden')
+        bmesh.ops.delete(k.bm, geom=[f for f in k.bm.faces if f[gl] == gi], context='FACES')
+        k.groups.remove('Garden') if False else None
     k.finalize(wobble=0.05)
     return k
 
@@ -227,6 +242,14 @@ def main():
     states = [a for a in argv if a in ('intact', 'damaged', 'burnt')] or ['intact', 'damaged', 'burnt']
     shots = os.environ.get('YF_SHOTS', os.path.join(os.path.dirname(__file__), '..', '..', '..', 'Screenshots', 'Buildings'))
     os.makedirs(shots, exist_ok=True)
+    if 'house' in argv:   # the village houses: intact A/B without the garden (the map lays its own fences and trees)
+        for v in 'AB':
+            k = build('intact', v, garden=False)
+            k.export('HouseMazanka' + v, folder='Buildings', extra_empties=[('smoke', (-0.9 if v == 'A' else 0.9, 5.0, -0.5))])
+            if '--preview' in argv:
+                yk.person(-4.8, 3.6)
+                yk.preview(os.path.join(shots, 'HouseMazanka' + v), target=(0, 1.2, 0), views=('rts', 'closeB'))
+        return
     for st in states:
         k = build(st)
         name = 'KurskHut' + st.capitalize()

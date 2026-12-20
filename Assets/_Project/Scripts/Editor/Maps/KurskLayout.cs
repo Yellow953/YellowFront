@@ -24,7 +24,7 @@ namespace YellowFront.EditorTools
 
         // trees: balkas ~25 (thin), village ~10, church 3, lone 3, four small clumps of 2-3 = ~50
         public static readonly Vector2[] LoneTrees = { new(-62f, -98f), new(70f, -104f), new(-20f, 120f) };
-        public static readonly Vector3[] Clumps = { new(-100f, -30f, 3f), new(100f, -30f, 2f), new(-100f, 40f, 2f), new(100f, 40f, 3f) };   // x, z, trees; each keeps a small blocker
+        public static readonly Vector3[] Clumps = { new(-130f, -36f, 3f), new(100f, -30f, 2f), new(-100f, 40f, 2f), new(100f, 40f, 3f) };   // x, z, trees; each keeps a small blocker
 
         // hills: a clear gentle rise under Hill 252 (the objective), a small one under the windmill
         public static readonly Vector4[] Hills = { new(-11f, 9f, 36f, 2.8f), new(-74f, 36f, 13f, 2.2f) };

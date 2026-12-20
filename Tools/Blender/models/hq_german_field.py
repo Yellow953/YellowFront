@@ -399,4 +399,5 @@ def main():
         yk.preview(os.path.join(shots, 'GermanHQField_s2'), target=(0, 1.6, 0), views=('closeB',))
 
 
-main()
+if __name__ == '__main__':
+    main()

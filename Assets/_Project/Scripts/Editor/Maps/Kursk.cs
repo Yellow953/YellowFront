@@ -83,14 +83,14 @@ namespace YellowFront.EditorTools
                 switch (h.state)
                 {
                     case KurskLayout.State.Intact:
-                        m.Solid(h.model, h.x, h.z, h.yaw, h.model == "IzbaC" ? new Vector3(7.8f, 3.6f, 5.8f) : new Vector3(7.4f, 3.6f, 5.6f));
+                        m.Solid("HouseMazanka" + (ho % 2 == 0 ? "A" : "B"), h.x, h.z, h.yaw + m.R(-4f, 4f), new Vector3(7.4f, 3.8f, 5.6f));
                         break;
                     case KurskLayout.State.Damaged:
                         Ruin(m, h.model, "RuinMazanka" + (ho % 2 == 0 ? "A" : "B"), h.x, h.z, h.yaw + m.R(-9f, 9f));
                         break;
                     default:   // burnt out: the stove and chimney stand, the rest is ash and a few charred beams
                         // stove and brick chimney stand in a field of ash and fallen beams (kit model with baked rigid-body rubble, same collision as the old chimney)
-                        bool varB = (ho + h.model.Length) % 2 == 1;
+                        bool varB = false;   // burnt A here; B is available for other sites
                         float byaw = h.yaw + m.R(-9f, 9f);
                         m.Solid("BurntMazanka" + (varB ? "B" : "A"), h.x, h.z, byaw, new Vector3(5f, 12f, 5f));
                         m.Decal("Scorch", h.x, h.z, 10.5f, m.R(0f, 360f), 1f);
@@ -98,8 +98,11 @@ namespace YellowFront.EditorTools
                         break;
                 }
                 // two fruit trees and a stretch of fence in the garden
-                m.Put("Apple", h.x + m.R(-4f, -1.5f), h.z + away * m.R(8f, 10f), m.R(0f, 360f), m.R(0.9f, 1.15f));
-                m.Put(ho % 2 == 0 ? "Apple" : "Willow", h.x + m.R(2f, 6f), h.z + away * m.R(7f, 11f), m.R(0f, 360f), m.R(0.9f, 1.15f));
+                // on the camera's side of the road (south, away < 0) the trees stand beside the house, never between it and the lens
+                bool camSide = away < 0f;
+                float sx1 = camSide ? -m.R(7f, 9f) : m.R(-4f, -1.5f), sx2 = camSide ? m.R(10.5f, 12.5f) : m.R(2f, 6f);
+                m.Put("Apple", h.x + sx1, h.z + away * (camSide ? m.R(2f, 5f) : m.R(8f, 10f)), m.R(0f, 360f), m.R(0.9f, 1.15f));
+                m.Put(ho % 2 == 0 ? "Apple" : "Willow", h.x + sx2, h.z + away * (camSide ? m.R(2f, 6f) : m.R(7f, 11f)), m.R(0f, 360f), m.R(0.9f, 1.15f));
                 m.Put("PlankFence", h.x + m.R(-3f, 3f), h.z + away * 5.6f, m.R(-6f, 6f));
                 m.Put("PlankFence", h.x + m.R(-9f, -6f), h.z + away * 5.9f, m.R(-6f, 6f));
                 ho++;

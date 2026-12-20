@@ -224,7 +224,7 @@ namespace YellowFront.EditorTools
                 pile.transform.rotation = Quaternion.Euler(0f, 57f * pileIndex % 360f, 0f);
                 pile.name = "Supplies_" + def.name.Replace(" ", "");
                 var pos = def.pos;
-                if (Terrain.activeTerrain != null) pos.y = Terrain.activeTerrain.SampleHeight(pos);
+                if (Terrain.activeTerrain != null) pos.y = Terrain.activeTerrain.SampleHeight(pos) + Terrain.activeTerrain.transform.position.y;   // the terrain object sits at -Lift: SampleHeight alone left piles floating 3 m up
                 pile.transform.position = pos;
                 pile.GetComponent<SupplyPile>().capacity = def.amount;
             }

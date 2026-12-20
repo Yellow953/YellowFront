@@ -720,7 +720,7 @@ class Kit:
 
 
 # ---------------------------------------------------------------- preview
-def preview(out, target=(0, 1.5, 0), views=('rts',), size=(1280, 720), samples=48, extra=None, ground=(0.15, 0.115, 0.045), dist=34.0):
+def preview(out, target=(0, 1.5, 0), views=('rts',), size=(1280, 720), samples=48, extra=None, ground=(0.15, 0.115, 0.045), dist=34.0, close=1.0):
     """Renders at the game's RTS camera (pitch 48 deg, vertical FOV 32) under the Kursk sun (40 deg up, from 225 deg yaw), or a close-up.
     views: 'rts', 'closeA' (3/4 view near ground), 'closeB'. One PNG per view: <out>_<view>.png"""
     scene = bpy.context.scene
@@ -783,10 +783,10 @@ def preview(out, target=(0, 1.5, 0), views=('rts',), size=(1280, 720), samples=4
             sgn = 1 if view == 'rts' else -1   # 'rts' = the game camera (south of the map, looking +z); 'rtsF' looks from the front of a +z-facing building
             loc = t + Vector((0, sgn * dist * math.cos(pitch), dist * math.sin(pitch)))
         elif view == 'closeA':
-            loc = t + Vector((7.5, 7.5, 3.2))
+            loc = t + Vector((7.5, 7.5, 3.2)) * close
             cam.lens = 24 / (2 * math.tan(math.radians(40) / 2))
         else:
-            loc = t + Vector((-6.0, -8.5, 3.0))
+            loc = t + Vector((-6.0, -8.5, 3.0)) * close
             cam.lens = 24 / (2 * math.tan(math.radians(40) / 2))
         co.location = loc
         co.rotation_euler = (t - loc).to_track_quat('-Z', 'Y').to_euler()

@@ -35,7 +35,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5714353450940223217}
+  - {fileID: 7333604641496252669}
   - {fileID: 5525281510230719903}
   - {fileID: 2209455779280627272}
   - {fileID: 1310655044011770681}
@@ -121,7 +121,7 @@ MonoBehaviour:
   - {fileID: 5106097263340677620}
   - {fileID: 3139665015403732714}
   spawnPoint: {fileID: 2209455779280627272}
-  visual: {fileID: 5714353450940223217}
+  visual: {fileID: 7333604641496252669}
   scaffold: {fileID: 5879219670203668382}
   height: 8.52
 --- !u!114 &544527283341222082
@@ -136,6 +136,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e282e6a44e894e3799225fd26672dd9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Buildings.BuildingStates
+--- !u!1 &942073676086520236
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4984267784955820572}
+  m_Layer: 0
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4984267784955820572
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 942073676086520236}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6498754825259540004}
+  - {fileID: 7603161475431127402}
+  m_Father: {fileID: 1310655044011770681}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1165227236563347491
 GameObject:
   m_ObjectHideFlags: 0
@@ -257,7 +290,7 @@ Transform:
   m_LocalScale: {x: 6.2, y: 0.7, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7333604641496252669}
+  m_Father: {fileID: 4984267784955820572}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &2891269816403162408
 MeshFilter:
@@ -347,7 +380,7 @@ Transform:
   m_LocalScale: {x: 6, y: 0.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7333604641496252669}
+  m_Father: {fileID: 4984267784955820572}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &5933161009101847175
 MeshFilter:
@@ -466,9 +499,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6498754825259540004}
-  - {fileID: 7603161475431127402}
-  m_Father: {fileID: 1310655044011770681}
+  - {fileID: 2887795222925693070}
+  m_Father: {fileID: 4548113535777204449}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6425180862262368915
 GameObject:
@@ -500,7 +532,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7333604641496252669}
+  - {fileID: 4984267784955820572}
   m_Father: {fileID: 4548113535777204449}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1071766194950267687
@@ -515,48 +547,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 55bb54d4db3444d91abe8cbbe2da7333, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.HealthBar
-  visual: {fileID: 5789504026366584950}
+  visual: {fileID: 942073676086520236}
   fill: {fileID: 7603161475431127402}
   width: 6
---- !u!1 &7534162245976044834
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5714353450940223217}
-  m_Layer: 0
-  m_Name: Visual
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5714353450940223217
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7534162245976044834}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 2887795222925693070}
-  m_Father: {fileID: 4548113535777204449}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &3429837501063444325
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 5714353450940223217}
+    m_TransformParent: {fileID: 7333604641496252669}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: e9dd71ca5fd43499ca771fee18b9fc8b, type: 3}
       propertyPath: m_LocalPosition.x

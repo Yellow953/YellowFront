@@ -10,6 +10,9 @@ Shader "YellowFront/Weathered"
         [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
         [MainColor] _BaseColor("Base Color", Color) = (1,1,1,1)
         [Normal] _BumpMap("Normal Map", 2D) = "bump" {}
+        _MaskMap("Mask: R metallic, G cavity, B wear, A smoothness", 2D) = "white" {}
+        _MaskSmooth("Mask smoothness multiplier", Range(0,1)) = 0.45
+        [Toggle] _VertexAO("Vertex colour: R=AO G=wear A=team (building kit)", Float) = 0
         _BumpScale("Normal Scale", Float) = 1
         _Smoothness("Smoothness", Range(0,1)) = 0.12
         _Cutoff("Alpha Cutoff", Range(0,1)) = 0.5
@@ -51,8 +54,9 @@ Shader "YellowFront/Weathered"
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
+        TEXTURE2D(_MaskMap); SAMPLER(sampler_MaskMap);
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST; half4 _BaseColor; half _BumpScale, _Smoothness, _Cutoff;
+            float4 _BaseMap_ST; half4 _BaseColor; half _BumpScale, _Smoothness, _Cutoff, _MaskSmooth, _VertexAO;
             half4 _GrimeColor; float _GrimeHeight; half _GrimeStrength; float _DetailScale; half _DetailStrength, _Desaturate, _VarHue, _VarValue;
             float _UpNormals, _WindStrength, _WindSpeed, _WindHeight, _Flutter, _VertexWind, _SnowAffect; half _Translucency; half4 _TranslucencyColor;
         CBUFFER_END
@@ -95,6 +99,7 @@ Shader "YellowFront/Weathered"
             #pragma multi_compile _ LOD_FADE_CROSSFADE
             #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma shader_feature_local _NORMALMAP
+            #pragma shader_feature_local_fragment _MASKMAP
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
@@ -153,6 +158,11 @@ Shader "YellowFront/Weathered"
                 albedo *= 1 + (Hash13(floor(i.originWS * 0.5) + 7.3) - 0.5) * 2 * _VarValue;
 
                 if (_VertexWind > 0.5) albedo *= lerp(0.35, 1.0, i.vcol.r);   // baked ambient occlusion
+                if (_VertexAO > 0.5)   // building kit: R = AO, G = edge wear
+                {
+                    albedo *= lerp(0.42, 1.0, i.vcol.r);
+                    albedo = lerp(albedo, saturate(albedo * 1.22 + 0.025), i.vcol.g * 0.4);
+                }
 
                 // palette: pull everything slightly toward grey
                 half lum = dot(albedo, half3(0.299, 0.587, 0.114));
@@ -199,7 +209,12 @@ Shader "YellowFront/Weathered"
                 inputData.shadowMask = half4(1,1,1,1);
 
                 SurfaceData s = (SurfaceData)0;
-                s.albedo = albedo; s.smoothness = lerp(_Smoothness, 0.35, snow); s.metallic = 0; s.occlusion = 1; s.alpha = 1; s.normalTS = nTS;
+                half metalV = 0, occV = 1, smoothV = _Smoothness;
+                #if defined(_MASKMAP)
+                    half4 mk = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
+                    metalV = mk.r; occV = lerp(0.55, 1.0, saturate(mk.g * 1.7)); smoothV = mk.a * _MaskSmooth;
+                #endif
+                s.albedo = albedo; s.smoothness = lerp(smoothV, 0.35, snow); s.metallic = metalV; s.occlusion = occV; s.alpha = 1; s.normalTS = nTS;
                 half4 col = UniversalFragmentPBR(inputData, s);
 
                 // translucency: light leaking through leaves when the sun is behind them

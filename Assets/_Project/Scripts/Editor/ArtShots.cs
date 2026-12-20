@@ -17,6 +17,7 @@ namespace YellowFront.EditorTools
             ("patch", -80f, -48f, 0f, 74f),
             ("patchclose", -76f, -42f, 20f, 18f),
             ("patchgrass", -62f, -52f, 80f, 20f),
+            ("meadow", -97f, 14f, 0f, 20f),
             ("village", -24f, -12f, 0f, 42f),
             ("field", -100f, -50f, 0f, 50f),
             ("wide", 0f, 0f, 0f, 112f),

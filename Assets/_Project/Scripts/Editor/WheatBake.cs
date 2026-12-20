@@ -84,7 +84,7 @@ namespace YellowFront.EditorTools
                     {
                         // a plume is a fan of three long, thin, drooping awns
                         var dir0 = (lean3 * 1.3f + Vector3.up * 0.35f).normalized; float plen = Next(0.4f, 0.6f);
-                        for (int f = -1; f <= 1; f++)
+                        for (int f = far ? 0 : -1; f <= (far ? 0 : 1); f++)   // distant clumps: one awn per plume
                         {
                             var dirf = Quaternion.AngleAxis(f * 22f, Vector3.up) * dir0;
                             Plume(v, col, tri, root + lean3 * lean + Vector3.up * H, dirf, Vector3.Cross(Vector3.up, dirf).normalized, plen * (1f - 0.18f * Mathf.Abs(f)), 0.012f, 0.45f + 0.2f * Mathf.Abs(f));
@@ -93,14 +93,14 @@ namespace YellowFront.EditorTools
                 }
                 else
                 {
-                    bool flower = s < 3;
-                    float lean = Next(0.03f, 0.1f), H = flower ? Next(0.2f, 0.3f) : Next(0.14f, 0.26f);
+                    bool flower = s % 7 == 0;
+                    float lean = Next(0.03f, 0.1f), H = flower ? Next(0.26f, 0.38f) : Next(0.14f, 0.26f);
                     Add(v, col, tri, root, lean3, lean, H, side, flower ? 0.006f : 0.026f, flower ? 0.004f : 0.004f, 0.3f, 2, 0f);
                     if (flower)
                     {
                         var top = root + lean3 * lean + Vector3.up * H;
-                        Head(v, col, tri, top, Vector3.up, side, 0.05f, 0.04f);
-                        Head(v, col, tri, top, Vector3.up, Vector3.Cross(Vector3.up, side), 0.05f, 0.04f);
+                        Head(v, col, tri, top, Vector3.up, side, 0.06f, 0.045f);
+                        Head(v, col, tri, top, Vector3.up, Vector3.Cross(Vector3.up, side), 0.06f, 0.045f);
                     }
                 }
             }
@@ -126,17 +126,17 @@ namespace YellowFront.EditorTools
                     m.SetColor("_ColorRipe", C(0.74, 0.50, 0.09)); m.SetColor("_ColorGreen", C(0.54, 0.40, 0.09)); m.SetColor("_ColorPale", C(0.78, 0.60, 0.24)); m.SetColor("_EarTint", C(0.88, 0.62, 0.12)); m.SetColor("_RootColor", C(0.34, 0.32, 0.11));
                     m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.0f, 0.5f)); m.SetVector("_Fade", new Vector4(98f, 138f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
                 case 1:
-                    m.SetColor("_ColorRipe", C(0.27, 0.33, 0.19)); m.SetColor("_ColorGreen", C(0.31, 0.37, 0.22)); m.SetColor("_ColorPale", C(0.46, 0.50, 0.36)); m.SetColor("_EarTint", C(0.50, 0.55, 0.47)); m.SetColor("_RootColor", C(0.17, 0.26, 0.08)); m.SetFloat("_Sheen", 0.45f);
+                    m.SetColor("_ColorRipe", C(0.19, 0.25, 0.13)); m.SetColor("_ColorGreen", C(0.23, 0.29, 0.16)); m.SetColor("_ColorPale", C(0.35, 0.39, 0.27)); m.SetColor("_EarTint", C(0.36, 0.39, 0.35)); m.SetColor("_RootColor", C(0.14, 0.22, 0.07)); m.SetFloat("_Sheen", 2.2f);
                     m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 0.95f, 0.62f)); m.SetVector("_Fade", new Vector4(88f, 124f, 0f, 0f)); m.SetFloat("_HeadMode", 0f); break;
                 default:
                     m.SetColor("_RootColor", C(0.10, 0.26, 0.04)); m.SetColor("_ColorRipe", C(0.14, 0.38, 0.05)); m.SetColor("_ColorGreen", C(0.20, 0.44, 0.07)); m.SetColor("_ColorPale", C(0.26, 0.46, 0.10)); m.SetColor("_EarTint", C(0.8, 0.8, 0.6));
-                    m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.2f, 0.07f)); m.SetVector("_Fade", new Vector4(32f, 48f, 0f, 0f)); m.SetFloat("_HeadMode", 1f); break;
+                    m.SetVector("_Wind", new Vector4(0.86f, 0.5f, 1.2f, 0.07f)); m.SetVector("_Fade", new Vector4(52f, 74f, 0f, 0f)); m.SetFloat("_HeadMode", 1f); break;
             }
             EditorUtility.SetDirty(m);
             return m;
         }
 
-        public static readonly float[] DrawDistance = { 140f, 126f, 48f };
+        public static readonly float[] DrawDistance = { 140f, 126f, 76f };
 
         /// <summary>Bake the clumps of one map, one object per crop type. Only the area in Def.wheatArea (or the whole map when its half-size is 0).</summary>
         public static void Create(MapBuilder m)

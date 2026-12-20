@@ -267,15 +267,18 @@ def band(h, color):
     return Layer(rgb, 0.25 * g, 0.12, nstrength=5)
 
 
-def tin(h, seed=111):
+def tin(h, seed=111, sheets=3):
     xs = (np.arange(W) % 64) / 64.0
     wave = (0.5 - 0.5 * np.cos(xs * math.tau))[None, :] * np.ones((h, 1), np.float32)
-    rust = np.clip((fbm(h, W, 5, 5, seed) - 0.45) * 2.6, 0, 1)
-    base = col(0x7d8083, 0x59595a, wave)
-    rgb = mix(base, np.broadcast_to(hexc(0x7a4a2a), base.shape), rust * 0.8)
+    rust = np.clip((fbm(h, W, 5, 5, seed) - 0.6) * 3.2, 0, 1)
+    sheet = (np.arange(W) * sheets // W)                       # which corrugated sheet each column belongs to
+    tone = (0.82 + 0.3 * np.random.default_rng(seed).random(sheets))[sheet][None, :, None]
+    base = col(0x7d8083, 0x59595a, wave) * tone
+    rgb = mix(base, np.broadcast_to(hexc(0x6a4a34), base.shape), rust * 0.55)
     rgb = rgb * (0.7 + 0.4 * wave[..., None])
-    return Layer(rgb, wave * 0.8, 0.35 - 0.2 * rust, metal=0.6 * (1 - rust), nstrength=7)
-
+    seam = ((np.arange(W) % (W // sheets)) < 10)[None, :]
+    rgb = np.where(seam[..., None], rgb * 0.55, rgb)
+    return Layer(rgb, wave * 0.8 - seam * 0.4, 0.35 - 0.2 * rust, metal=0.6 * (1 - rust), nstrength=7)
 
 
 def leaf(h):
@@ -454,7 +457,7 @@ def tile_planks():
 
 
 def tile_corrugated():
-    return tin(S, 251)
+    return tin(S, 251, sheets=2)
 
 
 # ---------------------------------------------------------------- sheet assembly
@@ -510,12 +513,15 @@ def save(name, arr):
 
 
 def tiles():
+    global W
+    W = S   # tiles are square: the strip helpers read the module width
     for nm, fn in (('Tile_Plaster', tile_plaster), ('Tile_Thatch', tile_thatch), ('Tile_Earth', tile_earth),
                    ('Tile_Canvas', tile_canvas), ('Tile_Planks', tile_planks), ('Tile_Corrugated', tile_corrugated)):
         L = fn()
         save(nm + '_A', L.albedo)
         save(nm + '_N', normal_from_height(L.height, L.nstrength, wrap_y=True))
         print(nm)
+    W = 2048
 
 
 def decals():
@@ -532,7 +538,7 @@ def decals():
     # 1 damp stain at the foot of a wall
     n = fbm(512, 512, 5, 5, 402)
     m = np.clip(1.15 - yy * 1.3 - np.abs(n - 0.5) * 0.8, 0, 1) * (1 - np.abs(xx - 0.5) * 1.2)
-    put(1, np.broadcast_to(hexc(0x4a4030), (512, 512, 3)) * (0.7 + 0.5 * n[..., None]), (m > 0.42).astype(np.float32))
+    put(1, np.broadcast_to(hexc(0x9c8f72), (512, 512, 3)) * (0.75 + 0.4 * n[..., None]), (m > 0.5).astype(np.float32))
     # 2 crack
     c = np.abs(fbm(512, 512, 4, 4, 403) - 0.5)
     m = np.clip(1 - c * 55, 0, 1) * (np.abs(xx - 0.5) < 0.45) * (yy < 0.92)
@@ -548,6 +554,7 @@ def decals():
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
+    W = 2048
     assemble('Rural_Trim', RURAL)
     assemble('Military_Trim', MILITARY)
     tiles()

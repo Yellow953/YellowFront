@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: YF_Thatch
+  m_Shader: {fileID: 4800000, guid: dc6c24d027c0e496fb651eab5d252065, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _NORMALMAP
+  m_InvalidKeywords:
+  - _VERTEXAO_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: e3e8cb07f8359435cbb8d2d9ce43e6d4, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 0a37214e9458e4940a9919a5e11039ab, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 0
+    - _BumpScale: 1
+    - _Cull: 2
+    - _Cutoff: 0.5
+    - _Desaturate: 0.06
+    - _DetailScale: 2.2
+    - _DetailStrength: 0.1
+    - _Flutter: 0
+    - _GrimeHeight: 0.9
+    - _GrimeStrength: 0.3
+    - _MaskSmooth: 0.5
+    - _Smoothness: 0.12
+    - _SnowAffect: 1
+    - _Translucency: 0
+    - _UpNormals: 0
+    - _VarHue: 0.02
+    - _VarValue: 0.06
+    - _VertexAO: 1
+    - _VertexWind: 0
+    - _WindHeight: 6
+    - _WindSpeed: 1.3
+    - _WindStrength: 0
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _GrimeColor: {r: 0.12999997, g: 0.09999997, b: 0.06999998, a: 1}
+    - _TranslucencyColor: {r: 0.54999995, g: 0.62, b: 0.17999998, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

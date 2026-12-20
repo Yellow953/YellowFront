@@ -81,7 +81,7 @@ Shader "YellowFront/WheatInstanced"
                 // tint: ripe gold to green-brown across the field, pale where lodged; ears warmer; stalks bleach a little where the gust bends them
                 float3 body = lerp(_ColorRipe.rgb, _ColorGreen.rgb, smoothstep(0.15, 0.7, d1.y));
                 body = lerp(body, _ColorPale.rgb, saturate(d1.z * 0.8 + smoothstep(0.8, 1.0, d1.y) * 0.5));
-                float3 flower = d1.y < 0.3 ? float3(0.85, 0.82, 0.7) : d1.y < 0.55 ? float3(0.7, 0.1, 0.06) : d1.y < 0.8 ? float3(0.22, 0.3, 0.75) : float3(0.8, 0.62, 0.08);
+                float3 flower = d1.y < 0.3 ? float3(0.95, 0.95, 0.88) : d1.y < 0.55 ? float3(0.62, 0.015, 0.012) : d1.y < 0.8 ? float3(0.18, 0.30, 0.90) : float3(0.9, 0.7, 0.08);
                 body = lerp(body, lerp(_EarTint.rgb, flower, _HeadMode), v.col.b * 0.85);
                 body = lerp(_RootColor.rgb, body, smoothstep(0.0, 0.5, v.col.g));   // green-brown at the foot, ripe higher up
                 body *= 0.92 + 0.22 * gust;
@@ -104,7 +104,7 @@ Shader "YellowFront/WheatInstanced"
                 float3 c = i.tint * (l.color * ndl * l.shadowAttenuation + amb) * ao;
                 // silky sheen: seed heads glow when the sun is behind them, and shimmer with the gusts
                 float3 vdir = normalize(_WorldSpaceCameraPos - i.wpos);
-                float back = pow(saturate(dot(-vdir, l.direction) * 0.5 + 0.5), 4.0) + pow(saturate(dot(reflect(-l.direction, n), vdir)), 6.0) * 0.4;
+                float back = pow(saturate(dot(-vdir, l.direction)), 6.0);   // only when the sun is behind the plume
                 c += i.tint * l.color * l.shadowAttenuation * back * _Sheen * i.col.w * (0.6 + 0.8 * i.col.y);
                 c = MixFog(c, i.fog);
                 return half4(c, 1);

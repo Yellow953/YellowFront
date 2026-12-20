@@ -106,7 +106,7 @@ namespace YellowFront.EditorTools
         {
             new(-105f, -75f, 0f, 8f), new(-100f, 72f, 4f, 5f), new(0f, -142f, 5f, -4f), new(-56f, -38f, 5f, 12f), new(-40f, 48f, 0f, -7f),
             new(40f, -45f, 0f, 6f), new(42f, 45f, 5f, -10f), new(108f, -68f, 3f, -6f), new(108f, 72f, 0f, 14f), new(0f, 142f, 0f, -3f), new(150f, -135f, 2f, 9f),
-            new(-98f, 30f, 6f, 3f), new(58f, -108f, 6f, -5f), new(-46f, 112f, 5f, 8f),
+            new(-98f, 30f, 6f, 3f), new(58f, -108f, 6f, -5f), new(-46f, 112f, 5f, 8f), new(-36f, -132f, 6f, 4f), new(38f, 136f, 6f, -6f),
         };
 
         // no crop here: village garden plots, church, windmill (indices 0-6), then the four lane clumps (7-10)

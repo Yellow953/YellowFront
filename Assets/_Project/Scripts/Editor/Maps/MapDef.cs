@@ -66,6 +66,7 @@ namespace YellowFront.EditorTools
         public float fieldRoll;             // metres of gentle undulation inside and around the fields
         public int[] fieldKinds;            // per field: 0 ripe wheat, 1 ploughed, 2 stubble/fallow, 3 sunflowers, 4 rye (needs the 9-layer palette)
 
+        public float snow;                  // snow cover on every upward-facing prop and building (shader global), 0 for none
         public string weather;              // particle prefab drifting round the camera (Resources/Fx), or null
         public Action<MapBuilder> populate;
     }

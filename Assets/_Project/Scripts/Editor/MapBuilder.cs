@@ -434,11 +434,17 @@ namespace YellowFront.EditorTools
                         Blend(w, 5, (1f - Smooth(0.25f, 0.7f, Mathf.Abs(road - 1.25f))) * (0.2f + 0.2f * Mathf.PerlinNoise(x * 0.09f, z * 0.09f)));
 
                     float yard = Mathf.Min(Dist(x, z, PlayerHq), Dist(x, z, EnemyHq));
-                    Blend(w, 2, (1f - Smooth(16f, 30f, yard + 8f * (Mathf.PerlinNoise(x * 0.12f, z * 0.12f) - 0.5f))) * (0.65f + 0.35f * Mathf.PerlinNoise(x * 0.2f, z * 0.2f)));
+                    Blend(w, 2, (1f - Smooth(16f, 30f, yard + 8f * (Mathf.PerlinNoise(x * 0.12f, z * 0.12f) - 0.5f))) * (0.65f + 0.35f * Mathf.PerlinNoise(x * 0.2f, z * 0.2f)) * (Def.snow > 0f ? 0.4f : 1f));
                     Blend(w, 5, (1f - Smooth(14f, 24f, yard)) * Smooth(0.55f, 0.75f, Mathf.PerlinNoise(x * 0.14f + 3f, z * 0.14f)) * 0.7f);
                     foreach (var s in Def.supplies)
                         Blend(w, 2, (1f - Smooth(s.radius * 0.5f, s.radius * 1.1f, Dist(x, z, s.pos))) * 0.4f);
 
+                    if (Def.canal != null && Def.snow > 0f)   // frozen river: dark earth on the cut banks, dirty snow on the bed
+                    {
+                        float cd = Canal(x, z, road) / Def.canalDepth;
+                        Blend(w, 5, Smooth(0.08f, 0.35f, cd) * (1f - Smooth(0.85f, 0.99f, cd)) * 0.85f);
+                        Blend(w, 1, Smooth(0.9f, 0.99f, cd) * 0.8f);
+                    }
                     float burn = 0f;
                     foreach (var c in Def.craters)
                         burn = Mathf.Max(burn, 0.75f * (1f - Smooth(0.8f, 4f + Mathf.PerlinNoise(x * 0.7f, z * 0.7f) * 2.4f, Vector2.Distance(new Vector2(x, z), c))));
@@ -1209,6 +1215,7 @@ namespace YellowFront.EditorTools
         /// <summary>Projects a decal down onto whatever is below (terrain, rubble, ruts). Size is across; aspect stretches the other axis.</summary>
         public void Decal(string name, float x, float z, float size, float yaw, float aspect = 1f)
         {
+            if (Def.snow > 0f && name == "Soil") return;   // the tan scuff skirt reads as sand on snow
             var go = new GameObject(name);
             go.transform.SetParent(Deco, false);
             go.transform.SetPositionAndRotation(Ground(new Vector3(x, 0f, z)) + Vector3.up * 1f, Quaternion.Euler(90f, yaw, 0f));

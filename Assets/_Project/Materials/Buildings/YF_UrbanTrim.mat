@@ -14,7 +14,8 @@ Material:
   m_ValidKeywords:
   - _MASKMAP
   - _NORMALMAP
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _VERTEXAO_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0

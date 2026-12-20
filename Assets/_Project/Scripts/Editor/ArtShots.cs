@@ -34,7 +34,7 @@ namespace YellowFront.EditorTools
             ("closeup", -24f, 6f, 20f, 17f),
             ("berm", 40f, -48f, 0f, 45f),
             ("ravine", 138f, 30f, 90f, 60f),
-            ("base1", 0f, -62f, 0f, 56f), ("base2", 0f, 70f, 180f, 56f), ("gate", 0f, 22f, 0f, 44f), ("reich", -25f, 24f, 0f, 40f), ("canal", 44f, 2f, 270f, 34f),
+            ("mvillage", -112f, -4f, 0f, 44f), ("medge", -120f, -120f, 20f, 60f), ("mbirch", 190f, 70f, 90f, 50f), ("mriver", -3f, -26f, 0f, 38f), ("mchurch", -84f, 14f, 0f, 40f), ("mfactory", 100f, 10f, 0f, 50f), ("mrail", -44f, 36f, 0f, 40f), ("mtrench", 0f, 14f, 0f, 44f), ("base1", 0f, -62f, 0f, 56f), ("base2", 0f, 70f, 180f, 56f), ("gate", 0f, 22f, 0f, 44f), ("reich", -25f, 24f, 0f, 40f), ("canal", 44f, 2f, 270f, 34f),
             ("fight", 44f, -30f, 0f, 36f), ("flak", 120f, 90f, 40f, 70f), ("garden", -120f, 60f, 90f, 42f), ("plaza", -12f, -10f, 0f, 34f), ("ube", 17f, -50f, 0f, 30f),
             ("bp_wide", -44f, -42f, 0f, 74f), ("bp_mid", -44f, -42f, 0f, 40f), ("bp_close", -44f, -38f, 25f, 18f), ("bp_east", -26f, -30f, 90f, 24f),
             ("bp_gap", -57f, -68f, 0f, 22f), ("bp_mount", -26f, -42f, 160f, 22f), ("bp_corner", -40f, -30f, 215f, 16f),

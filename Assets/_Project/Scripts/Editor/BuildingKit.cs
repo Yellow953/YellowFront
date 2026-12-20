@@ -39,7 +39,7 @@ namespace YellowFront.EditorTools
             if (!kit) return;
             // Berlin tenements: three LODs from the FBX (Name_LOD0/1/2); screen-height cut-offs tuned for the RTS camera
             var lg = root.GetComponent<LODGroup>();
-            if (lg != null && lg.lodCount == 3 && root.name.StartsWith("Berlin"))
+            if (lg != null && lg.lodCount == 3 && (root.name.StartsWith("Berlin") || root.name.StartsWith("Moscow")))
             {
                 var lods = lg.GetLODs();
                 lods[0].screenRelativeTransitionHeight = 0.22f; lods[1].screenRelativeTransitionHeight = 0.09f; lods[2].screenRelativeTransitionHeight = 0.025f;
@@ -117,7 +117,7 @@ namespace YellowFront.EditorTools
             {
                 string p = AssetDatabase.GUIDToAssetPath(guid);
                 string n = Path.GetFileNameWithoutExtension(p);
-                if (n.StartsWith("KurskHut") || n.EndsWith("Field") || n.StartsWith("Kit_") || n.StartsWith("Berlin")) AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);
+                if (n.StartsWith("KurskHut") || n.EndsWith("Field") || n.StartsWith("Kit_") || n.StartsWith("Berlin") || System.Text.RegularExpressions.Regex.IsMatch(n, "^Moscow(Izba|Brick|Factory|Church|Banya|Well|Woodpile|LogFence|LogBunker|SnowTrench|BarbedWire|HedgehogM)")) AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);
             }
             Debug.Log("[BuildingKit] materials ready, kit models reimported");
         }

@@ -189,6 +189,7 @@ namespace YellowFront.EditorTools
             SetObjArray(abso.FindProperty("reinforcements"), grenadier, rifleman);
             abso.ApplyModifiedPropertiesWithoutUndo();
             new GameObject("Ambience").AddComponent<Ambience>();
+            new GameObject("MapSnow").AddComponent<MapSnow>().amount = map.snow;
             if (map.weather != null)
             {
                 var weather = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Resources/Fx/{map.weather}.prefab");

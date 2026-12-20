@@ -395,7 +395,7 @@ namespace YellowFront.EditorTools
                 verts.Add(new Vector3(c[i].x + n.x * half, y, c[i].y + n.y * half)); verts.Add(new Vector3(c[i].x - n.x * half, y, c[i].y - n.y * half));
                 if (i > 0) along += (c[i] - c[i - 1]).magnitude;
                 uvs.Add(new Vector2(0f, along / 6f)); uvs.Add(new Vector2(1f, along / 6f));
-                if (i > 0) { int b = i * 2; tris.AddRange(new[] { b - 2, b, b - 1, b - 1, b, b + 1 }); }
+                if (i > 0) { int b = i * 2; tris.AddRange(new[] { b - 2, b - 1, b, b - 1, b + 1, b }); }
             }
             var mesh = new Mesh { name = "CanalWater" };
             mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetTriangles(tris, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();

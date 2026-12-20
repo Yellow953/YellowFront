@@ -17,7 +17,9 @@ namespace YellowFront.EditorTools
             float y = Terrain.activeTerrain != null ? Terrain.activeTerrain.SampleHeight(new Vector3(x, 0, z)) + Terrain.activeTerrain.transform.position.y : 0f;
             go.transform.position = new Vector3(x, y, z);
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            YellowFront.Units.TeamMaterials.Apply(go.GetComponentsInChildren<Renderer>(), team);
+            var rs = new List<Renderer>();
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) if (r.name != "Flag") rs.Add(r);   // the flag keeps its wind + cloth material
+            YellowFront.Units.TeamMaterials.Apply(rs.ToArray(), team);
             made.Add(go);
             return go;
         }

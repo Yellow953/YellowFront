@@ -30,8 +30,8 @@ STRIP_U = {'plank': 4.0, 'plank_dark': 4.0, 'log': 4.0, 'beam': 4.0, 'frame_blue
            'wattle': 8.0, 'clay': 3.0, 'stove': 3.0, 'brick': 3.0, 'glass': 2.0, 'band_blue': 3.0, 'tin': 2.0, 'leaf': 2.0, 'char': 3.0, 'soil': 2.0,
            'paint_grey': 4.0, 'paint_olive': 4.0, 'canvas_olive': 4.0, 'canvas_sand': 4.0, 'corrugated': 2.0, 'sandbag': 3.0, 'sandbag_dirty': 3.0, 'sandbag_earth': 3.0, 'concrete': 4.0,
            'steel': 4.0, 'steel_rust': 4.0, 'timber': 4.0, 'tarred': 4.0, 'crates': 4.0, 'camo': 4.0, 'camo_net': 6.0, 'marking': 4.0}
-TILE_M = {'plaster': 2.0, 'thatch': 2.0, 'earth': 2.0, 'canvas': 1.6, 'planks': 1.6, 'corrugated': 1.2}
-TILE_MAT = {'plaster': 'YF_Plaster', 'thatch': 'YF_Thatch', 'earth': 'YF_Earth', 'canvas': 'YF_Canvas', 'planks': 'YF_Planks', 'corrugated': 'YF_Corrugated'}
+TILE_M = {'plaster': 2.0, 'thatch': 2.0, 'earth': 2.0, 'canvas': 1.6, 'planks': 1.6, 'corrugated': 1.2, 'shingle': 2.4}
+TILE_MAT = {'plaster': 'YF_Plaster', 'thatch': 'YF_Thatch', 'earth': 'YF_Earth', 'canvas': 'YF_Canvas', 'planks': 'YF_Planks', 'corrugated': 'YF_Corrugated', 'shingle': 'YF_Shingle'}
 DECAL_CELL = {'soot': 0, 'stain': 1, 'crack': 2, 'scorch': 3}
 
 _keys = []

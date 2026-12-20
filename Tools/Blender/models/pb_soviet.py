@@ -85,19 +85,47 @@ def zemlyanka(k, cx, cz, w=4.6, d=3.6, h=1.9, taper=0.55, pipe=True, seed=1):
 
 
 def trench(k, pts, w=1.0):
-    """A trench: planked floor between two sloped earth parapets, run along the plan polyline."""
+    """One continuous trench along the plan polyline: plank-revetted inner walls, a duckboard floor, and a single continuous earth parapet each
+    side (mitred at the bends)."""
+    n = len(pts)
+    if n < 2:
+        return
+    seg = []
     for a, b in zip(pts, pts[1:]):
         L = math.hypot(b[0] - a[0], b[1] - a[1])
-        if L < 0.3:
-            continue
-        yaw = math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0]))
-        mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        seg.append(((b[0] - a[0]) / L, (b[1] - a[1]) / L))
+    nor = [(-u[1], u[0]) for u in seg]
+    mit = []
+    for i in range(n):
+        if i == 0:
+            m, sc = nor[0], 1.0
+        elif i == n - 1:
+            m, sc = nor[-1], 1.0
+        else:
+            mx, mz = nor[i - 1][0] + nor[i][0], nor[i - 1][1] + nor[i][1]
+            ml = math.hypot(mx, mz)
+            m = (mx / ml, mz / ml)
+            sc = 1.0 / max(0.5, m[0] * nor[i][0] + m[1] * nor[i][1])
+        mit.append((m, sc))
+    hw = w / 2
+    prof = [(hw, 0.0, 'r:plank_dark'), (hw + 0.04, 0.55, 't:earth'), (hw + 0.5, 0.74, 't:earth'), (hw + 1.0, 0.55, 't:earth'), (hw + 1.25, 0.0, None)]
+
+    def P(i, off, y):
+        (m, sc) = mit[i]
+        return (pts[i][0] + m[0] * off * sc, y, pts[i][1] + m[1] * off * sc)
+    for i in range(n - 1):
         for sg in (-1, 1):
-            o = k._xf(yaw, (mid[0], 0, mid[1]), [(0, 0, sg * (w / 2 + 0.45))])[0]
-            k.box('t:earth', (L + 0.5, 0.62, 1.0), (o[0], 0.0, o[2]), yaw=yaw, bevel=0.0, taper=0.5, cell=1.5)
-            o2 = k._xf(yaw, (mid[0], 0, mid[1]), [(0, 0, sg * (w / 2 + 0.02))])[0]
-            k.box('r:plank_dark', (L + 0.2, 0.35, 0.06), (o2[0], 0.0, o2[2]), yaw=yaw, bevel=0.0)   # plank revetment
-        k.box('r:plank_dark', (L + 0.1, 0.03, w), (mid[0], 0.0, mid[1]), yaw=yaw, bevel=0.0)
+            for j in range(len(prof) - 1):
+                o0, y0, _ = prof[j]
+                o1, y1, key = prof[j + 1]
+                key = 'r:plank_dark' if j == 0 else 't:earth'
+                q0, q1 = P(i, sg * o0, y0), P(i + 1, sg * o0, y0)
+                q2, q3 = P(i + 1, sg * o1, y1), P(i, sg * o1, y1)
+                hint = (-sg * nor[i][0] * 0.8, 0.3, -sg * nor[i][1] * 0.8) if j == 0 else (sg * nor[i][0] * 0.4, 1.0, sg * nor[i][1] * 0.4)
+                k.quad(key, q0, q1, q2, q3, up_hint=hint)
+        a0, a1 = P(i, -hw, 0.03), P(i + 1, -hw, 0.03)
+        b0, b1 = P(i, hw, 0.03), P(i + 1, hw, 0.03)
+        k.quad('r:plank_dark', a0, a1, b1, b0, up_hint=(0, 1, 0))
 
 
 def wood_mast(k, x, z, height=10.0):
@@ -129,29 +157,28 @@ def awning(k, s, c, y, w=2.4, depth=1.5):
 def soviet_hq():
     k = yk.Kit(seed=12)
     fl = Flags()
-    hc, w, d, wh = (0.0, -1.0), 14.0, 11.0, 2.2
+    hc, w, d, wh = (0.0, -0.5), 15.0, 13.0, 2.2
     S = pb.sides_of(hc[0], hc[1], w, d)
-    DX, DZ, DW, DD = -3.4, -3.6, 8.6, 6.2          # dugout
-    IX, IZ, IW, ID, IH, IR = 4.4, -3.9, 6.0, 4.8, 2.2, 2.4   # izba
+    DX, DZ, DW, DD = -3.4, -3.4, 10.2, 7.6          # dugout
+    IX, IZ, IW, ID, IH, IR = 4.9, -3.9, 6.4, 5.4, 2.3, 2.7   # izba
     st = dict(frame='r:frame_white', leaf='r:plank_dark')
 
     def earthworks(part=3):
-        trench(k, [(-7.4, 3.2), (-5.0, 3.9), (-2.6, 3.2), (-1.2, 3.2)])
-        trench(k, [(1.2, 3.2), (2.8, 3.9), (5.2, 3.2), (7.4, 3.9)])
-        trench(k, [(DX, DZ + DD / 2 + 1.4), (DX, 3.2)])             # communication trench from the dugout door
+        trench(k, [(-7.4, 3.7), (-5.4, 4.5), (-3.0, 3.7), (-0.5, 3.7), (2.0, 3.7), (4.4, 4.5), (6.4, 3.7), (7.6, 4.5)])
+        trench(k, [(DX, DZ + DD / 2 + 1.6), (DX, 3.7)])             # communication trench from the dugout door
 
     def final():
         k.box('r:soil', (w - 1.0, 0.05, d - 0.5), (0, 0.0, hc[1] - 0.5), bevel=0.0, cell=2.0)
-        zemlyanka(k, DX, DZ, DW, DD, 2.3, 0.5, seed=3)
-        k.box('t:earth', (DW * 0.8, 0.8, DD * 0.8), (DX, 2.2, DZ), bevel=0.0, taper=0.6)            # raised, camouflaged command room
+        zemlyanka(k, DX, DZ, DW, DD, 2.6, 0.5, seed=3)
+        k.box('t:earth', (DW * 0.8, 1.0, DD * 0.8), (DX, 2.5, DZ), bevel=0.0, taper=0.6)            # raised, camouflaged command room
         for xx in (-1.8, 0.0, 1.8):
-            k.blob('r:leaf', (DX + xx, 3.0, DZ + 0.2), (0.4, 0.14, 0.34), seg=5, rings=2, jitter=0.2)
-        k.cyl('m:steel', 0.07, 0.9, (DX + 2.6, 2.6, DZ - 0.8), seg=8)                               # vent pipe / periscope
+            k.blob('r:leaf', (DX + xx * 1.3, 3.65, DZ + 0.2), (0.4, 0.14, 0.34), seg=5, rings=2, jitter=0.2)
+        k.cyl('m:steel', 0.07, 0.9, (DX + 3.4, 3.1, DZ - 1.0), seg=8)                               # vent pipe / periscope
         # the izba: round logs, steep plank roof, chimney
         ops = {'FRONT': [(1.6, 0.0, 1.0, 1.95, 'door'), (3.9, 0.95, 0.9, 0.95, 'window')], 'LEFT': [(2.4, 0.95, 0.9, 0.95, 'window')],
                'RIGHT': [(2.4, 0.95, 0.9, 0.95, 'window')], 'BACK': [(3.0, 0.95, 0.9, 0.95, 'window')]}
         log_hall(k, (IX, IZ), IW, ID, IH, ops, st)
-        rh = k.gable((IX, IZ), IW, ID, IH, IR, 0.5, 0.5, 0.2, 't:planks', 'r:plank_dark', 'r:log', cell=0.8, ridge_key='r:log')
+        rh = k.gable((IX, IZ), IW, ID, IH, IR, 0.5, 0.5, 0.2, 't:shingle', 'r:plank_dark', 'r:log', cell=0.8, ridge_key='r:log')
         brick_chimney(k, IX + 1.8, IZ - 0.9, rh(IX + 1.8, IZ - 0.9) - 0.5, rh(IX + 1.8, IZ - 0.9) + 1.2)
         Si = pb.sides_of(IX, IZ, IW, ID)['FRONT']
         awning(k, Si, 1.6, 2.35, 2.0, 1.3)
@@ -164,15 +191,15 @@ def soviet_hq():
         crate_stack(k, 6.4, 0.2, 2, 5, 0.8)
         for i in range(3):
             k.cyl('r:log', 0.16, 3.0, (-6.2, 0.16 + i * 0.28, 0.2 + (i % 2) * 0.1), seg=10, axis='x')
-        flagpole(k, 2.0, 5.6, 9.2)
-    fl.add(k, 2.0, 5.6, 9.2, 3.4, 2.1)
+        flagpole(k, 2.0, 6.0, 9.2)
+    fl.add(k, 2.0, 6.0, 9.2, 3.4, 2.1)
     with k.group('Antenna'):
-        wood_mast(k, -7.0, 0.3, 10.5)
+        wood_mast(k, -7.6, 1.6, 10.5)
 
     def site_fn():
-        pb.site(k, hc[0], hc[1], w, d, 'log')
-        trench(k, [(-7.4, 3.2), (-5.0, 3.9), (-2.6, 3.2)])
-        flagpole(k, 2.0, 5.6, 6.0)
+        pb.site(k, hc[0], hc[1] + 0.5, 12, 8, 'log')
+        trench(k, [(-7.4, 3.7), (-5.4, 4.5), (-3.0, 3.7)])
+        flagpole(k, 2.0, 6.0, 6.0)
 
     def frame_fn():
         k.box('r:soil', (w + 1.6, 0.05, d + 1.6), (0, 0.0, hc[1]), bevel=0.0, cell=2.0)
@@ -182,9 +209,9 @@ def soviet_hq():
                 k.cyl('r:log', 0.15, 2.4, (DX + sx * (DW / 2 - 0.4), 0.0, DZ + sz * (DD / 2 - 0.4)), seg=12)
         log_hall(k, (IX, IZ), IW, ID, 1.1, {'FRONT': [(1.6, 0.0, 1.0, 1.95, 'door')]}, st)
         earthworks()
-        flagpole(k, 2.0, 5.6, 7.5)
+        flagpole(k, 2.0, 6.0, 7.5)
     pm.assemble(k, random.Random(3), hc, w, d, wh, lambda x, z: 2.2, S, final, site_fn, frame_fn, 'r:log', simple=True, ruin_wh=0.6)
-    return k, fl, [('smoke', (IX + 1.8, 4.6, IZ - 0.9)), ('spawn', (0.0, 0.0, 6.6)), ('flagTop', (2.0, 9.2, 5.6))], 50.0
+    return k, fl, [('smoke', (IX + 1.8, 4.6, IZ - 0.9)), ('spawn', (0.0, 0.0, 6.6)), ('flagTop', (2.0, 9.2, 6.0))], 50.0
 
 
 # ------------------------------------------------------------------ BARRACKS
@@ -202,7 +229,7 @@ def soviet_barracks():
 
     def final():
         log_hall(k, hc, w, d, wh, ops, st)
-        rh = k.gable(hc, w, d, wh, rise, 0.55, 0.55, 0.22, 't:planks', 'r:plank_dark', 'r:log', cell=0.8, ridge_key='r:log')
+        rh = k.gable(hc, w, d, wh, rise, 0.55, 0.55, 0.22, 't:shingle', 'r:plank_dark', 'r:log', cell=0.8, ridge_key='r:log')
         for x in (-3.2, 3.4):
             z = hc[1] - 0.8
             brick_chimney(k, x, z, rh(x, z) - 0.5, rh(x, z) + 1.3)
@@ -240,32 +267,32 @@ def soviet_barracks():
 def soviet_motorpool():
     k = yk.Kit(seed=32)
     fl = Flags()
-    hc, w, d, wh, rise = (-1.0, -3.6), 13.0, 9.0, 4.6, 3.6
+    hc, w, d, wh, rise = (-1.0, -3.6), 13.0, 9.0, 6.2, 4.8
     S = pb.sides_of(hc[0], hc[1], w, d)
     st = dict(frame='r:frame_white', leaf='r:plank_dark', bayframe='r:beam')
-    wall = lambda x, y: 'r:brick' if y < 1.5 else 'r:plank'
+    wall = lambda x, y: 'r:brick' if y < 2.4 else 'r:plank'
     BAYC = 6.5
-    ops = {'FRONT': [(BAYC, 0.0, 4.2, 3.9, 'bay'), (1.6, 2.2, 1.0, 1.3, 'window'), (11.4, 2.2, 1.0, 1.3, 'window')],
-           'RIGHT': [(2.6, 2.2, 1.1, 1.3, 'window'), (6.4, 2.2, 1.1, 1.3, 'window')], 'LEFT': [(2.6, 2.2, 1.1, 1.3, 'window'), (6.4, 2.2, 1.1, 1.3, 'window')],
-           'BACK': [(3.0, 2.2, 1.1, 1.3, 'window'), (10.0, 2.2, 1.1, 1.3, 'window')]}
+    ops = {'FRONT': [(BAYC, 0.0, 4.4, 4.7, 'bay'), (1.6, 3.2, 1.0, 1.5, 'window'), (11.4, 3.2, 1.0, 1.5, 'window')],
+           'RIGHT': [(2.6, 3.2, 1.1, 1.5, 'window'), (6.4, 3.2, 1.1, 1.5, 'window')], 'LEFT': [(2.6, 3.2, 1.1, 1.5, 'window'), (6.4, 3.2, 1.1, 1.5, 'window')],
+           'BACK': [(3.0, 3.2, 1.1, 1.5, 'window'), (10.0, 3.2, 1.1, 1.5, 'window')]}
 
     def final():
         pb.hall(k, hc[0], hc[1], w, d, wh, wall, ops, st, cell=0.7, thick=0.34, inner_key='r:plank_dark')
         s = S['FRONT']
         for c in (0.0, 3.2, 9.8, 13.0):       # brick piers: corners and either side of the doors
             k.box('r:brick', (0.55, wh - 0.45, 0.55), s.W(c, 0, 0.0), yaw=s.yaw, bevel=0.03, cell=0.6) if c in (0.0, 13.0) else k.box('r:brick', (0.55, wh - 0.45, 0.5), s.W(c, 0, 0.05), yaw=s.yaw, bevel=0.03, cell=0.6)
-        rh = k.gable(hc, w, d, wh, rise, 0.6, 0.6, 0.24, 't:planks', 'r:plank_dark', 'r:plank', cell=1.0, ridge_key='r:beam')
+        rh = k.gable(hc, w, d, wh, rise, 0.6, 0.6, 0.24, 't:shingle', 'r:plank_dark', 'r:plank', cell=1.0, ridge_key='r:beam')
         # hayloft hatch and a hoist beam at the front gable peak
         k.box('r:plank_dark', (1.2, 1.2, 0.1), s.W(w / 2, wh + 0.5, 0.0), yaw=s.yaw, bevel=0.0)
         k.beam('r:beam', s.W(w / 2, wh + rise - 0.2, 0.1), s.W(w / 2, wh + rise - 0.2, 1.8), 0.16, 0.16, 0.01)
         k.beam('m:tarred', s.W(w / 2, wh + rise - 0.3, 1.7), s.W(w / 2, wh + 0.7, 1.7), 0.02, 0.02, 0.0)
         # lintel timber and a canvas awning over the big doors
-        k.beam('r:beam', s.W(BAYC - 2.4, 3.95, 0.08), s.W(BAYC + 2.4, 3.95, 0.08), 0.28, 0.24, 0.015)
-        k.quad('team', s.W(BAYC - 2.0, 4.5, 0.0), s.W(BAYC + 2.0, 4.5, 0.0), s.W(BAYC + 2.0, 4.1, 1.5), s.W(BAYC - 2.0, 4.1, 1.5), up_hint=(0, 1, 1), cell=0.9)
+        k.beam('r:beam', s.W(BAYC - 2.5, 4.8, 0.08), s.W(BAYC + 2.5, 4.8, 0.08), 0.28, 0.24, 0.015)
+        k.quad('team', s.W(BAYC - 2.0, 5.5, 0.0), s.W(BAYC + 2.0, 5.5, 0.0), s.W(BAYC + 2.0, 5.1, 1.5), s.W(BAYC - 2.0, 5.1, 1.5), up_hint=(0, 1, 1), cell=0.9)
         # the forge: a lean-to brick shed on the left end with a tall stack and an anvil
         fx = hc[0] - w / 2 - 1.7
         k.box('r:brick', (3.0, 2.2, 3.2), (fx, 0.0, hc[1] - 0.5), bevel=0.03, cell=0.6)
-        k.gable((fx, hc[1] - 0.5), 3.4, 3.6, 2.2, 0.6, 0.3, 0.3, 0.18, 't:planks', 'r:plank_dark', 'r:plank', cell=0.9)
+        k.gable((fx, hc[1] - 0.5), 3.4, 3.6, 2.2, 0.6, 0.3, 0.3, 0.18, 't:shingle', 'r:plank_dark', 'r:plank', cell=0.9)
         cx, cz = fx, hc[1] - 0.5
         k.box('r:brick', (1.1, 5.6, 1.1), (cx, 0, cz - 0.2), bevel=0.03, taper=0.8, cell=0.7)
         k.box('t:plaster', (0.8, 3.6, 0.8), (cx, 5.5, cz - 0.2), bevel=0.03, taper=0.85, tile=2.0, cell=0.8)
@@ -287,9 +314,9 @@ def soviet_motorpool():
     with k.group('Door'):
         s = S['FRONT']
         for sg in (-1, 1):
-            k.box('r:plank_dark', (2.05, 3.85, 0.1), s.W(BAYC + sg * 1.05, 0.02, -0.08), yaw=s.yaw, bevel=0.0, cell=0.9)
-            k.beam('r:beam', s.W(BAYC + sg * 0.1, 0.2, 0.0), s.W(BAYC + sg * 2.0, 3.7, 0.0), 0.12, 0.05, 0.0)    # diagonal brace on each leaf
-            k.beam('r:beam', s.W(BAYC + sg * 0.1, 3.7, 0.0), s.W(BAYC + sg * 2.0, 0.2, 0.0), 0.12, 0.05, 0.0)
+            k.box('r:plank_dark', (2.1, 4.65, 0.1), s.W(BAYC + sg * 1.05, 0.02, -0.08), yaw=s.yaw, bevel=0.0, cell=0.9)
+            k.beam('r:beam', s.W(BAYC + sg * 0.1, 0.2, 0.0), s.W(BAYC + sg * 2.0, 4.5, 0.0), 0.12, 0.05, 0.0)    # diagonal brace on each leaf
+            k.beam('r:beam', s.W(BAYC + sg * 0.1, 4.5, 0.0), s.W(BAYC + sg * 2.0, 0.2, 0.0), 0.12, 0.05, 0.0)
 
     def site_fn():
         pb.site(k, hc[0], hc[1], w, d, 'log')

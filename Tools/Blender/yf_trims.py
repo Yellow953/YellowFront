@@ -471,6 +471,56 @@ def tile_planks():
     return paint_boards(S, 0x72705a, 241)
 
 
+def tile_shingle():
+    """Weathered wooden shingles/boards for Soviet roofs: staggered courses with clear board lines, silver-grey and brown boards, newer patches,
+    moss in the lower corners of the boards and where water collects. 1.6 m per tile; courses run across U, down-slope is V."""
+    r = np.random.default_rng(271)
+    rows = 8
+    ch = S // rows
+    rgb = np.zeros((S, S, 3), np.float32); hf = np.zeros((S, S), np.float32)
+    n = fbm(S, S, 5, 5, 272); moss_n = fbm(S, S, 4, 5, 273); streak = vnoise(S, S, 4, 90, 274)
+    for ro in range(rows):
+        x = -int(r.integers(0, 90))
+        y0, y1 = ro * ch, (ro + 1) * ch
+        while x < S:
+            wd = int(r.integers(70, 140))
+            xa, xb = max(0, x), min(S, x + wd)
+            if xb > xa:
+                tone = r.random()
+                fresh = r.random() < 0.06
+                base = mix(hexc(0x8a8478), hexc(0x4f3f2e), tone)               # silver-grey .. dark brown
+                if fresh:
+                    base = hexc(0x86694a)
+                yy = np.arange(y0, y1)[:, None]; xx = np.arange(xa, xb)[None, :]
+                grain_ = 0.75 + 0.5 * streak[y0:y1, xa:xb]
+                # each board is darker at its lower (water) edge and lifts slightly at the butt
+                v = (yy - y0) / ch
+                shade = 0.8 + 0.3 * (1 - v) ** 1.5
+                rgb[y0:y1, xa:xb] = base * (grain_ * shade)[..., None] * (0.85 + 0.3 * n[y0:y1, xa:xb])[..., None]
+                hf[y0:y1, xa:xb] = 0.55 + 0.35 * (1 - v) - 0.05 * tone
+                # dark gap lines left and below
+                rgb[y0:y1, xa:min(xb, xa + 3)] *= 0.35; hf[y0:y1, xa:min(xb, xa + 3)] -= 0.4
+            x += wd
+        rgb[y1 - 5:y1, :] *= 0.4; hf[y1 - 5:y1, :] -= 0.35
+    moss = np.clip((moss_n - 0.5) * 3.2, 0, 1)
+    moss *= 0.5 + 0.5 * ((np.arange(S)[:, None] % ch) / ch)                      # more toward the bottom of each course
+    rgb = mix(rgb, np.broadcast_to(hexc(0x4d5a2d), rgb.shape) * (0.8 + 0.5 * n[..., None]), moss * 0.8)
+    # tarred-felt repair patches: ragged edge, wrinkles, rows of nails
+    for _ in range(3):
+        px, py = int(r.integers(0, S - 260)), int(r.integers(0, S - 220))
+        h_, w_ = 150, 230
+        yy, xx = np.mgrid[0:h_, 0:w_].astype(np.float32)
+        edge = np.minimum(np.minimum(xx, w_ - xx), np.minimum(yy, h_ - yy)) + (fbm(h_, w_, 4, 3, 275 + px) - 0.5) * 36
+        m = edge > 6
+        wr = 0.8 + 0.35 * np.sin(xx * 0.09 + yy * 0.05) * fbm(h_, w_, 3, 3, 276 + py)
+        sub = rgb[py:py + h_, px:px + w_]
+        rgb[py:py + h_, px:px + w_] = np.where(m[..., None], hexc(0x34312b) * wr[..., None], sub)
+        hf[py:py + h_, px:px + w_] = np.where(m, 0.45 + 0.1 * wr, hf[py:py + h_, px:px + w_])
+        for nx in range(14, w_ - 10, 28):
+            rgb[py + 12:py + 15, px + nx:px + nx + 3] = hexc(0x15130f)
+    return Layer(rgb, hf, 0.08, nstrength=7)
+
+
 def tile_corrugated():
     return tin(S, 251, sheets=2)
 
@@ -531,7 +581,7 @@ def tiles():
     global W
     W = S   # tiles are square: the strip helpers read the module width
     for nm, fn in (('Tile_Plaster', tile_plaster), ('Tile_Thatch', tile_thatch), ('Tile_Earth', tile_earth),
-                   ('Tile_Canvas', tile_canvas), ('Tile_Planks', tile_planks), ('Tile_Corrugated', tile_corrugated)):
+                   ('Tile_Canvas', tile_canvas), ('Tile_Planks', tile_planks), ('Tile_Corrugated', tile_corrugated), ('Tile_Shingle', tile_shingle)):
         L = fn()
         save(nm + '_A', L.albedo)
         save(nm + '_N', normal_from_height(L.height, L.nstrength, wrap_y=True))

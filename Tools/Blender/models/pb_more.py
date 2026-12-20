@@ -591,7 +591,7 @@ def soviet_plant():
         k.tmat = lambda v: (v[0], v[1] + LIFT, v[2])
         ops = {'FRONT': [(3.8, 0.0, 1.5, 2.0, 'door')], 'RIGHT': [(2.0, 1.2, 0.7, 0.7, 'window')], 'LEFT': [(2.0, 1.2, 0.7, 0.7, 'window')], 'BACK': [(4.0, 1.2, 0.7, 0.7, 'window')]}
         pb.hall(k, hc[0], hc[1], w, d, wh, lambda x, y: 'r:plank', ops, st, cell=0.6, yticks=())
-        k.gable(hc, w, d, wh, rise, 0.6, 0.6, 0.22, 'r:shingle', 'r:plank_dark', 'r:plank', cell=0.9, ridge_key='r:log')   # very steep shingled roof
+        k.gable(hc, w, d, wh, rise, 0.6, 0.6, 0.22, 't:shingle', 'r:plank_dark', 'r:plank', cell=0.9, ridge_key='r:log')   # very steep shingled roof
         s = S['FRONT']
         k.beam('r:beam', s.W(w / 2, wh + rise - 0.3, 0.1), s.W(w / 2, wh + rise - 0.3, 1.9), 0.18, 0.18, 0.01)   # hoist beam at the gable peak
         k.box('r:plank_dark', (0.9, 1.1, 0.1), s.W(w / 2, wh + 0.6, 0.0), yaw=s.yaw, bevel=0.0)

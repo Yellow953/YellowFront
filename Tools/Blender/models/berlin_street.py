@@ -15,6 +15,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 import lib  # noqa: E402
 import yf_kit as yk  # noqa: E402
 import berlin_tenement as bt  # noqa: E402  (rigid-body helpers, rubble chunk sets, swing/gtrans)
+bt.RUBBLE_BEVEL = False
 
 
 def tr(ox, oz, oy=0.0):
@@ -213,114 +214,190 @@ def tram_wreck(k, at=(0, 0)):
     k.tmat = None
 
 
+def _yawf(at, yaw):
+    c, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    return lambda v: (at[0] + v[0] * c + v[2] * sn, v[1], at[1] - v[0] * sn + v[2] * c)
+
+
 def car_wreck(k, at=(0, 0), yaw=0.0):
-    k.tmat = lambda v: (lambda c, s: (at[0] + v[0] * c + v[2] * s, v[1], at[1] - v[0] * s + v[2] * c))(math.cos(math.radians(yaw)), math.sin(math.radians(yaw)))
-    k.box('u:tarred', (1.7, 0.7, 4.3), (0, 0.32, 0), bevel=0.08)
-    k.box('u:iron', (1.55, 0.6, 2.1), (0, 1.0, -0.2), bevel=0.08, taper=0.8)
-    k.box('u:void', (1.58, 0.35, 1.8), (0, 1.1, -0.2), bevel=0.0)
+    """Burnt saloon car: rust-brown chassis, grey-green paint flaking off, blown glass, open doors, buckled bonnet, wheels with rims, bumpers."""
+    rng = k.rng
+    k.tmat = _yawf(at, yaw)
+    k.box('u:iron', (1.7, 0.25, 4.3), (0, 0.28, 0), bevel=0.0)                                   # chassis
+    k.box('u:green_wood', (1.75, 0.55, 4.2), (0, 0.5, 0), bevel=0.0, taper=0.92)               # lower body
+    k.box('u:stucco_trim_soot', (1.76, 0.12, 4.2), (0, 0.92, 0), bevel=0.0)                      # belt line
+    k.box('u:green_wood', (1.45, 0.5, 2.0), (0, 1.04, -0.35), bevel=0.0, taper=0.78)           # cabin
+    k.box('u:void', (1.5, 0.34, 1.86), (0, 1.08, -0.35), bevel=0.0)                              # blown windows / burnt interior
     for sx in (-1, 1):
-        for z in (-1.4, 1.4):
-            k.cyl('u:iron', 0.34, 0.24, (sx * 0.88, 0.34, z), seg=10, axis='x')
-    k.box('u:iron', (0.06, 0.6, 1.1), (0.95, 0.55, -0.2), bevel=0.01, tilt=0.4)       # open door
-    k.box('u:iron', (1.6, 0.06, 1.2), (0, 0.98, 1.4), bevel=0.01, tilt=0.12)         # bonnet buckled
-    k.soot_pts += [(0, 1.0, 0, 2.2, 0.5)]
+        for z in (-1.15, 0.45):
+            k.box('u:green_wood', (0.07, 0.34, 0.1), (sx * 0.74, 1.08, z), bevel=0.0)            # pillars
+    k.box('u:char', (1.5, 0.05, 2.0), (0, 1.55, -0.35), bevel=0.0, taper=0.82)                   # burnt roof skin
+    for sx in (-1, 1):
+        for z in (-1.45, 1.45):
+            k.cyl('u:tarred', 0.33, 0.24, (sx * 0.9, 0.33, z), seg=10, axis='x')
+            k.cyl('u:iron', 0.18, 0.26, (sx * 0.9, 0.33, z), seg=8, axis='x')
+        k.box('u:green_wood', (0.45, 0.14, 1.1), (sx * 0.85, 0.72, 1.45), bevel=0.0, tilt=0.0)   # fenders
+        k.box('u:green_wood', (0.45, 0.14, 1.0), (sx * 0.85, 0.72, -1.45), bevel=0.0)
+        k.box('u:glass', (0.2, 0.18, 0.1), (sx * 0.5, 0.78, 2.12), bevel=0.0)                    # headlamps
+    k.box('u:iron', (1.8, 0.1, 0.12), (0, 0.38, 2.18), bevel=0.0)                                # bumpers
+    k.box('u:iron', (1.8, 0.1, 0.12), (0, 0.38, -2.18), bevel=0.0)
+    k.box('u:green_wood', (0.06, 0.62, 1.05), (0.92, 0.55, -0.35), bevel=0.0, tilt=0.55)          # open door
+    k.box('u:char', (1.2, 0.05, 1.1), (0, 0.9, 1.4), bevel=0.0, tilt=0.14)                       # bonnet burnt and buckled
+    k.box('u:iron', (0.5, 0.12, 0.7), (0.1, 0.98, 1.4), bevel=0.0)                                # engine block showing
+    k.soot_pts += [(at[0], 1.0, at[1], 2.2, 0.5)]
+    k.tmat = None
+
+
+def truck_wreck(k, at=(0, 0), yaw=0.0):
+    """Burnt 3-ton lorry: cab with blown glass, ladder frame, canvas hoops stripped to wire, drop sides, six wheels' worth of tyres."""
+    k.tmat = _yawf(at, yaw)
+    k.box('u:iron', (1.0, 0.28, 6.6), (-0.0, 0.5, 0.0), bevel=0.0)
+    for sx in (-1, 1):
+        k.box('u:iron', (0.22, 0.3, 6.6), (sx * 0.62, 0.48, 0.0), bevel=0.0)
+        for z in (-2.2, 1.9, 2.6) if False else (-2.4, 1.8):
+            k.cyl('u:tarred', 0.52, 0.34, (sx * 1.04, 0.52, z), seg=12, axis='x')
+            k.cyl('u:iron', 0.26, 0.36, (sx * 1.04, 0.52, z), seg=8, axis='x')
+        k.cyl('u:tarred', 0.52, 0.34, (sx * 1.04, 0.52, -2.4 + 1.2), seg=12, axis='x') if False else None
+    k.box('u:green_wood', (2.1, 1.0, 2.0), (0, 0.9, 2.3), bevel=0.0, taper=0.95)             # cab
+    k.box('u:void', (2.14, 0.6, 1.5), (0, 1.55, 2.3), bevel=0.0)
+    k.box('u:char', (2.0, 0.08, 1.8), (0, 2.2, 2.3), bevel=0.0)
+    k.box('u:green_wood', (1.9, 0.9, 1.0), (0, 0.9, 3.7), bevel=0.0, taper=0.85)             # bonnet
+    k.box('u:iron', (1.7, 0.7, 0.1), (0, 0.9, 4.22), bevel=0.0)                              # radiator
+    k.box('u:plank_dark', (2.3, 0.24, 4.2), (0, 0.78, -1.3), bevel=0.0)                      # load bed
+    for sx in (-1, 1):
+        k.box('u:plank_dark', (0.07, 0.7, 4.1), (sx * 1.12, 1.0, -1.3), bevel=0.0, tilt=0.22 * sx)   # drop sides, one hanging
+    for z in (-3.0, -1.9, -0.8, 0.3):                                                         # hoops without canvas
+        k.beam('u:iron', (-1.05, 1.0, z), (-0.5, 2.2, z), 0.05, 0.05, 0.0)
+        k.beam('u:iron', (-0.5, 2.2, z), (0.5, 2.2, z), 0.05, 0.05, 0.0)
+        k.beam('u:iron', (0.5, 2.2, z), (1.05, 1.0, z), 0.05, 0.05, 0.0)
+    k.soot_pts += [(at[0], 1.2, at[1], 3.0, 0.5)]
     k.tmat = None
 
 
 # ------------------------------------------------------------------ ground features
 def crater(k, at=(0, 0), r=3.5):
-    """Shell crater in the paving: a bowl with a torn rim of setts and upturned stones. The mesh is a ring that overlays the ground."""
+    """Shell crater rim for any ground: an irregular, stretched ring of thrown earth and setts (inner slope, crest, ejecta apron) with lifted paving
+    chunks, splinters and a few charred beams. No floor: the terrain carries the dip (Berlin.Def.craters), the scorch is a Unity decal."""
     rng = k.rng
-    n, m = 18, 5
+    n, m = 28, 7
     verts, faces = [], []
-    ph = rng.uniform(0, 6)
+    ph = [rng.uniform(0, 6.3) for _ in range(4)]
+    sx, sz = rng.uniform(0.85, 1.2), rng.uniform(0.85, 1.2)
+    th = rng.uniform(0, math.pi)
     for j in range(m + 1):
         t = j / m
         for i in range(n):
             a = math.tau * i / n
-            rr = r * (0.25 + 0.95 * t) * (1 + 0.1 * math.sin(a * 3 + ph))
-            if t < 0.5:
-                y = -1.5 * (1 - t / 0.5) ** 1.1 * (r / 3.5)
-            else:
-                y = 0.62 * math.sin((t - 0.5) / 0.5 * math.pi) * (r / 3.5) * (0.7 + 0.5 * math.sin(a * 5 + ph))
-            verts.append((at[0] + math.cos(a) * rr, y + 0.02, at[1] + math.sin(a) * rr))
+            wob = 1 + 0.16 * math.sin(a * 2 + ph[0]) + 0.1 * math.sin(a * 3 + ph[1]) + 0.06 * math.sin(a * 5 + ph[2])
+            rr = r * (0.55 + 0.75 * t) * wob
+            lip = 0.55 + 0.45 * math.sin(a * 4 + ph[3])
+            peak = (0.30 + 0.28 * lip) * (r / 3.5)
+            if t < 0.3:                     # inner wall rising from the pit edge
+                y = peak * (t / 0.3) ** 1.2
+            elif t < 0.5:                   # crest
+                y = peak * (1 - 0.12 * (t - 0.3) / 0.2)
+            else:                           # ejecta apron falling to the ground
+                y = peak * 0.88 * max(0.0, 1 - (t - 0.5) / 0.5) ** 1.4
+            x0, z0 = math.cos(a) * rr * sx, math.sin(a) * rr * sz
+            verts.append((at[0] + x0 * math.cos(th) - z0 * math.sin(th), y + 0.02, at[1] + x0 * math.sin(th) + z0 * math.cos(th)))
     for j in range(m):
         for i in range(n):
             a, b = j * n + i, j * n + (i + 1) % n
             faces.append((a, b, b + n, a + n))
     k._commit(verts, faces, 'u:rubble', 2.4, 0.0, closed=False, up_hint=lib.pt(0, 1, 0))
     k.tmat = tr(*at)
-    for _ in range(int(r * 5)):
+    for _ in range(int(r * 6)):
         a = rng.uniform(0, math.tau)
-        d = r * rng.uniform(0.75, 1.15)
-        k.box('t:cobble', (rng.uniform(0.25, 0.5), 0.12, rng.uniform(0.2, 0.4)), (math.cos(a) * d, 0.2, math.sin(a) * d), yaw=rng.uniform(0, 360), tilt=rng.uniform(-0.1, 0.1), bevel=0.02, tile=2.4)
+        d = r * rng.uniform(0.6, 1.25)
+        key = rng.choice(['t:cobble', 't:cobble', 't:sidewalk', 'u:concrete', 't:brick'])
+        hh = 0.2 + 0.4 * rng.random()
+        k.box(key, (rng.uniform(0.25, 0.65), hh * 0.5, rng.uniform(0.2, 0.5)), (math.cos(a) * d, 0.25 if d > r * 0.8 else 0.1, math.sin(a) * d), yaw=rng.uniform(0, 360), tilt=rng.uniform(-0.3, 0.3), bevel=0.0, tile=2.4)
+    for _ in range(int(r)):
+        a = rng.uniform(0, math.tau)
+        k.beam('u:char', (math.cos(a) * r * 0.7, 0.2, math.sin(a) * r * 0.7), (math.cos(a) * r * 1.1, 0.5 + rng.random() * 0.4, math.sin(a) * r * 1.1), 0.1, 0.12, 0.0)
     k.tmat = None
 
 
 def stump(k, at=(0, 0), variant=0):
-    """Shattered linden: stump of ~0.7 m trunk with a splintered top, root flare, optional fallen trunk (variant 1) or one broken limb (variant 2)."""
+    """Shattered linden: barked trunk (vertical ridges, fissures, charred side), root flare, a splintered break with pale wood, hanging strips;
+    variant 1 also has the felled upper trunk lying beside it with limb stubs, variant 2 keeps one broken limb."""
     rng = k.rng
-    k.tmat = tr(*at)
-    h = (1.4, 3.6, 2.4)[variant]
-    k.cyl('r:log', 0.36, 0.5, (0, 0, 0), seg=10, r2=0.3, smooth=True)
-    k.cyl('r:log', 0.3, h, (0, 0.45, 0), seg=10, r2=0.24, smooth=True)
-    for i in range(5):   # splinters at the break
-        a = i * math.tau / 5 + rng.uniform(-0.3, 0.3)
-        k.beam('r:log', (math.cos(a) * 0.1, 0.45 + h - 0.1, math.sin(a) * 0.1), (math.cos(a) * 0.2, 0.45 + h + rng.uniform(0.3, 0.9), math.sin(a) * 0.2), 0.08, 0.14, 0.01)
-    k.cyl('u:char', 0.25, 0.3, (0, 0.45 + h - 0.05, 0), seg=8, r2=0.1)
-    for i in range(4):   # roots
-        a = i * math.tau / 4 + rng.uniform(-0.4, 0.4)
-        k.beam('r:log', (math.cos(a) * 0.2, 0.15, math.sin(a) * 0.2), (math.cos(a) * 0.9, 0.0, math.sin(a) * 0.9), 0.2, 0.18, 0.0)
-    if variant == 1:
-        k.tmat = tr(at[0] + 2.2, at[1] + 0.8)
-        k.cyl('r:log', 0.28, 5.5, (0, 0.3, 0), seg=10, r2=0.2, axis='z', smooth=True)
-        for i in range(3):
-            k.beam('r:log', (0, 0.4, -1.0 + i * 1.5), (0.9, 0.9 + i * 0.2, -0.6 + i * 1.5), 0.1, 0.12, 0.0)
+    lean = rng.uniform(-4, 4)
+    k.tmat = lambda v: (lambda q: (q[0] + at[0], q[1], q[2] + at[1]))(bt.gtrans(bt.swing((0, 0, 0), (1, 0, 0), lean))(v))
+    h = (1.6, 3.8, 2.6)[variant]
+    r0 = 0.42
+    k.cyl('r:log', r0 + 0.12, 0.55, (0, 0, 0), seg=12, r2=r0, smooth=True)
+    k.cyl('r:log', r0, h, (0, 0.5, 0), seg=12, r2=r0 * 0.78, smooth=True)
+    for i in range(7):      # bark ridges and fissures
+        a = i * math.tau / 7 + rng.uniform(-0.15, 0.15)
+        rr = r0 * 0.97
+        k.beam('u:beam', (math.cos(a) * rr, 0.35, math.sin(a) * rr), (math.cos(a + 0.12) * rr * 0.82, 0.5 + h * 0.95, math.sin(a + 0.12) * rr * 0.82), 0.1, 0.07, 0.0)
+        k.beam('u:char', (math.cos(a + 0.45) * rr, 0.3, math.sin(a + 0.45) * rr), (math.cos(a + 0.5) * rr * 0.82, 0.4 + h * rng.uniform(0.4, 0.9), math.sin(a + 0.5) * rr * 0.82), 0.05, 0.05, 0.0)
+    k.blob('u:char', (r0 * 0.8, 0.5 + h * 0.35, 0.0), (0.14, h * 0.32, 0.3), seg=6, rings=3, jitter=0.2)      # fire-blackened flank
+    ytop = 0.5 + h
+    k.cyl('u:plank', r0 * 0.78, 0.1, (0, ytop - 0.05, 0), seg=10)                                               # pale wood at the break
+    for i in range(8):      # splinters, long and uneven
+        a = i * math.tau / 8 + rng.uniform(-0.25, 0.25)
+        rr = r0 * 0.6
+        ln = rng.uniform(0.5, 1.6) if i % 3 else rng.uniform(1.4, 2.2)
+        k.beam('u:plank', (math.cos(a) * rr, ytop - 0.2, math.sin(a) * rr), (math.cos(a) * rr * 1.3 + rng.uniform(-0.1, 0.1), ytop + ln, math.sin(a) * rr * 1.3), 0.07, 0.15, 0.0)
+    for i in range(3):      # strips of bark still hanging
+        a = rng.uniform(0, math.tau)
+        k.beam('r:log', (math.cos(a) * r0 * 0.8, ytop - 0.1, math.sin(a) * r0 * 0.8), (math.cos(a) * r0 * 1.35, ytop - 1.0 - rng.random() * 0.6, math.sin(a) * r0 * 1.35), 0.12, 0.05, 0.0)
+    for i in range(5):      # roots
+        a = i * math.tau / 5 + rng.uniform(-0.35, 0.35)
+        k.beam('r:log', (math.cos(a) * 0.25, 0.25, math.sin(a) * 0.25), (math.cos(a) * 1.2, 0.0, math.sin(a) * 1.2), 0.24, 0.2, 0.0)
+    if variant == 2:
+        k.beam('r:log', (0.2, 2.2, 0.0), (1.5, 3.1, 0.35), 0.22, 0.24, 0.0)
+        k.beam('u:plank', (1.5, 3.1, 0.35), (1.9, 3.4, 0.4), 0.1, 0.12, 0.0)
     k.tmat = None
+    if variant == 1:
+        k.tmat = tr(at[0] + 2.4, at[1] + 0.9)
+        k.cyl('r:log', 0.32, 5.6, (0, 0.3, 0), seg=12, r2=0.2, axis='z', smooth=True)
+        for i in range(4):
+            k.beam('r:log', (0, 0.45, -1.8 + i * 1.5), (0.9, 0.85 + i * 0.15, -1.4 + i * 1.5), 0.1, 0.12, 0.0)
+        k.cyl('u:plank', 0.3, 0.08, (0, 0.3, 2.85), seg=10, axis='z')
+        k.tmat = None
 
 
 # ------------------------------------------------------------------ rubble piles and mountains
 def rubble_pile(k, at, w, d, h, tone='beige', n=1.0, mound=True):
-    """A rigid-body rubble pile of footprint w x d (spill into the street), heightfield core of height h."""
+    """Rubble heap of footprint w x d and peak h: a steep, lumpy heightfield mound (earth, plaster and brick dust) that chunks are dropped onto, so
+    the mass reads as a mounded heap from the RTS camera, not loose debris on a patch. Chunks are unbevelled (detail comes from the normal maps)."""
     rng = k.rng
     ox, oz = at
+    ph = (rng.uniform(0, 6), rng.uniform(0, 6))
 
     def height(x, z):
-        r = ((abs(x) / (w / 2)) ** 2.4 + (abs(z) / (d / 2)) ** 2.4) ** (1 / 2.4)
+        r = ((abs(x) / (w / 2)) ** 2.2 + (abs(z) / (d / 2)) ** 2.2) ** (1 / 2.2)
         if r >= 1:
             return 0.0
-        return h * (1 - r) ** 0.8 * (0.8 + 0.25 * math.sin(x * 1.3 + z * 0.7) * math.sin(z * 1.1 - x * 0.5))
-    xs = [-w / 2 - 0.5 + i for i in range(int(w + 2))]
-    zs = [-d / 2 - 0.5 + j for j in range(int(d + 2))]
-    verts, faces, idx = [], [], {}
-
-    def vid(i, j):
-        if (i, j) not in idx:
-            idx[(i, j)] = len(verts)
-            verts.append((ox + xs[i], height(xs[i], zs[j]) + 0.02, oz + zs[j]))
-        return idx[(i, j)]
+        lump = 0.82 + 0.22 * math.sin(x * 1.1 + ph[0]) * math.sin(z * 0.9 + ph[1]) + 0.1 * math.sin(x * 2.3 - z * 1.9)
+        ridge = 1.0 + 0.25 * math.exp(-((z * 0.9 + x * 0.35) ** 2) / (d * 0.18))         # a spine along the heap
+        return h * (1 - r) ** 1.05 * lump * ridge * 0.9
+    cs = 0.9
+    xs = [-w / 2 - cs + i * cs for i in range(int(w / cs) + 3)]
+    zs = [-d / 2 - cs + j * cs for j in range(int(d / cs) + 3)]
     if mound:
-        for j in range(len(zs) - 1):
-            for i in range(len(xs) - 1):
-                if max(height(xs[i + a], zs[j + b]) for a in (0, 1) for b in (0, 1)) <= 0.0:
-                    continue
-                faces.append((vid(i, j), vid(i + 1, j), vid(i + 1, j + 1), vid(i, j + 1)))
-        if faces:
-            k._commit(verts, faces, 'u:rubble', 2.4, 0.0, closed=False, up_hint=lib.pt(0, 1, 0))
+        bt.polar_mound(k, 0.0, 0.0, w / 2, d / 2, 2.2, height, off=(ox, oz), nr=7, na=32)
     statics = []
     for x in xs[:-1]:
         for z in zs[:-1]:
-            hh = max(height(x + 0.5, z + 0.5), height(x, z)) * 0.97
+            hh = max(height(x + cs / 2, z + cs / 2), height(x, z), height(x + cs, z + cs)) * 0.96
             if hh > 0.1:
-                statics.append((x, x + 1.0, 0.0, hh, z, z + 1.0))
+                statics.append((x, x + cs, 0.0, hh, z, z + cs))
 
     def reg():
-        return (rng.uniform(-w / 2 + 0.6, w / 2 - 0.6), rng.uniform(h + 1.0, h + 5.0), rng.uniform(-d / 2 + 0.6, d / 2 - 0.6))
+        for _ in range(20):
+            x, z = rng.uniform(-w / 2, w / 2), rng.uniform(-d / 2, d / 2)
+            if height(x, z) > 0.05 or rng.random() < 0.1:
+                return (x, height(x, z) + rng.uniform(0.8, 3.0), z)
+        return (0.0, h + 2.0, 0.0)
     dr = bt.Dropper(rng, statics)
-    area = w * d / 60.0
-    for kind, key, size, mass in bt.rubble_set(rng, tone, reg, int(95 * area * n), int(52 * area * n), int(18 * area), int(14 * area), int(7 * area), int(5 * area)):
+    cnt = max(8, int(w * d * 0.55 * n))
+    for kind, key, size, mass in bt.rubble_set(rng, tone, reg, int(cnt * 0.46), int(cnt * 0.28), int(cnt * 0.05), int(cnt * 0.08), int(cnt * 0.04), int(cnt * 0.03)):
         dr.add(kind, key, size, reg, mass=mass)
-    kept = bt.simulate(statics, dr.chunks, frames=180, bounds=(w / 2 + 4, d / 2 + 4))
+    kept = bt.simulate(statics, dr.chunks, frames=170, bounds=(w / 2 + 4, d / 2 + 4))
     for c in kept:
         c.M = tmul(ox, oz) @ c.M
     bt.rubble_geometry(k, kept)
@@ -334,11 +411,11 @@ def piece(name):
         'Kerb': lambda: kerb(k), 'KerbCorner': lambda: kerb_corner(k), 'Sidewalk': lambda: sidewalk(k), 'SidewalkBroken': lambda: sidewalk(k, broken=True),
         'TramTrack': lambda: tram_track(k), 'TramTrackTorn': lambda: tram_track(k, torn=True), 'WirePole': lambda: wire_pole(k), 'WirePoleBent': lambda: wire_pole(k, bent=True),
         'Lamp': lambda: lamp(k), 'LampBent': lambda: lamp(k, bent=True), 'UBahn': lambda: ubahn(k),
-        'BarricadeRubble': lambda: barricade_rubble(k), 'BarricadeAT': lambda: barricade_at(k), 'TramWreck': lambda: tram_wreck(k), 'CarWreck': lambda: car_wreck(k),
+        'BarricadeRubble': lambda: barricade_rubble(k), 'BarricadeAT': lambda: barricade_at(k), 'TramWreck': lambda: tram_wreck(k), 'CarWreck': lambda: car_wreck(k), 'TruckWreck': lambda: truck_wreck(k),
         'CraterS': lambda: crater(k, r=2.4), 'CraterM': lambda: crater(k, r=3.4), 'CraterL': lambda: crater(k, r=5.0),
         'StumpA': lambda: stump(k, variant=0), 'StumpB': lambda: stump(k, variant=1), 'StumpC': lambda: stump(k, variant=2),
-        'RubblePileS': lambda: rubble_pile(k, (0, 0), 4.0, 3.0, 0.8, mound=True), 'RubblePileM': lambda: rubble_pile(k, (0, 0), 6.0, 4.0, 1.2),
-        'RubbleMountainM': lambda: rubble_pile(k, (0, 0), 13.0, 11.0, 3.4, n=1.3), 'RubbleMountainL': lambda: rubble_pile(k, (0, 0), 18.0, 15.0, 4.4, n=1.5),
+        'RubblePileS': lambda: rubble_pile(k, (0, 0), 4.5, 3.5, 1.3, n=3.0), 'RubblePileM': lambda: rubble_pile(k, (0, 0), 7.0, 5.0, 2.0, n=3.0),
+        'RubbleMountainM': lambda: rubble_pile(k, (0, 0), 13.0, 11.0, 4.0, n=2.6), 'RubbleMountainL': lambda: rubble_pile(k, (0, 0), 18.0, 15.0, 5.2, n=1.8),
     }[name]
     p()
     k.finalize(wobble=0.0)
@@ -346,7 +423,7 @@ def piece(name):
 
 
 NAMES = ['Kerb', 'KerbCorner', 'Sidewalk', 'SidewalkBroken', 'TramTrack', 'TramTrackTorn', 'WirePole', 'WirePoleBent', 'Lamp', 'LampBent', 'UBahn',
-         'BarricadeRubble', 'BarricadeAT', 'TramWreck', 'CarWreck', 'CraterS', 'CraterM', 'CraterL', 'StumpA', 'StumpB', 'StumpC',
+         'BarricadeRubble', 'BarricadeAT', 'TramWreck', 'CarWreck', 'TruckWreck', 'CraterS', 'CraterM', 'CraterL', 'StumpA', 'StumpB', 'StumpC',
          'RubblePileS', 'RubblePileM', 'RubbleMountainM', 'RubbleMountainL']
 
 
@@ -366,10 +443,10 @@ def composite(which):
         crater(k, (0, 0), 3.4); crater(k, (8, 6), 2.4)
         stump(k, (-4, 9), 0); stump(k, (2, 10), 1); stump(k, (-9, 9), 2)
     elif which == 'rubble':
-        rubble_pile(k, (-10, 0), 4.0, 3.0, 0.8); rubble_pile(k, (-3, 0), 6.0, 4.0, 1.2); rubble_pile(k, (10, 4), 13.0, 11.0, 3.4, n=1.3)
+        rubble_pile(k, (-10, 0), 4.5, 3.5, 1.3); rubble_pile(k, (-2, 0), 7.0, 5.0, 2.0); rubble_pile(k, (12, 4), 13.0, 11.0, 4.0, n=2.6)
     else:
         barricade_rubble(k, (-8, 0)); barricade_at(k, (-8, 8))
-        tram_wreck(k, (6, -2)); car_wreck(k, (-6, -9), 25); car_wreck(k, (-2, -12), -40)
+        tram_wreck(k, (8, -2)); car_wreck(k, (-6, -9), 25); truck_wreck(k, (0, -14), -30); car_wreck(k, (-12, -12), -40)
     k.finalize(wobble=0.0)
     return k
 
@@ -389,7 +466,8 @@ def main():
             yk.preview(os.path.join(shots, 'BerlinStreet_' + nm), target=tgt, views=('rtsF', 'closeB'), dist={'paving': 44.0, 'ground': 36.0, 'rubble': 52.0, 'wreck': 38.0}[which], close=1.7)
             continue
         k = piece(nm)
-        k.export('BerlinStreet_' + nm)
+        k.export('BerlinStreet_' + nm, lods=((0.5, 0.2) if nm.startswith(('Rubble', 'Tram', 'UBahn', 'Barricade')) else ()))
+        print('TRIS', nm, k.stats())
 
 
 if __name__ == '__main__':

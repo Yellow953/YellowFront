@@ -25,6 +25,7 @@ from yf_kit import Side  # noqa: E402
 STAGE = os.path.normpath(os.path.join(os.path.dirname(__file__), '..', 'staging', 'berlin'))
 os.makedirs(STAGE, exist_ok=True)
 os.environ.setdefault('YF_EXPORT_DIR', STAGE)
+os.environ.setdefault('YF_FLIPX', '1')
 
 T = 0.45                 # wall thickness (stucco over brick)
 H0, HF = 3.9, 3.2        # ground storey, upper storeys
@@ -119,7 +120,7 @@ class Roof:
         t = (y - self.y0) / (self.y1 - self.y0)
         return self.ez - t * (self.ez - self.bz)
 
-    def build(self, k, hole=None, missing=lambda p: False):
+    def build(self, k, hole=None, missing=lambda p: False, soffit=True):
         ex, ez, y0, y1, y2 = self.ex, self.ez, self.y0, self.y1, self.y2
         h = (lambda p: (hole(p) if hole else False) or missing(p))
         if self.kind == 'mansard':
@@ -153,7 +154,7 @@ class Roof:
                 for sz in (-1, 1):
                     k.beam('u:zinc', (sg * ex, y0, sz * ez), (sg * rl, y1, 0), 0.2, 0.1, 0.01)
         # soffit under the eaves
-        for sg in (-1, 1):
+        for sg in ((-1, 1) if soffit else ()):
             k.box('u:stucco_trim', (self.W + 0.8, 0.12, 0.6), (0, y0 - 0.14, sg * (D / 2 + 0.3)), bevel=0.01)
             k.box('u:stucco_trim', (0.6, 0.12, D + 0.8), (sg * (self.W / 2 + 0.3), y0 - 0.14, 0), bevel=0.01)
 
@@ -229,20 +230,20 @@ def window(k, s, c, y0, w, h, kind, state, burnt, intact_glass, rng, deco=True, 
     fw = 0.22
     top = y0 + h
     # surround: side strips, lintel (with a pediment on the first floor), sill
-    k.box('u:stucco_trim', (fw, h + 0.04, 0.14), s.W(c - w / 2 - fw / 2 + 0.02, y0, 0.07), yaw=s.yaw, bevel=0.01)
-    k.box('u:stucco_trim', (fw, h + 0.04, 0.14), s.W(c + w / 2 + fw / 2 - 0.02, y0, 0.07), yaw=s.yaw, bevel=0.01)
-    k.box('u:stucco_trim', (w + 2 * fw + 0.1, 0.24, 0.2), s.W(c, top, 0.1), yaw=s.yaw, bevel=0.015)
+    k.box('u:stucco_trim', (fw, h + 0.04, 0.14), s.W(c - w / 2 - fw / 2 + 0.02, y0, 0.07), yaw=s.yaw, bevel=0.0)
+    k.box('u:stucco_trim', (fw, h + 0.04, 0.14), s.W(c + w / 2 + fw / 2 - 0.02, y0, 0.07), yaw=s.yaw, bevel=0.0)
+    k.box('u:stucco_trim', (w + 2 * fw + 0.1, 0.24, 0.2), s.W(c, top, 0.1), yaw=s.yaw, bevel=0.0)
     if pediment:
-        k.box('u:stucco_trim', (w + 2 * fw + 0.3, 0.38, 0.2), s.W(c, top + 0.24, 0.1), yaw=s.yaw, bevel=0.015, taper=0.25)
-    k.box('u:stucco_trim', (w + 2 * fw + 0.2, 0.12, 0.26), s.W(c, y0 - 0.12, 0.13), yaw=s.yaw, bevel=0.012)
+        k.box('u:stucco_trim', (w + 2 * fw + 0.3, 0.38, 0.2), s.W(c, top + 0.24, 0.1), yaw=s.yaw, bevel=0.0, taper=0.25)
+    k.box('u:stucco_trim', (w + 2 * fw + 0.2, 0.12, 0.26), s.W(c, y0 - 0.12, 0.13), yaw=s.yaw, bevel=0.0)
 
 
 def balcony(k, s, c, yf, w, rng, damaged=False):
     """Cantilever slab on corbels with an iron railing on three sides."""
     dep = 0.95
-    k.box('u:stucco_trim', (w + 0.5, 0.18, dep), s.W(c, yf - 0.18, dep / 2 - 0.05), yaw=s.yaw, bevel=0.015)
+    k.box('u:stucco_trim', (w + 0.5, 0.18, dep), s.W(c, yf - 0.18, dep / 2 - 0.05), yaw=s.yaw, bevel=0.0)
     for sx in (-0.55, 0.55):
-        k.box('u:stucco_trim', (0.26, 0.5, 0.5), s.W(c + sx * w * 0.5 * 1.7, yf - 0.68, 0.3), yaw=s.yaw, bevel=0.02, taper=0.5)
+        k.box('u:stucco_trim', (0.26, 0.5, 0.5), s.W(c + sx * w * 0.5 * 1.7, yf - 0.68, 0.3), yaw=s.yaw, bevel=0.0, taper=0.5)
     hy = yf + 0.95
     pts = [(-w / 2 - 0.2, 0.0), (-w / 2 - 0.2, dep - 0.1), (w / 2 + 0.2, dep - 0.1), (w / 2 + 0.2, 0.0)]
     for (a, b) in zip(pts, pts[1:]):
@@ -250,7 +251,7 @@ def balcony(k, s, c, yf, w, rng, damaged=False):
         k.beam('u:iron', (pa[0], hy, pa[2]), (pb[0], hy, pb[2]), 0.06, 0.06, 0.0)
         k.beam('u:iron', (pa[0], yf + 0.08, pa[2]), (pb[0], yf + 0.08, pb[2]), 0.05, 0.05, 0.0)
         L = math.hypot(pb[0] - pa[0], pb[2] - pa[2])
-        n = max(2, int(L / 0.14))
+        n = max(2, int(L / 0.24))
         for i in range(1, n):
             t = i / n
             q = (pa[0] + (pb[0] - pa[0]) * t, pa[2] + (pb[2] - pa[2]) * t)
@@ -357,13 +358,16 @@ class Dropper:
         return None
 
 
+RUBBLE_BEVEL = False
+
+
 def rubble_geometry(k, chunks):
     for c in chunks:
         k.tmat = gtrans(c.M)
         w, h, d = c.size
         if c.kind == 'box':
             lump = c.key in ('t:stucco_grey', 't:stucco_beige', 't:stucco_ochre', 't:stucco_soot', 'u:rubble', 't:brick') and min(w, h, d) > 0.07
-            k.box(c.key, (w, h, d), (0, -h / 2, 0), bevel=(min(0.03, h * 0.25, w * 0.2, d * 0.2) if min(w, h, d) > 0.1 else 0.0),
+            k.box(c.key, (w, h, d), (0, -h / 2, 0), bevel=(min(0.03, h * 0.25, w * 0.2, d * 0.2) if (min(w, h, d) > 0.1 and RUBBLE_BEVEL) else 0.0),
                   taper=k.r(0.5, 0.92) if lump else 1.0, tilt=k.r(-0.4, 0.4) * w * 0.25 if lump else 0.0)
         elif c.kind == 'beam':
             k.beam(c.key, (-w / 2, 0, 0), (w / 2, 0, 0), d, h, 0.012)
@@ -391,11 +395,11 @@ def rubble_set(rng, tone, region_fn, n_brick=40, n_stucco=26, n_tile=10, n_beam=
 
 
 # ------------------------------------------------------------------ the building
-def build(layout, state, tone=None, seed=1):
+def build(layout, state, tone=None, seed=1, gf=0):
     cfg = LAYOUTS[layout]
     nb, floors = cfg['bays'], cfg['floors']
     W = nb * BAY
-    tone = tone or cfg['tone']
+    tone = tone or 'beige'      # geometry is keyed beige; the other facade colours are material swaps in Unity (YF_StuccoBeige -> Grey/Ochre/Soot)
     rng = random.Random(hash((layout, state, tone, seed)) & 0xffffff)
     k = yk.Kit(seed=seed + ord(layout) + {'intact': 0, 'damaged': 10, 'shell': 20, 'collapsed': 30}[state])
     Hc = H0 + (floors - 1) * HF
@@ -417,10 +421,14 @@ def build(layout, state, tone=None, seed=1):
         bal_bays[1] = [nb // 2]
     for i in range(nb):
         c = BAY * (i + 0.5)
-        if i == nb // 2:
+        gate_i = nb // 2
+        door_i = {0: nb // 2, 1: (nb // 2 - 2) if nb // 2 - 2 >= 0 else nb - 1, 2: (nb // 2 + 1) % nb}[gf]
+        if gf == 1 and i == gate_i:
+            OPS['FRONT'].append((c, 0.0, 2.6, 3.3, 'gate'))
+        elif i == door_i:
             OPS['FRONT'].append((c, 0.0, 1.7, 2.9, 'door'))
         else:
-            OPS['FRONT'].append((c, 0.55, BAY - 0.75, 2.9, 'shop'))
+            OPS['FRONT'].append((c, 0.55, BAY - 0.75, 2.9, 'shutter' if gf == 2 else 'shop'))
         for f in range(1, floors):
             y0 = fy[f] + 0.85
             h = 2.3 if f == 1 else 2.1
@@ -436,11 +444,6 @@ def build(layout, state, tone=None, seed=1):
             OPS['BACK'].append((cb, 0.9, 0.9, 1.4, 'win'))
         for f in range(1, floors):
             OPS['BACK'].append((cb, fy[f] + 0.9, 1.1, 1.7, 'win'))
-    for sname, sd in (('RIGHT', RIGHT), ('LEFT', LEFT)):
-        for f in range(1, floors):
-            OPS[sname].append((D * 0.5, fy[f] + 0.7, 0.8, 1.6, 'stair'))
-        if floors > 4:
-            OPS[sname].append((D * 0.5, 0.9, 0.8, 1.2, 'stair'))
 
     # ---- state parameters
     burnt_win = {}
@@ -505,17 +508,17 @@ def build(layout, state, tone=None, seed=1):
         top = tops.get(sname)
         if state == 'collapsed':
             ops = [o for o in ops if top and o[1] + o[3] < top(o[0]) - 0.3] if top else []
-        k.wall(wall_key(sname), s.a, s.b, Hc, s.out, cell=0.6, openings=ops + extra[sname], top_fn=top, yticks=(0.55, H0), cap=T if (ragged and top) else 0.0, cap_key='t:brick')
+        k.wall(wall_key(sname), s.a, s.b, Hc, s.out, cell=1.4, openings=ops + extra[sname], top_fn=top, yticks=(0.55, H0), cap=T if (ragged and top) else 0.0, cap_key='t:brick')
         if ruined:
             inner = Side((s.a[0] - s.out[0] * T, s.a[1] - s.out[1] * T), (s.b[0] - s.out[0] * T, s.b[1] - s.out[1] * T), (-s.out[0], -s.out[1]))
-            k.wall(interior_key(sname), inner.a, inner.b, Hc, inner.out, cell=1.0, openings=ops + extra[sname], top_fn=top, tile=2.0)
+            k.wall(interior_key(sname), inner.a, inner.b, Hc, inner.out, cell=1.8, openings=ops + extra[sname], top_fn=top, tile=2.0)
         for (c, y0, w, h, kd) in all_open[sname]:
             if (c, y0, w, h) not in ops:
                 continue
             if top and y0 + h > top(c) + 0.2:
                 continue
             if sname == 'FRONT':
-                if kd in ('shop', 'door'):
+                if kd in ('shop', 'door', 'gate', 'shutter'):
                     shopfront(k, s, c, y0, w, h, kd, state, rng)
                 else:
                     bw = burnt_win.get((c, y0), False)
@@ -523,7 +526,7 @@ def build(layout, state, tone=None, seed=1):
                     if ruined and bw and y0 + h < (top(c) if top else Hc) - 0.5:
                         k.quad('d:soot', s.W(c - 1.0, y0 + h + 0.05, 0.03), s.W(c + 1.0, y0 + h + 0.05, 0.03), s.W(c + 0.75, y0 + h + 2.7, 0.03), s.W(c - 0.75, y0 + h + 2.7, 0.03), up_hint=(0, 0, 1))
             else:
-                window(k, s, c, y0, w, h, kd, state, False, intact_glass=not ruined, rng=rng, deco=(kd != 'stair'))
+                window(k, s, c, y0, w, h, kd, state, False, intact_glass=not ruined, rng=rng, deco=(sname in ('FRONT',) and kd != 'stair'))
         for (c, y0, w, h) in extra[sname]:
             k.reveal('t:brick', s.a, (s.u[0], s.u[1], s.L), (c, y0, w, h), T, s.out)
 
@@ -642,28 +645,44 @@ def build(layout, state, tone=None, seed=1):
 
 
 def shopfront(k, s, c, y0, w, h, kd, state, rng):
-    k.reveal('u:green_wood', s.a, (s.u[0], s.u[1], s.L), (c, y0, w, h), T, s.out)
+    k.reveal('u:concrete' if kd == 'gate' else 'u:green_wood', s.a, (s.u[0], s.u[1], s.L), (c, y0, w, h), T, s.out)
     glass = state == 'intact'
-    if kd == 'shop':
+    if kd == 'gate':      # carriage passage: dark tunnel mouth, stone surround, one leaf standing open
+        g0, g1 = s.W(c - w / 2, y0, -2.2), s.W(c + w / 2, y0, -2.2)
+        k.quad('u:void', g0, g1, (g1[0], y0 + h, g1[2]), (g0[0], y0 + h, g0[2]), up_hint=(s.out[0], 0, s.out[1]))
+        for sx in (-1, 1):
+            k.box('u:concrete', (0.3, h + 0.2, 0.26), s.W(c + sx * (w / 2 + 0.12), y0, 0.08), yaw=s.yaw, bevel=0.0)
+        k.box('u:concrete', (w + 0.8, 0.4, 0.3), s.W(c, y0 + h, 0.1), yaw=s.yaw, bevel=0.0)
+        if glass:
+            k.box('u:dark_wood', (0.08, h - 0.4, 1.3), s.W(c - w / 2 + 0.05, y0, -0.7), yaw=s.yaw, bevel=0.0)
+        k.box('u:concrete', (w + 0.4, 0.1, 0.5), s.W(c, 0.0, 0.25), yaw=s.yaw, bevel=0.0)
+    elif kd == 'shutter':  # roller shutters
+        if glass:
+            k.box('u:zinc', (w - 0.1, h - 0.2, 0.06), s.W(c, y0, -0.24), yaw=s.yaw, bevel=0.0)
+        for sx in (-1, 1):
+            k.box('u:iron', (0.14, h, 0.16), s.W(c + sx * (w / 2 - 0.07), y0, 0.04), yaw=s.yaw, bevel=0.0)
+        k.box('u:iron', (w, 0.34, 0.26), s.W(c, y0 + h - 0.1, 0.08), yaw=s.yaw, bevel=0.0)
+        k.box('u:concrete', (w + 0.1, 0.1, 0.3), s.W(c, y0 - 0.04, 0.1), yaw=s.yaw, bevel=0.0)
+    elif kd == 'shop':
         if glass:
             g0, g1 = s.W(c - w / 2, y0, -0.32), s.W(c + w / 2, y0, -0.32)
             k.quad('u:glass', g0, g1, (g1[0], y0 + h, g1[2]), (g0[0], y0 + h, g0[2]), up_hint=(s.out[0], 0, s.out[1]))
         for sx in (-1, 1):
-            k.box('u:green_wood', (0.16, h, 0.18), s.W(c + sx * (w / 2 - 0.08), y0, 0.04), yaw=s.yaw, bevel=0.01)
-        k.box('u:green_wood', (w, 0.18, 0.2), s.W(c, y0 + h - 0.18, 0.04), yaw=s.yaw, bevel=0.01)
-        k.box('u:green_wood', (w, 0.12, 0.2), s.W(c, y0 + 0.9, 0.04), yaw=s.yaw, bevel=0.01) if glass else None
-        k.box('u:green_wood', (w + 0.1, 0.1, 0.3), s.W(c, y0 - 0.04, 0.1), yaw=s.yaw, bevel=0.01)
+            k.box('u:green_wood', (0.16, h, 0.18), s.W(c + sx * (w / 2 - 0.08), y0, 0.04), yaw=s.yaw, bevel=0.0)
+        k.box('u:green_wood', (w, 0.18, 0.2), s.W(c, y0 + h - 0.18, 0.04), yaw=s.yaw, bevel=0.0)
+        k.box('u:green_wood', (w, 0.12, 0.2), s.W(c, y0 + 0.9, 0.04), yaw=s.yaw, bevel=0.0) if glass else None
+        k.box('u:green_wood', (w + 0.1, 0.1, 0.3), s.W(c, y0 - 0.04, 0.1), yaw=s.yaw, bevel=0.0)
     else:
         # entrance door with a fanlight and two steps
         if glass:
-            k.box('u:dark_wood', (w - 0.2, h - 0.7, 0.08), s.W(c, y0, -0.26), yaw=s.yaw, bevel=0.012)
+            k.box('u:dark_wood', (w - 0.2, h - 0.7, 0.08), s.W(c, y0, -0.26), yaw=s.yaw, bevel=0.0)
             g0, g1 = s.W(c - w / 2 + 0.1, y0 + h - 0.65, -0.3), s.W(c + w / 2 - 0.1, y0 + h - 0.65, -0.3)
             k.quad('u:glass', g0, g1, (g1[0], y0 + h - 0.05, g1[2]), (g0[0], y0 + h - 0.05, g0[2]), up_hint=(s.out[0], 0, s.out[1]))
         for sx in (-1, 1):
-            k.box('u:stucco_trim', (0.22, h + 0.1, 0.18), s.W(c + sx * (w / 2 + 0.05), y0, 0.04), yaw=s.yaw, bevel=0.01)
-        k.box('u:stucco_trim', (w + 0.6, 0.26, 0.24), s.W(c, y0 + h, 0.05), yaw=s.yaw, bevel=0.012)
-        k.box('u:concrete', (w + 0.8, 0.14, 0.7), s.W(c, 0.0, 0.35), yaw=s.yaw, bevel=0.015)
-        k.box('u:concrete', (w + 0.4, 0.14, 0.4), s.W(c, 0.14, 0.2), yaw=s.yaw, bevel=0.015)
+            k.box('u:stucco_trim', (0.22, h + 0.1, 0.18), s.W(c + sx * (w / 2 + 0.05), y0, 0.04), yaw=s.yaw, bevel=0.0)
+        k.box('u:stucco_trim', (w + 0.6, 0.26, 0.24), s.W(c, y0 + h, 0.05), yaw=s.yaw, bevel=0.0)
+        k.box('u:concrete', (w + 0.8, 0.14, 0.7), s.W(c, 0.0, 0.35), yaw=s.yaw, bevel=0.0)
+        k.box('u:concrete', (w + 0.4, 0.14, 0.4), s.W(c, 0.14, 0.2), yaw=s.yaw, bevel=0.0)
     if kd == 'shop' and state != 'collapsed' and c < 0:
         pass
 
@@ -747,26 +766,32 @@ def heap_height(W, x, z):
     return max(0.0, (4.3 * base * back + 0.45 * lump * base))
 
 
+def polar_mound(k, cx, cz, a, b, p, hfun, off=(0.0, 0.0), nr=7, na=40, key='u:rubble'):
+    """Heap surface as a polar mesh over the superellipse |x-cx|/a, |z-cz|/b (exponent p): a smooth outline that meets the ground at height 0,
+    instead of a square grid whose edge cells show as flat plates. hfun(x, z) is in the heap's local frame; off shifts it into the model frame."""
+    verts = [(off[0] + cx, hfun(cx, cz) + 0.02, off[1] + cz)]
+    for j in range(1, nr + 1):
+        t = j / nr
+        for i in range(na):
+            th = math.tau * i / na
+            rho = 1.0 / ((abs(math.cos(th)) / a) ** p + (abs(math.sin(th)) / b) ** p) ** (1.0 / p)
+            x, z = cx + math.cos(th) * rho * t, cz + math.sin(th) * rho * t
+            verts.append((off[0] + x, hfun(x, z) + 0.02 if j < nr else 0.0, off[1] + z))
+    faces = [(0, 1 + i, 1 + (i + 1) % na) for i in range(na)]
+    for j in range(1, nr):
+        for i in range(na):
+            a0, a1 = 1 + (j - 1) * na + i, 1 + (j - 1) * na + (i + 1) % na
+            faces.append((a0, a1, a1 + na, a0 + na))
+    k._commit(verts, faces, key, 2.4, 0.0, closed=False, up_hint=lib.pt(0, 1, 0))
+
+
 def collapsed_interior(k, W, fy, Hc, tops, rng, tone):
     """A heightfield rubble mountain + the dropped chunks on top, a wall stub and a chimney breast."""
     HX, HZ = W / 2, D / 2
     n = 1.0
     xs = [-HX - 0.6 + i * n for i in range(int((W + 1.2) / n) + 2)]
     zs = [-HZ - 0.6 + j * n for j in range(int((D + 4.0) / n) + 2)]
-    verts, faces, idx = [], [], {}
-
-    def vid(i, j):
-        if (i, j) not in idx:
-            x, z = xs[i], zs[j]
-            idx[(i, j)] = len(verts)
-            verts.append((x, heap_height(W, x, z) + 0.02 * ((i * 7 + j * 3) % 3), z))
-        return idx[(i, j)]
-    for j in range(len(zs) - 1):
-        for i in range(len(xs) - 1):
-            if max(heap_height(W, xs[i + di], zs[j + dj]) for di in (0, 1) for dj in (0, 1)) <= 0.0:
-                continue
-            faces.append((vid(i, j), vid(i + 1, j), vid(i + 1, j + 1), vid(i, j + 1)))
-    k._commit(verts, faces, 'u:rubble', 2.4, 0.0, closed=False, up_hint=lib.pt(0, 1, 0))
+    polar_mound(k, 0.0, 0.8, W / 2 + 0.6, D / 2 + 2.6, 2.6, lambda x, z: heap_height(W, x, z))
     k.box('u:brick', (0.6, 5.2, 1.15), (-HX + T + 0.3, 0.0, 2.6), bevel=0.02)
     # colliders: one column per 1 m cell following the heap, plus the wall stubs
     statics = list(wall_boxes(W, tops, Hc, 'collapsed', fy))
@@ -796,11 +821,15 @@ def main():
     shots = os.environ.get('YF_SHOTS', os.path.join(os.path.dirname(__file__), '..', '..', '..', 'Screenshots', 'Berlin'))
     os.makedirs(shots, exist_ok=True)
     for nm in names:
-        layout, state = nm.split('_')[:2]
-        tone = nm.split('_')[2] if nm.count('_') > 1 else None
-        k, W, Hc = build(layout, state, tone)
-        name = f'BerlinTen{layout}_{state.capitalize()}' + (f'_{tone}' if tone else '')
-        k.export(name, folder='Buildings')
+        parts = nm.split('_')
+        layout, state = parts[:2]
+        gf = next((int(p[1:]) for p in parts[2:] if p[0] == 'g' and p[1:].isdigit()), 0)
+        tone = next((p for p in parts[2:] if p in ('grey', 'beige', 'ochre', 'soot')), None)
+        if state == 'collapsed':
+            gf = 0
+        k, W, Hc = build(layout, state, tone, gf=gf)
+        name = f'BerlinTen{layout}_{state.capitalize()}' + ('' if state == 'collapsed' else f'_g{gf}') + (f'_{tone}' if tone else '')
+        k.export(name, folder='Buildings', lods=(0.4, 0.15))
         print('TRIS', name, k.stats())
         if '--preview' in argv:
             yk.person(W / 2 + 1.5, 6.0)

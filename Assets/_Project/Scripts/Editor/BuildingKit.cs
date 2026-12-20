@@ -37,6 +37,14 @@ namespace YellowFront.EditorTools
             bool kit = false;
             foreach (var r in renderers) foreach (var m in r.sharedMaterials) if (m != null && m.name.StartsWith("YF_")) kit = true;
             if (!kit) return;
+            // Berlin tenements: three LODs from the FBX (Name_LOD0/1/2); screen-height cut-offs tuned for the RTS camera
+            var lg = root.GetComponent<LODGroup>();
+            if (lg != null && lg.lodCount == 3 && root.name.StartsWith("Berlin"))
+            {
+                var lods = lg.GetLODs();
+                lods[0].screenRelativeTransitionHeight = 0.22f; lods[1].screenRelativeTransitionHeight = 0.09f; lods[2].screenRelativeTransitionHeight = 0.025f;
+                lg.SetLODs(lods);
+            }
             foreach (var r in renderers)
             {
                 var mats = r.sharedMaterials;
@@ -95,6 +103,11 @@ namespace YellowFront.EditorTools
             foreach (var t in new[] { "Plaster", "Thatch", "Earth", "Canvas", "Planks", "Corrugated", "Shingle" })
                 Make("YF_" + t, $"Tile_{t}_A", $"Tile_{t}_N", t == "Corrugated" ? null : null);
             Make("YF_Decals", "Bld_Decals", null, null, true);
+            // Berlin (urban trim sheet + tiling stucco / brick / roofs / paving)
+            Make("YF_UrbanTrim", "Urban_Trim_A", "Urban_Trim_N", "Urban_Trim_M");
+            foreach (var t in new[] { ("StuccoGrey", "Stucco_grey"), ("StuccoBeige", "Stucco_beige"), ("StuccoOchre", "Stucco_ochre"), ("StuccoSoot", "Stucco_soot"), ("Brick", "Brick"),
+                                      ("Slate", "Slate"), ("ClayRoof", "Clayroof"), ("Cobble", "Cobble"), ("Sidewalk", "Sidewalk"), ("Asphalt", "Asphalt") })
+                Make("YF_" + t.Item1, $"Tile_{t.Item2}_A", $"Tile_{t.Item2}_N");
             var team = new Color(0.3f, 0.32f, 0.34f);
             Make("TeamColor", null, null, null, false, m => { m.SetColor("_BaseColor", team); m.SetFloat("_VertexAO", 1f); });
             Make("TeamColorFlag", null, null, null, false, m =>
@@ -104,7 +117,7 @@ namespace YellowFront.EditorTools
             {
                 string p = AssetDatabase.GUIDToAssetPath(guid);
                 string n = Path.GetFileNameWithoutExtension(p);
-                if (n.StartsWith("KurskHut") || n.EndsWith("Field") || n.StartsWith("Kit_")) AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);
+                if (n.StartsWith("KurskHut") || n.EndsWith("Field") || n.StartsWith("Kit_") || n.StartsWith("Berlin")) AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);
             }
             Debug.Log("[BuildingKit] materials ready, kit models reimported");
         }

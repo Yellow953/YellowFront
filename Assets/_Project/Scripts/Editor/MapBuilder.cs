@@ -937,15 +937,15 @@ namespace YellowFront.EditorTools
                 inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity;
             }
             if (SettlesIntoGround(prop)) { var seated = root.transform.childCount > 0 ? root.transform.GetChild(0).gameObject : null; if (seated != null) Settle(seated, prop, x, z, yaw); }
-            if (prop is "Sandbags" or "Barricade") root.AddComponent<Cover>();
+            if (prop is "Sandbags" or "Barricade" || prop.StartsWith("BerlinStreet_Barricade")) root.AddComponent<Cover>();
             else if (prop == "Embankment") root.AddComponent<Cover>();
-            if (prop.Contains("Ruin") || prop.Contains("House") || prop.Contains("Izba") || prop == "Church" || prop.Contains("Shed"))
+            if (prop.Contains("Ruin") || prop.Contains("House") || prop.Contains("Izba") || prop == "Church" || prop.Contains("Shed") || prop.StartsWith("BerlinTen"))
             {
                 // scuffed earth and spilt rubble round the foot so nothing sits on the terrain like a model on a table
                 float span = Mathf.Max(size.x, size.z);
                 Decal("Soil", x, z, span * 1.7f, R(0f, 360f), R(0.85f, 1.1f));
                 Decal("Stain", x + R(-1.5f, 1.5f), z + R(-1.5f, 1.5f), span * 1.1f, R(0f, 360f));
- for (int i = 0; i < (prop.Contains("Mazanka") ? 0 : 4); i++)
+ for (int i = 0; i < (prop.Contains("Mazanka") || prop.StartsWith("BerlinTen") ? 0 : 4); i++)
                 {
                     float ang = R(0f, Mathf.PI * 2f), rr = Mathf.Max(size.x, size.z) * R(0.5f, 0.7f);
                     Put("Debris", x + Mathf.Cos(ang) * rr, z + Mathf.Sin(ang) * rr, R(0f, 360f), R(0.25f, 0.5f));
@@ -955,11 +955,39 @@ namespace YellowFront.EditorTools
             return root;
         }
 
+        /// <summary>A structure made of several solid boxes (an L-shaped corner building, a wall with a gap): one model, one blocker per box.
+        /// Each box is (centre, size) in the model's local frame (centre.y is the box middle).</summary>
+        public GameObject SolidParts(string prop, float x, float z, float yaw, (Vector3 centre, Vector3 size)[] boxes, bool blocksSight = true)
+        {
+            var root = new GameObject(prop);
+            root.transform.SetParent(Solids);
+            root.transform.SetPositionAndRotation(Ground(new Vector3(x, 0f, z)), Quaternion.Euler(0f, yaw, 0f));
+            var model = Model(prop);
+            if (model != null)
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(model, root.transform);
+                inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity;
+            }
+            int n = 0;
+            foreach (var (centre, size) in boxes)
+            {
+                var part = new GameObject("Part" + n++);
+                part.transform.SetParent(root.transform, false);
+                var box = part.AddComponent<BoxCollider>();
+                box.center = centre; box.size = size;
+                var mod = part.AddComponent<NavMeshModifier>();
+                mod.overrideArea = true; mod.area = 1;
+                if (blocksSight) part.AddComponent<VisionBlocker>();
+            }
+            return root;
+        }
+
         /// <summary>Houses, blocks, ruins and sheds can be garrisoned and shot to pieces, as in Generals.</summary>
         void MakeEnterable(GameObject root, string prop, Vector3 size)
         {
-            bool ruin = prop.Contains("Ruin");
-            if (!ruin && !prop.Contains("House") && !prop.Contains("Block") && !prop.Contains("Izba") && !prop.Contains("Shed") && prop != "Church") return;
+            bool tenement = prop.StartsWith("BerlinTen") && !prop.Contains("Collapsed");
+            bool ruin = prop.Contains("Ruin") || (tenement && !prop.Contains("_Intact"));
+            if (!ruin && !tenement && !prop.Contains("House") && !prop.Contains("Block") && !prop.Contains("Izba") && !prop.Contains("Shed") && prop != "Church") return;
             float area = size.x * size.z;
             int slots = Mathf.Clamp(Mathf.RoundToInt(area / 14f), 2, 10);
             if (ruin) slots = Mathf.Max(2, slots * 2 / 3);

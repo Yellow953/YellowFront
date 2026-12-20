@@ -110,8 +110,12 @@ namespace YellowFront.EditorTools
                 }
         }
 
+        /// <summary>A rectangle (x, z, w, h) the generic fill keeps out of, e.g. a hand-dressed patch.</summary>
+        public static Rect Exclude = new(0f, 0f, 0f, 0f);
+
         public static bool Fits(MapBuilder m, float x, float z, float halfW, float halfD)
         {
+            if (Exclude.width > 0f && x + halfW > Exclude.xMin && x - halfW < Exclude.xMax && z + halfD > Exclude.yMin && z - halfD < Exclude.yMax) return false;
             // sample the footprint against streets, then keep clear of squares and the two bases
             for (int i = -1; i <= 1; i++)
                 for (int j = -1; j <= 1; j++)

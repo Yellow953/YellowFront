@@ -133,6 +133,8 @@ class Kit:
         """verts: game-space (x, y, z) tuples; faces: index tuples. Flips winding outward (closed convex) or toward up_hint."""
         if tmat is None:
             tmat = self.tmat
+        if tmat is not None and up_hint is not None and getattr(tmat, 'hint', None):
+            up_hint = tmat.hint(Vector(up_hint))      # a rotating transform carries its hint rotation (wing roofs of the corner buildings)
         tmp = new_bm()
         bverts = [tmp.verts.new(lib.pt(*v) if tmat is None else lib.pt(*tmat(v))) for v in verts]
         if closed:
@@ -1028,6 +1030,10 @@ class Kit:
             if not bm.faces:
                 bm.free()
                 continue
+            if os.environ.get('YF_FLIPX'):      # Unity's FBX import mirrors x: bake the mirror in so asymmetric buildings keep their handedness
+                for v in bm.verts:
+                    v.co.x = -v.co.x
+                bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
             me = bpy.data.meshes.new(gname)
             kl2 = bm.faces.layers.int['key']
             used = sorted({mat_name(_keys[f[kl2]]) for f in bm.faces})
@@ -1051,8 +1057,31 @@ class Kit:
             out.append(ob)
         return out
 
-    def export(self, name, folder='Buildings', extra_empties=()):
+    def _lods(self, objs, name, ratios):
+        """Name the single mesh Name_LOD0 and add decimated copies Name_LOD1.. (Unity builds a LODGroup from the suffixes)."""
+        base = objs[0]
+        base.name = name + '_LOD0'
+        base.data.name = name + '_LOD0'
+        out = [base]
+        for i, r in enumerate(ratios, 1):
+            o = base.copy()
+            o.data = base.data.copy()
+            o.name = o.data.name = f'{name}_LOD{i}'
+            bpy.context.scene.collection.objects.link(o)
+            m = o.modifiers.new('dec', 'DECIMATE')
+            m.ratio = r
+            m.use_collapse_triangulate = True
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.select_all(action='DESELECT')
+            o.select_set(True)
+            bpy.ops.object.modifier_apply(modifier='dec')
+            out.append(o)
+        return out
+
+    def export(self, name, folder='Buildings', extra_empties=(), lods=()):
         objs = self.objects()
+        if lods:
+            objs = self._lods(objs, name, lods)
         rootdir = os.environ.get('YF_EXPORT_DIR') or os.path.join(ROOT, 'Assets', '_Project', 'Models', folder)   # Berlin kit: staging until the previews are approved
         os.makedirs(rootdir, exist_ok=True)
         for nm, loc in extra_empties:
@@ -1065,7 +1094,9 @@ class Kit:
                                  mesh_smooth_type='FACE', add_leaf_bones=False, path_mode='COPY', embed_textures=False)
         tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs}
         print(f'MODEL {folder}/{name}.fbx: {sum(tris.values())} triangles {tris}')
-        return objs
+        for o in objs[1:] if lods else []:      # previews show LOD0 only
+            bpy.data.objects.remove(o, do_unlink=True)
+        return objs[:1] if lods else objs
 
 
 # ---------------------------------------------------------------- preview

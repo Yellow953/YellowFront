@@ -34,6 +34,8 @@ namespace YellowFront.EditorTools
             ("closeup", -24f, 6f, 20f, 17f),
             ("berm", 40f, -48f, 0f, 45f),
             ("ravine", 138f, 30f, 90f, 60f),
+            ("bp_wide", -44f, -42f, 0f, 74f), ("bp_mid", -44f, -42f, 0f, 40f), ("bp_close", -44f, -38f, 25f, 18f), ("bp_east", -26f, -30f, 90f, 24f),
+            ("bp_gap", -57f, -68f, 0f, 22f), ("bp_mount", -26f, -42f, 160f, 22f), ("bp_corner", -40f, -30f, 215f, 16f),
         };
 
         public static string Only;   // comma list of spot names to render, null = all

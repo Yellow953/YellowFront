@@ -22,6 +22,7 @@ namespace YellowFront.EditorTools
                 new(-18, -26), new(14, -52), new(26, 18), new(-30, 34), new(8, -12), new(-12, 50), new(52, -18), new(-56, 20),
                 new(20, 60), new(-22, -60), new(34, -34), new(-52, -30), new(0, -30), new(-8, 22), new(12, 34), new(-34, -8),
                 new(54, 30), new(-14, -44), new(4, 66), new(-40, 56), new(38, 4), new(-3, 4),
+                new(-46, -27), new(-41, -53), new(-60, -40),   // under the golden patch's crater rims
             },
             amplitude = 0.7f,
             patchiness = 0.8f,
@@ -47,6 +48,10 @@ namespace YellowFront.EditorTools
 
         static void Populate(MapBuilder m)
         {
+            // Stage 3: the golden patch is dressed first (kit buildings, street kit); the generic fill keeps out of it
+            City.Exclude = BerlinDress.PatchRect;
+            BerlinDress.Patch(m);
+
             var blocks = new[]
             {
                 City.B("BerlinRuinA", 14f, 10f), City.B("BerlinRuinB", 11f, 8f), City.B("BerlinRuinC", 18f, 8f),
@@ -66,6 +71,7 @@ namespace YellowFront.EditorTools
 
             for (float z = -66f; z <= 30f; z += 18f)
             {
+                if (BerlinDress.InPatch(-5.4f, z, 2f)) continue;
                 m.Put("StreetLamp", -5.4f, z, 90f);
                 m.Put("StreetLamp", 5.4f, z + 9f, 90f);
             }
@@ -74,14 +80,13 @@ namespace YellowFront.EditorTools
                 new Vector3(-5f, -22f, 10f), new Vector3(5f, -50f, -8f), new Vector3(-44f, -20f, 0f), new Vector3(44f, 22f, 0f),
                 new Vector3(-22f, 2f, 90f), new Vector3(24f, -42f, 90f), new Vector3(-24f, 46f, 90f), new Vector3(7f, 24f, 15f),
             })
-                m.Solid("Barricade", p.x, p.y, p.z, new Vector3(5.6f, 1.2f, 1.4f), 0f, false);
-            m.Solid("TramWreck", -44f, 28f, 12f, new Vector3(2.8f, 3.4f, 9.6f), 0f, false);
+                if (!BerlinDress.InPatch(p.x, p.y, 2f)) m.Solid("Barricade", p.x, p.y, p.z, new Vector3(5.6f, 1.2f, 1.4f), 0f, false);
+            if (!BerlinDress.InPatch(-44f, 28f)) m.Solid("TramWreck", -44f, 28f, 12f, new Vector3(2.8f, 3.4f, 9.6f), 0f, false);
             m.Solid("TramWreck", 30f, 2f, 76f, new Vector3(2.8f, 3.4f, 9.6f), 0f, false);
             m.Solid("TramWreck", 44f, -26f, -6f, new Vector3(2.8f, 3.4f, 9.6f), 0f, false);
 
             m.Wreck("SovietT34", -9f, -30f, 20f, true);
             m.Wreck("GermanPanzerIV", 9f, 24f, 160f, true);
-            m.Wreck("SovietT34", -36f, -42f, 95f, false);
             m.Wreck("GermanTruck", 36f, 46f, 260f, true);
             m.Wreck("SovietTruck", 38f, -34f, 40f, false);
             m.Wreck("SovietT34", 56f, 2f, 275f, true);

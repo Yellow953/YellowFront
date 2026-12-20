@@ -82,7 +82,8 @@ Shader "YellowFront/WheatInstanced"
                 float3 body = lerp(_ColorRipe.rgb, _ColorGreen.rgb, smoothstep(0.15, 0.7, d1.y));
                 body = lerp(body, _ColorPale.rgb, saturate(d1.z * 0.8 + smoothstep(0.8, 1.0, d1.y) * 0.5));
                 float3 flower = d1.y < 0.3 ? float3(0.95, 0.95, 0.88) : d1.y < 0.55 ? float3(0.62, 0.015, 0.012) : d1.y < 0.8 ? float3(0.18, 0.30, 0.90) : float3(0.9, 0.7, 0.08);
-                body = lerp(body, lerp(_EarTint.rgb, flower, _HeadMode), v.col.b * 0.85);
+                if (_HeadMode > 1.5) body = lerp(body, v.col.b < 0.8 ? float3(0.055, 0.03, 0.012) : _EarTint.rgb, saturate(v.col.b * 4.0));   // sunflower: brown seed disc, yellow petals
+                else body = lerp(body, lerp(_EarTint.rgb, flower, _HeadMode), v.col.b * 0.85);
                 body = lerp(_RootColor.rgb, body, smoothstep(0.0, 0.5, v.col.g));   // green-brown at the foot, ripe higher up
                 body *= 0.95 + 0.12 * gust;
                 o.tint = body;

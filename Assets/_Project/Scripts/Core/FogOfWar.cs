@@ -190,7 +190,12 @@ namespace YellowFront.Core
             // 5x5 box blur (two passes) so the vision edge is a soft haze rather than blocks
             Blur(alpha, blurA, 1);
             Blur(blurA, blurB, n);
-            for (int i = 0; i < alpha.Length; i++) pixels[i] = new Color32(14, 18, 24, (byte)(blurB[i] * 255f));
+            // explored but out of sight: a soft, slightly desaturating grey veil (terrain stays readable); unexplored: near-black blue
+            for (int i = 0; i < alpha.Length; i++)
+            {
+                float k = Mathf.Clamp01((blurB[i] - exploredAlpha) / Mathf.Max(0.01f, unexploredAlpha - exploredAlpha));
+                pixels[i] = new Color32((byte)Mathf.Lerp(58f, 14f, k), (byte)Mathf.Lerp(60f, 18f, k), (byte)Mathf.Lerp(62f, 24f, k), (byte)(blurB[i] * 255f));
+            }
             tex.SetPixels32(pixels);
             tex.Apply(false);
         }

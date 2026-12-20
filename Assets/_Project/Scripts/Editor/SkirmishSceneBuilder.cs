@@ -191,6 +191,7 @@ namespace YellowFront.EditorTools
             var fog = new GameObject("FogOfWar").AddComponent<FogOfWar>();
             var fso = new SerializedObject(fog);
             fso.FindProperty("fogMaterial").objectReferenceValue = GetMat("Fog", Color.white, unlit: true, transparent: true);
+            fso.FindProperty("exploredAlpha").floatValue = 0.45f; fso.FindProperty("unexploredAlpha").floatValue = 0.74f;
             fso.ApplyModifiedPropertiesWithoutUndo();
 
             // Match flow: win/lose, pause, overlays

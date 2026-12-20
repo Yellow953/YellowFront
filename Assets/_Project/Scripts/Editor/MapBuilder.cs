@@ -323,16 +323,17 @@ namespace YellowFront.EditorTools
             layer.diffuseRemapMax = name switch
             {
                 "RoadGravel" => new Vector4(0.086f, 0.080f, 0.069f, 1f),   // calibrated on screen: road #6B5541
-                "LPGrass" when Def.id == "Kursk" => new Vector4(0.663f, 1.150f, 1.815f, 1f),   // meadow ground #6E8A48
+                "LPGrass" when Def.id == "Kursk" => new Vector4(0.82f, 1.05f, 2.3f, 1f),   // meadow ground #6E8A48
                 // remaps act on linear colour; the wheat texture averages #CCBE90, so these land on pale straw gold ~#C9B27C, a greener gold, a greyer rye and a yellow-green sunflower crop
                 "Wheat" => new Vector4(0.454f, 0.529f, 1.049f, 1f),
-                "WheatLight" => new Vector4(0.534f, 0.620f, 1.128f, 1f),
-                "Rye" => new Vector4(0.66f, 0.70f, 0.68f, 1f),
-                "Sunflower" => new Vector4(0.80f, 0.86f, 0.34f, 1f),
+                "WheatLight" => new Vector4(0.52f, 0.46f, 0.28f, 1f),
+                "Rye" => new Vector4(0.454f, 0.40f, 0.18f, 1f),
+                "Sunflower" => new Vector4(0.30f, 0.40f, 0.15f, 1f),   // green-brown under the plants, never pale
                 "WheatRich" => new Vector4(0.454f, 0.355f, 0.204f, 1f),   // wheat on screen #C8A85E
-                "Steppe" => new Vector4(0.252f, 0.293f, 0.368f, 1f),   // steppe on screen #8E9070
-                "WheatGreen" => new Vector4(0.281f, 0.318f, 0.313f, 1f),
-                "WheatLodged" => new Vector4(0.374f, 0.371f, 0.501f, 1f),
+                "Steppe" => new Vector4(0.096f, 0.178f, 0.118f, 1f),   // tall summer grass on screen #5F7E3E
+                "Stubble" => new Vector4(0.6f, 0.52f, 0.3f, 1f),   // fallow: warm green-brown
+                "WheatGreen" => new Vector4(0.34f, 0.36f, 0.16f, 1f),
+                "WheatLodged" => new Vector4(0.46f, 0.38f, 0.22f, 1f),
                 _ => Vector4.one,
             };
             if (CropLayer(name))
@@ -527,7 +528,7 @@ namespace YellowFront.EditorTools
                     if (kind == 2)
                     {
                         Blend(w, 8, inside);
-                        Blend(w, 1, inside * Smooth(0.45f, 0.7f, slow) * 0.55f);
+                        Blend(w, 1, inside * (0.35f + 0.4f * Smooth(0.4f, 0.7f, slow)));   // fallow: warm stubble with green grass coming through
                     }
                     else if (kind == 3)     // sunflowers: yellow-green crop in rows, dark soil between
                     {
@@ -546,7 +547,8 @@ namespace YellowFront.EditorTools
                     }
                     else if (nl)            // the new look: ripe gold with green-brown undertones, greener / thinner and lodged patches, rows barely there (the 3D crop carries them)
                     {
-                        Blend(w, kind == 4 ? 9 : 12, inside);
+                        Blend(w, 12, inside);   // rye is wheat that is a little greener: no grey crop on the map
+                        if (kind == 4) Blend(w, 13, inside * 0.45f);
                         // colour drift inside a field is large and soft (a few percent), never a mottled pattern
                         Blend(w, 13, inside * 0.16f * Smooth(0.3f, 0.8f, Mathf.PerlinNoise(x * 0.012f + fi * 7f, z * 0.012f + 13f)));
                         Blend(w, 14, inside * 0.10f * Smooth(0.35f, 0.85f, Mathf.PerlinNoise(x * 0.014f + 50f, z * 0.014f + 9f)));
@@ -605,7 +607,7 @@ namespace YellowFront.EditorTools
                     if (kind == 2)          // fallow: dry stubble with steppe grass coming through
                     {
                         Blend(w, 8, inside);
-                        Blend(w, 1, inside * Smooth(0.45f, 0.7f, slow) * 0.55f);
+                        Blend(w, 1, inside * (0.35f + 0.4f * Smooth(0.4f, 0.7f, slow)));   // fallow: warm stubble with green grass coming through
                     }
                     else if (kind == 3)     // sunflowers: yellow-green crop in rows with dark soil showing between
                     {
@@ -753,7 +755,7 @@ namespace YellowFront.EditorTools
                             if (!nlk && crop > 0.55f && R() < 0.0015f + 0.42f * edge * edge + 0.12f * nearTrack) maps[2][j, i] = 1;
                             if (!nlk && stub > 0.6f && R() < 0.09f) maps[3][j, i] = 1;
                             if (!nlk && stub > 0.6f && R() < 0.1f) maps[1][j, i] = 1;   // tall steppe grass seeding the fallow
-                            if (sun > 0.4f && dT > 2.4f)
+                            if (!nlk && sun > 0.4f && dT > 2.4f)   // the new look has instanced sunflowers instead
                             {
                                 if (R() < 0.1f + 0.7f * edge) maps[4][j, i] = 1;
                                 if (R() < 0.03f + 0.22f * edge) maps[5][j, i] = 1;

@@ -37,6 +37,7 @@ namespace YellowFront.UI
         void Start()
         {
             Time.timeScale = 1f;
+            EnsureCamera();
             EnsureEventSystem();
             var canvas = NewCanvas(transform, "MenuCanvas");
             Canvas.ForceUpdateCanvases();
@@ -50,6 +51,22 @@ namespace YellowFront.UI
             controls = BuildControls(root);
             graphics = BuildGraphics(root);
             Show(title);
+        }
+
+        // The menu is an overlay canvas, but Unity still warns "No cameras rendering" and "no audio listeners"
+        // if the scene lacks them (e.g. a stale or hand-edited menu scene), so guarantee one of each.
+        static void EnsureCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null)
+            {
+                var go = new GameObject("Menu Camera") { tag = "MainCamera" };
+                cam = go.AddComponent<Camera>();
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = new Color(0.09f, 0.1f, 0.08f);
+            }
+            cam.enabled = true;
+            if (FindFirstObjectByType<AudioListener>() == null) cam.gameObject.AddComponent<AudioListener>();
         }
 
         void Update()

@@ -20,9 +20,9 @@ namespace YellowFront.Core
 
         public static readonly Info[] All =
         {
-            new() { name = "Artillery", tip = "Barrage on an explored spot", cost = new Cost(0, 300), cooldown = 75f, needsTarget = true },
-            new() { name = "Recon", tip = "Reveal an area for 15 s", cost = new Cost(0, 100), cooldown = 45f, needsTarget = true },
-            new() { name = "Reserves", tip = "5 infantry arrive at HQ", cost = new Cost(110, 0), cooldown = 100f, needsTarget = false },
+            new() { name = "Artillery", tip = "Barrage on an explored spot", cost = new Cost(300), cooldown = 75f, needsTarget = true },
+            new() { name = "Recon", tip = "Reveal an area for 15 s", cost = new Cost(100), cooldown = 45f, needsTarget = true },
+            new() { name = "Reserves", tip = "5 infantry arrive at HQ", cost = new Cost(110), cooldown = 100f, needsTarget = false },
         };
 
         public static Abilities Instance { get; private set; }
@@ -53,9 +53,7 @@ namespace YellowFront.Core
                 if (MatchSettings.Abilities)
                 {
                     float wait = Remaining(player, kind);
-                    var cost = All[(int)kind].cost;
-                    UI.EventFeed.Post(wait > 0f ? $"{All[(int)kind].name} ready in {Mathf.CeilToInt(wait)}s"
-                        : cost.supplies > EconomyManager.Instance.Supplies(player) ? "Not enough supplies" : "Not enough manpower", UI.EventFeed.Kind.Warn);
+                    UI.EventFeed.Post(wait > 0f ? $"{All[(int)kind].name} ready in {Mathf.CeilToInt(wait)}s" : "Not enough money", UI.EventFeed.Kind.Warn);
                 }
                 return;
             }

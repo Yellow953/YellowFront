@@ -134,7 +134,7 @@ namespace YellowFront.UI
             }
         }
 
-        ResItem supplies = new(), manpower = new();
+        ResItem money = new();
         TMP_Text timeText;
 
         ResItem MakeResource(Transform parent, string name, Sprite icon, Func<TipData?> tip)
@@ -155,7 +155,7 @@ namespace YellowFront.UI
             return item;
         }
 
-        /// <summary>The raised centre tab of the console: the two resources, in an inset well.</summary>
+        /// <summary>The raised centre tab of the console: the money readout, in an inset well.</summary>
         void BuildTab(RectTransform console)
         {
             var well = HudMaterial.MakeWell(console, "ResourceWell");
@@ -164,16 +164,11 @@ namespace YellowFront.UI
             var tab = NewRect("ResourceTab", well);
             Stretch(tab);
             Row(tab, 26, 0, 0, 0, 0, TextAnchor.MiddleCenter);
-            supplies = MakeResource(tab, "Supplies", Icons.Crate, () => new TipData
+            money = MakeResource(tab, "Money", Icons.Dollar, () => new TipData
             {
-                Title = "Supplies",
-                Body = "Hauled by supply trucks from supply piles to a Supply Depot. Pays for buildings, vehicles and Artillery. Processing Plants raise the value of each load."
-                       + (EconomyManager.Instance.PassiveIncome(team).x > 0f ? $"\nPassive income: +{EconomyManager.Instance.PassiveIncome(team).x:0.0}/s" : ""),
-            });
-            manpower = MakeResource(tab, "Manpower", Icons.Helmet, () => new TipData
-            {
-                Title = "Manpower",
-                Body = "Trains infantry and calls Reserves. Comes from your Headquarters and from Houses.\nPassive income: +" + $"{EconomyManager.Instance.PassiveIncome(team).y:0.0}/s",
+                Title = "Money",
+                Body = "Pays for everything. Supply trucks earn it by hauling from supply piles to a Supply Depot; Processing Plants raise the value of each load. Your Headquarters and Houses pay a steady income."
+                       + $"\nSteady income: +${EconomyManager.Instance.PassiveIncome(team):0.0}/s",
             });
         }
 
@@ -617,8 +612,7 @@ namespace YellowFront.UI
             else if (s.TryGetComponent<Building>(out var bld))
             {
                 StatChip(stats, Icons.Hold, "ARMOR", "Structure", "Buildings take full damage from artillery and tanks.");
-                if (bld.Data.manpowerPerSecond > 0f) StatChip(stats, Icons.Helmet, "MANPOWER", $"+{bld.Data.manpowerPerSecond:0.0}/s", "Passive manpower income.");
-                if (bld.Data.suppliesPerSecond > 0f) StatChip(stats, Icons.Crate, "SUPPLIES", $"+{bld.Data.suppliesPerSecond:0.0}/s", "Passive supply income.");
+                if (bld.Data.dollarsPerSecond > 0f) StatChip(stats, Icons.Dollar, "INCOME", $"+${bld.Data.dollarsPerSecond:0.0}/s", "Steady income from this building.");
             }
         }
 
@@ -923,11 +917,10 @@ namespace YellowFront.UI
             var tip = new TipData
             {
                 Title = d.displayName, Key = Keybindings.GridLabel(slot), Cost = d.cost, Seconds = d.buildTime, Body = Describe(d),
-                CanAffordSupplies = eco.Supplies(team) >= d.cost.supplies, CanAffordManpower = eco.Manpower(team) >= d.cost.manpower,
+                CanAfford = eco.CanAfford(team, d.cost),
             };
             if (d.maxCount > 0 && Building.Count(team, d) >= d.maxCount) tip.Warn = $"Locked: limit of {d.maxCount} reached";
-            else if (!tip.CanAffordSupplies) tip.Warn = "Not enough supplies";
-            else if (!tip.CanAffordManpower) tip.Warn = "Not enough manpower";
+            else if (!tip.CanAfford) tip.Warn = "Not enough money";
             return tip;
         }
 
@@ -938,16 +931,15 @@ namespace YellowFront.UI
             sb.Append($"HP {u.maxHealth:0}   Armor {u.armor}");
             if (u.damage > 0f) sb.Append($"   Damage {u.damage:0}   Range {u.attackRange:0}");
             sb.Append($"   Speed {u.moveSpeed:0.#}");
-            if (u.IsSupplyTruck) sb.Append($"\nHauls {u.cargo:0} supplies per trip.");
+            if (u.IsSupplyTruck) sb.Append($"\nEarns ${u.cargo:0} per trip.");
             if (u.isBuilder) sb.Append("\nBuilds and repairs structures.");
             var tip = new TipData
             {
                 Title = u.displayName, Key = Keybindings.GridLabel(slot), Cost = u.cost, Seconds = u.buildTime, Body = sb.ToString(),
-                CanAffordSupplies = eco.Supplies(team) >= u.cost.supplies, CanAffordManpower = eco.Manpower(team) >= u.cost.manpower,
+                CanAfford = eco.CanAfford(team, u.cost),
             };
             if (current != null && current.Queue.Count >= Building.MaxQueue) tip.Warn = "Production queue is full";
-            else if (!tip.CanAffordSupplies) tip.Warn = "Not enough supplies";
-            else if (!tip.CanAffordManpower) tip.Warn = "Not enough manpower";
+            else if (!tip.CanAfford) tip.Warn = "Not enough money";
             return tip;
         }
 
@@ -960,9 +952,9 @@ namespace YellowFront.UI
                 foreach (var u in d.produces) names.Add(u.displayName);
                 parts.Add("Trains " + string.Join(", ", names) + ".");
             }
-            if (d.manpowerPerSecond > 0f) parts.Add($"Provides {d.manpowerPerSecond:0.0} manpower per second.");
+            if (d.dollarsPerSecond > 0f) parts.Add($"Earns ${d.dollarsPerSecond:0.0} per second.");
             if (d.isDropOff) parts.Add("Supply trucks unload here.");
-            if (d.deliveryBonus > 0f) parts.Add($"Truck loads are worth +{d.deliveryBonus * 100f:0}%, plus {d.suppliesPerSecond:0.0} supplies per second.");
+            if (d.deliveryBonus > 0f) parts.Add($"Truck loads are worth +{d.deliveryBonus * 100f:0}%.");
             if (IsGarrisonBuilding(d)) parts.Add("Holds infantry under cover.");
             parts.Add($"HP {d.maxHealth:0}.");
             return string.Join(" ", parts);
@@ -988,8 +980,7 @@ namespace YellowFront.UI
         bool Afford(Cost c)
         {
             var eco = EconomyManager.Instance;
-            if (eco.Supplies(team) < c.supplies) { EventFeed.Post("Not enough supplies", EventFeed.Kind.Warn); return false; }
-            if (eco.Manpower(team) < c.manpower) { EventFeed.Post("Not enough manpower", EventFeed.Kind.Warn); return false; }
+            if (!eco.CanAfford(team, c)) { EventFeed.Post("Not enough money", EventFeed.Kind.Warn); return false; }
             return true;
         }
 
@@ -1003,11 +994,11 @@ namespace YellowFront.UI
                 if (info.Armed != null) slots[i].SetArmed(info.Armed());
                 if (!info.Cost.HasValue) continue;
                 var c = info.Cost.Value;
-                bool okS = eco.Supplies(team) >= c.supplies, okM = eco.Manpower(team) >= c.manpower;
+                bool ok = eco.CanAfford(team, c);
                 bool locked = info.IsBuild && info.Building.maxCount > 0 && Building.Count(team, info.Building) >= info.Building.maxCount;
                 bool full = !info.IsBuild && current != null && current.Queue.Count >= Building.MaxQueue;
-                slots[i].SetCost(c, okS, okM);
-                slots[i].SetState(!okS || !okM || full, locked);
+                slots[i].SetCost(c, ok);
+                slots[i].SetState(!ok || full, locked);
             }
         }
 
@@ -1045,11 +1036,10 @@ namespace YellowFront.UI
             {
                 Title = info.name, Key = Keybindings.Label(Keybindings.Power(idx)), Cost = info.cost, Seconds = info.cooldown,
                 Body = PowerBlurb[idx] + $" Cooldown {info.cooldown:0}s.",
-                CanAffordSupplies = eco.Supplies(team) >= info.cost.supplies, CanAffordManpower = eco.Manpower(team) >= info.cost.manpower,
+                CanAfford = eco.CanAfford(team, info.cost),
             };
             if (wait > 0f) tip.Warn = $"Ready in {Mathf.CeilToInt(wait)}s";
-            else if (!tip.CanAffordSupplies) tip.Warn = "Not enough supplies";
-            else if (!tip.CanAffordManpower) tip.Warn = "Not enough manpower";
+            else if (!tip.CanAfford) tip.Warn = "Not enough money";
             return tip;
         }
 
@@ -1062,10 +1052,10 @@ namespace YellowFront.UI
             {
                 var kind = (AbilityKind)i;
                 var info = Abilities.All[i];
-                bool okS = eco.Supplies(team) >= info.cost.supplies, okM = eco.Manpower(team) >= info.cost.manpower;
-                powerButtons[i].SetCost(info.cost, okS, okM);
+                bool ok = eco.CanAfford(team, info.cost);
+                powerButtons[i].SetCost(info.cost, ok);
                 powerButtons[i].SetCooldown(abilities.Remaining(team, kind), info.cooldown);
-                powerButtons[i].SetState(!okS || !okM, false);
+                powerButtons[i].SetState(!ok, false);
                 powerButtons[i].SetArmed(abilities.Targeting == kind);
             }
         }
@@ -1113,7 +1103,7 @@ namespace YellowFront.UI
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            supplies.Animate(dt); manpower.Animate(dt);
+            money.Animate(dt);
             AnimateObjective(dt);
             if (Keybindings.GridActive)
                 for (int i = 0; i < slots.Length; i++)
@@ -1127,8 +1117,7 @@ namespace YellowFront.UI
         {
             var eco = EconomyManager.Instance;
             var inc = eco.PassiveIncome(team);
-            supplies.Set(eco.Supplies(team), inc.x);
-            manpower.Set(eco.Manpower(team), inc.y);
+            money.Set(eco.Dollars(team), inc);
             if (MatchManager.Instance != null)
             {
                 int sec = Mathf.FloorToInt(MatchManager.Instance.Elapsed);

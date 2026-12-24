@@ -13,7 +13,7 @@ namespace YellowFront.Units
         public Sprite icon;
 
         [Header("Production")]
-        public Cost cost = new(30, 0);
+        public Cost cost = new(30);
         public float buildTime = 5f;
 
         [Header("Durability")]

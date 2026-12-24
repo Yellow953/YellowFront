@@ -23,8 +23,7 @@ namespace YellowFront.Buildings
         public int maxCount;
         [Header("Economy")]
         public bool isDropOff;               // supply trucks unload here
-        public float manpowerPerSecond;
-        public float suppliesPerSecond;
+        public float dollarsPerSecond;
         public float deliveryBonus;          // added value of every truck load, 0.25 = +25%
         public UnitData freeUnit;            // arrives when construction finishes
         public List<UnitData> produces = new();

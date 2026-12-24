@@ -58,49 +58,49 @@ namespace YellowFront.EditorTools
 
             // Unit types (placeholder numbers, tuned in the data assets)
             var rifleman = MakeUnit("SovietRifleman", "Rifleman", Faction.USSR, Body.Infantry,
-                hp: 60, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 6, interval: 1.0f, range: 18, speed: 5, sight: 28, cost: new Cost(30, 0), buildTime: 4f);
+                hp: 60, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 6, interval: 1.0f, range: 18, speed: 5, sight: 28, cost: new Cost(30), buildTime: 4f);
             var t34 = MakeUnit("SovietT34", "T-34", Faction.USSR, Body.Tank,
-                hp: 400, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 45, interval: 3.0f, range: 30, speed: 7, sight: 38, cost: new Cost(60, 350), buildTime: 12f);
+                hp: 400, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 45, interval: 3.0f, range: 30, speed: 7, sight: 38, cost: new Cost(410), buildTime: 12f);
             var grenadier = MakeUnit("GermanGrenadier", "Grenadier", Faction.Germany, Body.Infantry,
-                hp: 65, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 7, interval: 1.1f, range: 18, speed: 5, sight: 28, cost: new Cost(30, 0), buildTime: 4f);
+                hp: 65, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 7, interval: 1.1f, range: 18, speed: 5, sight: 28, cost: new Cost(30), buildTime: 4f);
             var panzer = MakeUnit("GermanPanzerIV", "Tiger", Faction.Germany, Body.Tank,
-                hp: 450, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 50, interval: 3.2f, range: 32, speed: 6.5f, sight: 38, cost: new Cost(60, 380), buildTime: 12.5f);
+                hp: 450, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 50, interval: 3.2f, range: 32, speed: 6.5f, sight: 38, cost: new Cost(440), buildTime: 12.5f);
 
             var sovTruck = MakeUnit("SovietTruck", "Supply Truck", Faction.USSR, Body.Truck,
                 hp: 150, armor: ArmorType.LightArmor, radius: 1.2f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 8, sight: 25,
-                cost: new Cost(10, 120), buildTime: 8f, cargo: 30);
+                cost: new Cost(130), buildTime: 8f, cargo: 30);
             var gerTruck = MakeUnit("GermanTruck", "Supply Truck", Faction.Germany, Body.Truck,
                 hp: 150, armor: ArmorType.LightArmor, radius: 1.2f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 8, sight: 25,
-                cost: new Cost(10, 120), buildTime: 8f, cargo: 30);
+                cost: new Cost(130), buildTime: 8f, cargo: 30);
             var sovDozer = MakeUnit("SovietDozer", "Dozer", Faction.USSR, Body.Dozer,
                 hp: 220, armor: ArmorType.LightArmor, radius: 1.4f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 6, sight: 28,
-                cost: new Cost(20, 200), buildTime: 8f, builder: true);
+                cost: new Cost(220), buildTime: 8f, builder: true);
             var gerDozer = MakeUnit("GermanDozer", "Dozer", Faction.Germany, Body.Dozer,
                 hp: 220, armor: ArmorType.LightArmor, radius: 1.4f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 6, sight: 28,
-                cost: new Cost(20, 200), buildTime: 8f, builder: true);
+                cost: new Cost(220), buildTime: 8f, builder: true);
 
             // Buildings
-            var sovHQ = MakeBuilding("SovietHQ", "Kremlin", Faction.USSR, new Vector2(16, 15), 2000, new Cost(0, 0), true, sovDozer);
-            var sovBarracks = MakeBuilding("SovietBarracks", "Barracks", Faction.USSR, new Vector2(16, 13), 800, new Cost(0, 200), false, rifleman);
-            var sovMotor = MakeBuilding("SovietMotorPool", "War Factory", Faction.USSR, new Vector2(20, 16), 1000, new Cost(0, 500), false, t34);
-            var sovDepot = MakeBuilding("SovietDepot", "Supply Depot", Faction.USSR, new Vector2(14, 12), 700, new Cost(0, 300), false, sovTruck);
-            var sovHouse = MakeBuilding("SovietHouse", "House", Faction.USSR, new Vector2(9, 8), 350, new Cost(0, 150), false);
-            var sovPlant = MakeBuilding("SovietPlant", "Processing Plant", Faction.USSR, new Vector2(15, 13), 800, new Cost(0, 400), false);
-            var gerHQ = MakeBuilding("GermanHQ", "Reichstag", Faction.Germany, new Vector2(15, 14), 2000, new Cost(0, 0), true, gerDozer);
-            var gerBarracks = MakeBuilding("GermanBarracks", "Barracks", Faction.Germany, new Vector2(16, 13), 800, new Cost(0, 200), false, grenadier);
-            var gerMotor = MakeBuilding("GermanMotorPool", "War Factory", Faction.Germany, new Vector2(20, 16), 1000, new Cost(0, 500), false, panzer);
-            var gerDepot = MakeBuilding("GermanDepot", "Supply Depot", Faction.Germany, new Vector2(14, 12), 700, new Cost(0, 300), false, gerTruck);
-            var gerHouse = MakeBuilding("GermanHouse", "House", Faction.Germany, new Vector2(9, 8), 350, new Cost(0, 150), false);
-            var gerPlant = MakeBuilding("GermanPlant", "Processing Plant", Faction.Germany, new Vector2(15, 13), 800, new Cost(0, 400), false);
+            var sovHQ = MakeBuilding("SovietHQ", "Kremlin", Faction.USSR, new Vector2(16, 15), 2000, new Cost(0), true, sovDozer);
+            var sovBarracks = MakeBuilding("SovietBarracks", "Barracks", Faction.USSR, new Vector2(16, 13), 800, new Cost(200), false, rifleman);
+            var sovMotor = MakeBuilding("SovietMotorPool", "War Factory", Faction.USSR, new Vector2(20, 16), 1000, new Cost(500), false, t34);
+            var sovDepot = MakeBuilding("SovietDepot", "Supply Depot", Faction.USSR, new Vector2(14, 12), 700, new Cost(300), false, sovTruck);
+            var sovHouse = MakeBuilding("SovietHouse", "House", Faction.USSR, new Vector2(9, 8), 350, new Cost(150), false);
+            var sovPlant = MakeBuilding("SovietPlant", "Processing Plant", Faction.USSR, new Vector2(15, 13), 800, new Cost(400), false);
+            var gerHQ = MakeBuilding("GermanHQ", "Reichstag", Faction.Germany, new Vector2(15, 14), 2000, new Cost(0), true, gerDozer);
+            var gerBarracks = MakeBuilding("GermanBarracks", "Barracks", Faction.Germany, new Vector2(16, 13), 800, new Cost(200), false, grenadier);
+            var gerMotor = MakeBuilding("GermanMotorPool", "War Factory", Faction.Germany, new Vector2(20, 16), 1000, new Cost(500), false, panzer);
+            var gerDepot = MakeBuilding("GermanDepot", "Supply Depot", Faction.Germany, new Vector2(14, 12), 700, new Cost(300), false, gerTruck);
+            var gerHouse = MakeBuilding("GermanHouse", "House", Faction.Germany, new Vector2(9, 8), 350, new Cost(150), false);
+            var gerPlant = MakeBuilding("GermanPlant", "Processing Plant", Faction.Germany, new Vector2(15, 13), 800, new Cost(400), false);
             var sovBunker = MakeBunker("SovietBunker", Faction.USSR);
             var gerBunker = MakeBunker("GermanBunker", Faction.Germany);
-            foreach (var hqData in new[] { sovHQ, gerHQ }) { hqData.buildTime = 0f; hqData.manpowerPerSecond = 0.6f; hqData.suppliesPerSecond = 1f; }
+            foreach (var hqData in new[] { sovHQ, gerHQ }) { hqData.buildTime = 0f; hqData.dollarsPerSecond = 1.6f; }
             foreach (var bd in new[] { sovBarracks, gerBarracks }) bd.buildTime = 20f;
             foreach (var bd in new[] { sovMotor, gerMotor }) bd.buildTime = 30f;
             foreach (var bd in new[] { sovDepot, gerDepot }) { bd.buildTime = 15f; bd.isDropOff = true; }
             sovDepot.freeUnit = sovTruck; gerDepot.freeUnit = gerTruck;
-            foreach (var bd in new[] { sovHouse, gerHouse }) { bd.buildTime = 10f; bd.manpowerPerSecond = 0.7f; bd.maxCount = 8; }
-            foreach (var bd in new[] { sovPlant, gerPlant }) { bd.buildTime = 25f; bd.suppliesPerSecond = 2.5f; bd.deliveryBonus = 0.25f; bd.maxCount = 2; }
+            foreach (var bd in new[] { sovHouse, gerHouse }) { bd.buildTime = 10f; bd.dollarsPerSecond = 0.7f; bd.maxCount = 8; }
+            foreach (var bd in new[] { sovPlant, gerPlant }) { bd.buildTime = 25f; bd.dollarsPerSecond = 2.5f; bd.deliveryBonus = 0.25f; bd.maxCount = 2; }
 
             var units = new[] { rifleman, grenadier, t34, panzer, sovTruck, gerTruck, sovDozer, gerDozer };
             var buildings = new[] { sovHQ, sovHouse, sovDepot, sovBarracks, sovMotor, sovPlant, sovBunker, gerHQ, gerHouse, gerDepot, gerBarracks, gerMotor, gerPlant, gerBunker };
@@ -545,7 +545,7 @@ namespace YellowFront.EditorTools
         /// <summary>A bunker: a small, tough building that infantry garrison and fight from.</summary>
         static BuildingData MakeBunker(string id, Faction faction)
         {
-            var data = MakeBuilding(id, "Bunker", faction, new Vector2(8, 8), 1500, new Cost(0, 250), false);
+            var data = MakeBuilding(id, "Bunker", faction, new Vector2(8, 8), 1500, new Cost(250), false);
             data.buildTime = 15f; data.maxCount = 6; data.visionRange = 38f;
             string path = $"{BuildingPrefabDir}/{id}.prefab";
             var root = PrefabUtility.LoadPrefabContents(path);
@@ -573,7 +573,7 @@ namespace YellowFront.EditorTools
             }
             data.displayName = displayName; data.faction = faction; data.footprint = footprint; data.maxHealth = hp;
             data.cost = cost; data.isHQ = isHQ; data.maxCount = 0; data.isDropOff = false; data.freeUnit = null;
-            data.manpowerPerSecond = 0f; data.suppliesPerSecond = 0f; data.deliveryBonus = 0f; data.visionRange = isHQ ? 45f : 35f; data.produces = new System.Collections.Generic.List<UnitData>(produces);
+            data.dollarsPerSecond = 0f; data.deliveryBonus = 0f; data.visionRange = isHQ ? 45f : 35f; data.produces = new System.Collections.Generic.List<UnitData>(produces);
 
             var root = new GameObject(id);
             float height = isHQ ? 4.5f : 3.5f;

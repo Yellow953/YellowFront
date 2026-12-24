@@ -100,7 +100,7 @@ namespace YellowFront.AI
         {
             var abilities = Abilities.Instance;
             if (abilities == null || Difficulty.Current == AIDifficulty.Easy) return;
-            if (EconomyManager.Instance.Manpower(team) > 320) abilities.Use(team, AbilityKind.Reinforce, Vector3.zero);
+            if (EconomyManager.Instance.Dollars(team) > 700) abilities.Use(team, AbilityKind.Reinforce, Vector3.zero);
             if (Time.timeSinceLevelLoad < nextBarrage || !abilities.Ready(team, AbilityKind.Artillery)) return;
             int needed = Difficulty.Current == AIDifficulty.Hard ? 4 : 6;
             foreach (var u in Unit.All)
@@ -250,21 +250,25 @@ namespace YellowFront.AI
                 foreach (var b in Building.All)
                     if (b.Team == team && b.Data == supplyDepot) Train(b);
 
-            int tankManpower = 0; // Manpower being saved for tanks so cheap infantry cannot starve them
+            int tankSavings = 0; // money being saved for tanks so cheap infantry cannot starve them
             foreach (var b in Building.All)
             {
                 if (b.Team != team || b.Data != motorPool || !b.IsConstructed || b.Queue.Count >= 2) continue;
                 var tank = b.Data.produces[0];
                 if (CanSpendKeepingReserve(eco, tank.cost, 0)) b.Enqueue(tank);
-                else tankManpower += tank.cost.manpower;
+                else tankSavings += tank.cost.dollars;
             }
             foreach (var b in Building.All)
             {
                 if (b.Team != team || b.Data != barracks || b.Queue.Count >= 2) continue;
                 var infantry = b.Data.produces[0];
-                if (CanSpendKeepingReserve(eco, infantry.cost, tankManpower)) b.Enqueue(infantry);
+                // a small guard is always worth buying; beyond that, save for the next building and tanks first
+                bool thin = CountUnits(u => u == infantry) < MinInfantry;
+                if (thin ? eco.CanAfford(team, infantry.cost) : CanSpendKeepingReserve(eco, infantry.cost, tankSavings)) b.Enqueue(infantry);
             }
         }
+
+        const int MinInfantry = 8;
 
         static void Train(Building b)
         {
@@ -281,14 +285,11 @@ namespace YellowFront.AI
             return n;
         }
 
-        // Do not starve the next building: only keep a reserve in resources the unit actually spends.
-        bool CanSpendKeepingReserve(EconomyManager eco, Cost c, int extraMpReserve)
+        // Do not starve the next building: buy only if its price (plus any extra savings) is still there afterwards.
+        bool CanSpendKeepingReserve(EconomyManager eco, Cost c, int extraReserve)
         {
-            int reserveMp = (wanted != null ? wanted.cost.manpower : 0) + extraMpReserve;
-            int reserveSupplies = wanted != null ? wanted.cost.supplies : 0;
-            if (c.manpower > 0 && eco.Manpower(team) < c.manpower + reserveMp) return false;
-            if (c.supplies > 0 && eco.Supplies(team) < c.supplies + reserveSupplies) return false;
-            return eco.CanAfford(team, c);
+            int reserve = (wanted != null ? wanted.cost.dollars : 0) + extraReserve;
+            return eco.Dollars(team) >= c.dollars + reserve;
         }
 
         // ---------- units ----------

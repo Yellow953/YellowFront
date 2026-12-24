@@ -10,23 +10,23 @@ Generals-style RTS set on the Eastern Front (USSR vs Germany). Unity 6000.6.12f1
 - Target: serious indie release, small team
 - Production: base structures (barracks, factories) with production queues
 
-## Economy: supplies and manpower (Generals-style, no capture points)
-- Supplies: supply trucks carry crates from finite piles (one near each base, three contested) to a Supply Depot. 30 per load. The HQ also trickles 1/s, so a team that loses its depot can recover.
-- Processing Plant: +25% per truck load and 2.5 supplies/s, at most two. Keeps some income once the piles are gone.
-- Manpower: the HQ gives 0.6/s, each House 0.7/s (at most 8). Infantry cost manpower; vehicles and buildings cost supplies.
+## Economy: dollars (Generals-style, no capture points)
+- Supply trucks carry crates from finite piles (one near each base, three contested) to a Supply Depot, earning $30 per load. The HQ also pays $1.6/s, so a team that loses its depot can recover.
+- Processing Plant: +25% per truck load and $2.5/s, at most two. Keeps some income once the piles are gone.
+- Each House pays $0.7/s (at most 8). Everything is bought with dollars.
 - Dozers: the HQ trains them. A building only goes up while a dozer is working on it; dozers also repair.
-- Start: 800 supplies, 200 manpower, one dozer (scaled by the skirmish settings).
+- Start: $1000, one dozer (scaled by the skirmish settings).
 
 ## Buildings and costs
 | Building | Cost | Build | Gives |
 |---|---|---|---|
-| House | 150 | 10 s | manpower |
+| House | 150 | 10 s | income |
 | Supply Depot | 300 | 15 s | trains trucks (first one free), unload point |
-| Barracks | 200 | 20 s | infantry (30 MP) |
-| War Factory | 500 | 30 s | tanks (60 MP + 350 / 380) |
+| Barracks | 200 | 20 s | infantry ($30) |
+| War Factory | 500 | 30 s | tanks ($410 / $440) |
 | Processing Plant | 400 | 25 s | income bonus |
 
-Dozer 200 + 20 MP, truck 120 + 10 MP.
+Dozer $220, truck $130.
 
 ## Later features (after the prototype)
 General's powers/abilities, veterancy, garrisoning, destructible terrain, air units, campaign, more factions.
@@ -53,7 +53,7 @@ Three battlefields, picked in the main menu. Each is a `MapDef` in Scripts/Edito
 The player is Germany (HQ: Reichstag), the AI is the Soviets (HQ: Kremlin). Obstacles are not walkable and block line of sight. Infantry beside sandbags, barricades or earth banks take half damage from rifle fire.
 
 ## Veterancy and commander abilities
-Units earn a rank at 2 and 6 kills (more damage, less damage taken, a heal, gold chevrons). Keys 1-3 or the buttons above the construction panel: **Artillery** (300 supplies), **Recon** (100 supplies, reveals an area for 15 s), **Reserves** (110 manpower, 5 infantry at HQ). Each has a cooldown. The AI uses artillery and reserves too (not on Easy).
+Units earn a rank at 2 and 6 kills (more damage, less damage taken, a heal, gold chevrons). Keys 1-3 or the buttons above the construction panel: **Artillery** ($300), **Recon** ($100, reveals an area for 15 s), **Reserves** ($110, 5 infantry at HQ). Each has a cooldown. The AI uses artillery and reserves too (not on Easy).
 
 ## Sound
 Effects, wind and distant gunfire are synthesised at runtime (Core/Sfx.cs, Core/Ambience.cs). Real clips override effects: put Resources/Sfx/<SfxKind>.wav|ogg. No music or voice lines yet.
@@ -68,7 +68,7 @@ Builds/YellowFront.app (macOS). `-battlefield Kursk` skips the menu; add `-scree
 - Buildings are placed by a selected dozer anywhere on explored ground, clear of other buildings, piles and terrain. An unfinished one can be cancelled for a full refund. Production queues (max 6), click a queued item to cancel + refund.
 - Combat targets `Targetable` (units and buildings). Armour types: Infantry, LightArmor, HeavyArmor, Structure. Units are preferred over buildings when auto-targeting.
 - Player commands: drag/click select, right-click move/attack, A then left-click = attack-move, right-click ground with a building selected = rally point.
-- AI (team 1): keeps a dozer working (depot, houses, barracks, war factory, a depot by the next pile when stocks run low, plant), keeps trucks hauling and queues busy with a manpower reserve for tanks, defends the HQ, and attacks in growing waves (10, +3 each, max 30).
+- AI (team 1): keeps a dozer working (depot, houses, barracks, war factory, a depot by the next pile when stocks run low, plant), keeps trucks hauling and queues busy saving money for tanks, defends the HQ, and attacks in growing waves (10, +3 each, max 30).
 - Match: a team loses when its HQ is destroyed. Esc or P pauses. Overlay offers Resume / Restart / Main menu. Scenes: MainMenu (build index 0) and Skirmish.
 - Fog of war (player only): 2 m grid over the 400x400 map. Own units and buildings reveal a circle (units use their sight range, buildings 35, HQ 45). Unexplored ~black, explored dimmed, visible clear. Enemy units hide when not visible, enemy buildings stay shown once seen, hidden objects cannot be attack-ordered. F3 toggles fog for debugging. Dozers and trucks are left out of a drag-selection that includes combat units.
 - AI and fog: the AI only reacts to enemies seen by its own units/buildings, remembers enemy buildings it has found, and until it finds the enemy base it assumes it is opposite its own HQ (mirrored position). It does not scout deliberately yet.

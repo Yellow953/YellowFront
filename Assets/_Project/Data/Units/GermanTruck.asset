@@ -17,8 +17,7 @@ MonoBehaviour:
   prefab: {fileID: 2739536226586826835, guid: 840b1fd737b5a494d81bb9b077fc3a50, type: 3}
   icon: {fileID: 21300000, guid: 070cb9d67b2884ff7bed81602139c73e, type: 3}
   cost:
-    manpower: 10
-    supplies: 120
+    dollars: 130
   buildTime: 8
   maxHealth: 150
   armor: 1

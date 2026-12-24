@@ -17,8 +17,7 @@ MonoBehaviour:
   prefab: {fileID: 7822887381177148711, guid: a451f5d29f0324a4489c491504ac4b93, type: 3}
   icon: {fileID: 21300000, guid: 3f1476175af384832a1f05b1b1427b3a, type: 3}
   cost:
-    manpower: 0
-    supplies: 400
+    dollars: 400
   maxHealth: 800
   buildTime: 25
   footprint: {x: 15, y: 13}
@@ -26,8 +25,7 @@ MonoBehaviour:
   isHQ: 0
   maxCount: 2
   isDropOff: 0
-  manpowerPerSecond: 0
-  suppliesPerSecond: 2.5
+  dollarsPerSecond: 2.5
   deliveryBonus: 0.25
   freeUnit: {fileID: 0}
   produces: []

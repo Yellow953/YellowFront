@@ -77,19 +77,12 @@ namespace YellowFront.UI
 
         public static Sprite White => Get("white", 4, (x, y) => -10f);
 
-        public static Sprite Crate => Get("crate", 64, (x, y) =>
+        public static Sprite Dollar => Get("dollar", 64, (x, y) =>
         {
-            float frame = Cut(Box(x, y, 32, 32, 24, 24), Box(x, y, 32, 32, 18, 18));
-            float cross = Both(Union(Line(x, y, 12, 12, 52, 52, 5f), Union(Box(x, y, 32, 32, 24, 2.5f), Box(x, y, 32, 32, 2.5f, 24))), Box(x, y, 32, 32, 22, 22));
-            return Union(frame, cross);
-        });
-
-        public static Sprite Helmet => Get("helmet", 64, (x, y) =>
-        {
-            float dome = Both(Disc(x, y, 32, 24, 23), 24f - y);
-            float brim = Box(x, y, 32, 22, 29, 4f);
-            float band = Box(x, y, 32, 33, 30, 1.6f);
-            return Cut(Union(dome, brim), band);
+            float[] p = { 45, 45, 38, 50, 26, 50, 19, 44, 20, 37, 27, 33, 37, 31, 44, 27, 45, 20, 38, 14, 26, 14, 19, 19 };
+            float d = Line(x, y, 32, 5, 32, 59, 5f);
+            for (int i = 0; i + 3 < p.Length; i += 2) d = Union(d, Line(x, y, p[i], p[i + 1], p[i + 2], p[i + 3], 7f));
+            return d;
         });
 
         public static Sprite Lock => Get("lock", 64, (x, y) =>
@@ -227,7 +220,7 @@ namespace YellowFront.UI
         public string Title, Key, Body, Warn;
         public Cost? Cost;
         public float Seconds;
-        public bool CanAffordSupplies, CanAffordManpower;
+        public bool CanAfford;
     }
 
     /// <summary>A small key-cap label, used on buttons and in tooltips.</summary>
@@ -254,18 +247,17 @@ namespace YellowFront.UI
         }
     }
 
-    /// <summary>Supply crate / helmet icon plus amount, for whichever resources a cost has.</summary>
+    /// <summary>A price in dollars.</summary>
     public class CostRow
     {
         public RectTransform Rect;
-        class Part { public GameObject Root; public TMP_Text Label; }
-        Part sup, man;
+        TMP_Text label;
 
-        public static CostRow Create(Transform parent, float icon, float font, TextAnchor align = TextAnchor.MiddleCenter, bool backdrop = false)
+        public static CostRow Create(Transform parent, float font, TextAnchor align = TextAnchor.MiddleCenter, bool backdrop = false)
         {
             var c = new CostRow { Rect = NewRect("Cost", parent) };
             var h = c.Rect.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = font * 0.55f; h.childAlignment = align;
+            h.childAlignment = align;
             if (backdrop)
             {
                 var bg = c.Rect.gameObject.AddComponent<Image>();
@@ -273,42 +265,17 @@ namespace YellowFront.UI
                 h.padding = new RectOffset(5, 5, 1, 1);
             }
             h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = false;
-            c.sup = MakePart(c.Rect, Icons.Crate, icon, font);
-            c.man = MakePart(c.Rect, Icons.Helmet, icon, font);
+            c.label = NewText(c.Rect, "Value", "", font, TextAlignmentOptions.Left, HudColors.Text).Style(Face.CondBold, font);
             return c;
         }
 
-        static Part MakePart(Transform parent, Sprite sprite, float icon, float font)
+        public void Set(Cost cost, bool canAfford)
         {
-            var root = NewRect("Part", parent);
-            var h = root.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = 2f; h.childAlignment = TextAnchor.MiddleCenter;
-            h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = false;
-            var img = NewRect("Icon", root).gameObject.AddComponent<Image>();
-            img.sprite = sprite; img.raycastTarget = false; img.preserveAspect = true;
-            var le = img.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = le.preferredHeight = icon;
-            var t = NewText(root, "Value", "", font, TextAlignmentOptions.Left, HudColors.Text).Style(Face.CondBold, font);
-            return new Part { Root = root.gameObject, Label = t };
+            label.text = cost.ToString();
+            label.color = canAfford ? HudColors.Text : HudColors.Red;
         }
 
-        public void Set(Cost cost, bool canSupplies, bool canManpower)
-        {
-            Fill(sup, cost.supplies, canSupplies);
-            Fill(man, cost.manpower, canManpower);
-        }
-
-        static void Fill(Part p, int amount, bool ok)
-        {
-            p.Root.SetActive(amount > 0);
-            p.Label.text = amount.ToString();
-            p.Label.color = ok ? HudColors.Text : HudColors.Red;
-        }
-
-        public void SetIconTint(Color c)
-        {
-            foreach (var img in Rect.GetComponentsInChildren<Image>(true)) if (img.gameObject != Rect.gameObject) img.color = c;
-        }
+        public void SetDimmed(bool dim) => label.alpha = dim ? 0.55f : 1f;
     }
 
     /// <summary>The standard HUD panel: translucent body, soft top edge, a one-pixel hairline.</summary>
@@ -390,7 +357,7 @@ namespace YellowFront.UI
             b.caption.textWrappingMode = TextWrappingModes.NoWrap;
 
             bool top = b.look == Look.Grid;
-            b.cost = CostRow.Create(rt, 12f, size < 50f ? 12f : 14f, TextAnchor.MiddleRight, true);
+            b.cost = CostRow.Create(rt, size < 50f ? 12f : 14f, TextAnchor.MiddleRight, true);
             var anchor = top ? new Vector2(1, 1) : new Vector2(1, 0);
             b.cost.Rect.anchorMin = b.cost.Rect.anchorMax = anchor;
             b.cost.Rect.pivot = anchor;
@@ -467,13 +434,13 @@ namespace YellowFront.UI
 
         public void SetRight(Action a) => OnRightClick = a;
 
-        public void SetCost(Cost? c, bool canSupplies, bool canManpower)
+        public void SetCost(Cost? c, bool canAfford)
         {
             // on small buttons the cost gets a strip of its own instead of lying over the icon
             if (look == Look.Small && ((RectTransform)transform).rect.height < 90f && ((RectTransform)transform).rect.height > 60f && icon != null)
                 icon.rectTransform.offsetMin = new Vector2(4, c.HasValue ? 19 : 4);
             cost.Rect.gameObject.SetActive(c.HasValue);
-            if (c.HasValue) cost.Set(c.Value, canSupplies, canManpower);
+            if (c.HasValue) cost.Set(c.Value, canAfford);
         }
 
         /// <summary>Dimmed (can't afford), locked (greyed with a lock), or normal.</summary>
@@ -514,7 +481,7 @@ namespace YellowFront.UI
             float bright = dim ? 0.38f : hover ? 1f : 0.93f;
             icon.color = dim ? new Color(1f, 1f, 1f, locked ? 0.28f : 0.38f) : new Color(bright, bright, bright, 1f);
             badge.color = new Color(0f, 0f, 0f, dim ? 0.4f : 0.62f);
-            cost.SetIconTint(dim ? new Color(1f, 1f, 1f, 0.55f) : Color.white);
+            cost.SetDimmed(dim);
             caption.color = dim ? HudColors.Muted : hover ? Color.white : HudColors.Text;
             // hover lifts the icon a touch; pressed sinks everything by a pixel
             var ir = icon.rectTransform; var gr = glow.rectTransform;
@@ -632,7 +599,7 @@ namespace YellowFront.UI
             var rh = row.gameObject.AddComponent<HorizontalLayoutGroup>();
             rh.spacing = 12; rh.childAlignment = TextAnchor.MiddleLeft;
             rh.childControlWidth = rh.childControlHeight = true; rh.childForceExpandWidth = false; rh.childForceExpandHeight = false;
-            t.cost = CostRow.Create(row, 14f, 15f, TextAnchor.MiddleLeft);
+            t.cost = CostRow.Create(row, 15f, TextAnchor.MiddleLeft);
             t.time = NewText(row, "Time", "", 14, TextAlignmentOptions.Left, HudColors.Dim).Style(Face.CondBold, 14);
 
             t.body = Wrapped(rt, "Body", 14, HudColors.Dim);
@@ -656,9 +623,9 @@ namespace YellowFront.UI
             t.owner = owner;
             t.title.text = d.Title;
             t.key.Set(d.Key);
-            bool hasCost = d.Cost.HasValue && (d.Cost.Value.supplies > 0 || d.Cost.Value.manpower > 0);
+            bool hasCost = d.Cost.HasValue && d.Cost.Value.dollars > 0;
             t.cost.Rect.gameObject.SetActive(hasCost);
-            if (hasCost) t.cost.Set(d.Cost.Value, d.CanAffordSupplies, d.CanAffordManpower);
+            if (hasCost) t.cost.Set(d.Cost.Value, d.CanAfford);
             t.time.gameObject.SetActive(d.Seconds > 0f);
             t.time.text = d.Seconds > 0f ? $"{d.Seconds:0}s" : "";
             t.cost.Rect.parent.gameObject.SetActive(hasCost || d.Seconds > 0f);

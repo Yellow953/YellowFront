@@ -345,7 +345,7 @@ namespace YellowFront.UI
             Selector(settings, -456f, n++, "Enemy AI", new[] { "Easy", "Normal", "Hard" }, () => (int)Difficulty.Current, v => Difficulty.Current = (AIDifficulty)v);
             Selector(settings, -512f, n++, "Starting army", MatchSettings.Armies, () => MatchSettings.Army, v => MatchSettings.Army = v);
             SettingsLabel(settings, "RULES", -600f, n++);
-            Selector(settings, -632f, n++, "Starting resources", MatchSettings.Resources, () => MatchSettings.Resource, v => MatchSettings.Resource = v);
+            Selector(settings, -632f, n++, "Starting money", MatchSettings.Resources, () => MatchSettings.Resource, v => MatchSettings.Resource = v);
             Selector(settings, -688f, n++, "Income", MatchSettings.Incomes, () => MatchSettings.Income, v => MatchSettings.Income = v);
             Selector(settings, -744f, n++, "Fog of war", new[] { "Off", "On" }, () => MatchSettings.Fog ? 1 : 0, v => MatchSettings.Fog = v == 1);
             Selector(settings, -800f, n++, "Commander abilities", new[] { "Off", "On" }, () => MatchSettings.Abilities ? 1 : 0, v => MatchSettings.Abilities = v == 1);

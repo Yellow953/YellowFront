@@ -126,7 +126,9 @@ namespace YellowFront.Core
             System.Array.Clear(visible, 0, visible.Length);
             int player = GameContext.Instance.PlayerTeam;
             foreach (var t in Targetable.All)
-                if (t.Team == player) Stamp(t.transform.position, t.VisionRange);
+                if (t.Team != player) continue;
+                else if (t.Airborne) StampCircle(t.transform.position, t.VisionRange);
+                else Stamp(t.transform.position, t.VisionRange);
             reveals.RemoveAll(r => r.until < Time.time);
             foreach (var r in reveals) StampCircle(r.pos, r.radius);
         }

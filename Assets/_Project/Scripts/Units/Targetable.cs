@@ -20,7 +20,9 @@ namespace YellowFront.Units
 
         public int Team => (selectable != null ? selectable : (selectable = GetComponent<Selectable>())).TeamId;
         public Health Health => health != null ? health : (health = GetComponent<Health>());
-        public ArmorType Armor => armor;
+        public ArmorType Armor => Airborne ? ArmorType.Aircraft : armor;
+        /// <summary>A plane in the air: only anti-air weapons reach it.</summary>
+        public bool Airborne { get; set; }
         public float Radius => radius;
         public bool IsBuilding => isBuilding;
         public float VisionRange => visionRange;

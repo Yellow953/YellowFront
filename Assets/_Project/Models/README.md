@@ -12,6 +12,9 @@ The German tank (`GermanPanzerIV`, shown in game as Tiger) is Newc42's CC0 model
   (T-34/76 mod. 1943, Panzer IV Ausf. H, ZIS-5V, Opel Blitz, Mosin-Nagant / Kar 98k infantry, Eastern Front buildings) in metres.
 - Every model is **painted**: colour, panel seams, brick/slate/log patterns, grime, edge wear and ambient occlusion are baked into one
   texture (`<Name>_painted.png`). Only the `accent` material is left separate and exported as **`TeamColor`**, which Unity recolours per team.
+- The wider roster: `models/infantry_special.py` (MG and anti-tank soldiers), `vehicles.py` (scout cars, KV-1, StuG, SU-85, guns, rocket
+  launchers), `panzer4.py` (exports `GermanPz4`; `GermanPanzerIV` is the Tiger), `planes.py` (nodes `prop`, `gear`), `airfield.py`
+  (24 x 20 m). Shared paint and gun crews are in `models/vkit.py`.
 - Regenerate: `Tools/Blender/build_all.sh` (all), `build_all.sh units`, `build_all.sh buildings`, or run one script:
   `/Applications/Blender.app/Contents/MacOS/Blender -b --python Tools/Blender/models/t34.py`
   (`-- SovietHQ` style arguments pick single buildings / `-- soviet` picks one faction of infantry and trucks).

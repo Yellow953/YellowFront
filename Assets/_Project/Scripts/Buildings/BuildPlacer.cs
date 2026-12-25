@@ -121,7 +121,7 @@ namespace YellowFront.Buildings
 
             pos = Snap(hit.point);
             ghost.SetActive(true);
-            ghost.transform.position = new Vector3(pos.x, Building.GroundHeight(pos), pos.z);
+            ghost.transform.position = new Vector3(pos.x, Building.SiteHeight(data, pos), pos.z);
             ghost.transform.rotation = Quaternion.LookRotation(team == 0 ? Vector3.forward : Vector3.back);
             bool valid = IsValid(data, pos, team, out string reason);
             Reason = reason;
@@ -169,6 +169,12 @@ namespace YellowFront.Buildings
                 var o = pile.transform.position - p;
                 if (Mathf.Abs(o.x) < d.footprint.x * 0.5f + SupplyPile.Radius + 1f && Mathf.Abs(o.z) < d.footprint.y * 0.5f + SupplyPile.Radius + 1f)
                 { reason = "Too close to the supply pile"; return false; }
+            }
+
+            if (d.aircraftSlots > 0)
+            {
+                Building.GroundRange(p, d.footprint, out float low, out float high);
+                if (high - low > 1.1f) { reason = "An airfield needs level ground"; return false; }   // the pad's earth skirt covers this much
             }
 
             var grid = MapGrid.Instance;

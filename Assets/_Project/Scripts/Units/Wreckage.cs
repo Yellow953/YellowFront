@@ -50,6 +50,7 @@ namespace YellowFront.Units
             bool infantry = unit.Data.armor == ArmorType.Infantry;
             if (!infantry) Fx.Play("Explosion", pos + Vector3.up, Quaternion.identity);
             if (model == null) return;
+            if (victim.TryGetComponent<Targetable>(out var target) && target.Airborne) { FallingWreck.Drop(model); return; }
 
             var hulk = Object.Instantiate(model.gameObject, model.position, model.rotation);
             hulk.name = infantry ? "Body" : "Wreck";

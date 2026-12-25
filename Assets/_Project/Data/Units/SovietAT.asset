@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3464883405829407ab8b8e05c24a4c0e, type: 3}
+  m_Name: SovietAT
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitData
+  displayName: PTRD Rifleman
+  faction: 0
+  prefab: {fileID: 3205984779656453662, guid: 3b4a3431b645248ebae378635517eb79, type: 3}
+  icon: {fileID: 21300000, guid: 4e249188029964092930dc9205aaf2c5, type: 3}
+  cost:
+    dollars: 70
+  buildTime: 7
+  maxHealth: 60
+  armor: 0
+  radius: 0.5
+  damageType: 1
+  damage: 20
+  attackInterval: 3.2
+  attackRange: 22
+  minRange: 0
+  splashRadius: 0
+  salvo: 1
+  canHitAir: 0
+  heavyGun: 0
+  turnSpeed: 0
+  setupTime: 0
+  isAircraft: 0
+  ammo: 0
+  description: Anti-tank rifle. Weak against infantry.
+  isBuilder: 0
+  cargo: 0
+  moveSpeed: 4.5
+  sightRange: 30

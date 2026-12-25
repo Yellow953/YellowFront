@@ -874,11 +874,11 @@ namespace YellowFront.UI
             else if (current == null && crew.Count > 0)
             {
                 var faction = GameContext.Instance.FactionOf(team);
-                int econ = 0, defence = 5;
+                int econ = 0, defence = 6;
                 foreach (var d in buildMenu)
                 {
                     if (d == null || d.isHQ || d.faction != faction) continue;
-                    int slot = IsGarrisonBuilding(d) ? defence++ : econ++;
+                    int slot = IsGarrisonBuilding(d) ? defence++ : econ++;   // six economy and production buildings, then defences
                     if (slot >= Cols) continue;
                     var data = d;
                     Place(slot, d.icon, () => BuildTip(data, slot), () => OnBuild(data), new SlotInfo { Cost = d.cost, Building = d, IsBuild = true }, d.displayName);
@@ -933,12 +933,14 @@ namespace YellowFront.UI
             sb.Append($"   Speed {u.moveSpeed:0.#}");
             if (u.IsSupplyTruck) sb.Append($"\nEarns ${u.cargo:0} per trip.");
             if (u.isBuilder) sb.Append("\nBuilds and repairs structures.");
+            if (!string.IsNullOrEmpty(u.description)) sb.Append("\n" + u.description);
             var tip = new TipData
             {
                 Title = u.displayName, Key = Keybindings.GridLabel(slot), Cost = u.cost, Seconds = u.buildTime, Body = sb.ToString(),
                 CanAfford = eco.CanAfford(team, u.cost),
             };
             if (current != null && current.Queue.Count >= Building.MaxQueue) tip.Warn = "Production queue is full";
+            else if (u.isAircraft && current != null && current.FreeAircraftSlots <= 0) tip.Warn = "No free parking spot";
             else if (!tip.CanAfford) tip.Warn = "Not enough money";
             return tip;
         }
@@ -954,6 +956,7 @@ namespace YellowFront.UI
             }
             if (d.dollarsPerSecond > 0f) parts.Add($"Earns ${d.dollarsPerSecond:0.0} per second.");
             if (d.isDropOff) parts.Add("Supply trucks unload here.");
+            if (d.aircraftSlots > 0) parts.Add($"Parks, repairs and rearms up to {d.aircraftSlots} planes.");
             if (d.deliveryBonus > 0f) parts.Add($"Truck loads are worth +{d.deliveryBonus * 100f:0}%.");
             if (IsGarrisonBuilding(d)) parts.Add("Holds infantry under cover.");
             parts.Add($"HP {d.maxHealth:0}.");
@@ -972,6 +975,7 @@ namespace YellowFront.UI
         {
             if (current == null) return;
             if (current.Queue.Count >= Building.MaxQueue) { EventFeed.Post("Production queue is full", EventFeed.Kind.Warn); return; }
+            if (u.isAircraft && current.FreeAircraftSlots <= 0) { EventFeed.Post("No free parking spot on this airfield", EventFeed.Kind.Warn); return; }
             if (!Afford(u.cost)) return;
             if (current.Enqueue(u)) Sfx.PlayUI(SfxKind.Click);
         }
@@ -996,7 +1000,7 @@ namespace YellowFront.UI
                 var c = info.Cost.Value;
                 bool ok = eco.CanAfford(team, c);
                 bool locked = info.IsBuild && info.Building.maxCount > 0 && Building.Count(team, info.Building) >= info.Building.maxCount;
-                bool full = !info.IsBuild && current != null && current.Queue.Count >= Building.MaxQueue;
+                bool full = !info.IsBuild && current != null && (current.Queue.Count >= Building.MaxQueue || info.Unit != null && info.Unit.isAircraft && current.FreeAircraftSlots <= 0);
                 slots[i].SetCost(c, ok);
                 slots[i].SetState(!ok || full, locked);
             }

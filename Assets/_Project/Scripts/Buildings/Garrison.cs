@@ -221,11 +221,11 @@ namespace YellowFront.Buildings
             float bu = reach, bb = reach;
             foreach (var t in Targetable.All)
             {
-                if (t.Team == Team || t.Team < 0 || t.Health.IsDead) continue;
+                if (t.Team == Team || t.Team < 0 || t.Health.IsDead || (t.Airborne && !shooter.Data.canHitAir)) continue;
                 float d = new Vector2(t.transform.position.x - transform.position.x, t.transform.position.z - transform.position.z).magnitude
                           - t.Radius - Mathf.Max(footprint.x, footprint.y) * 0.5f;
                 if (d > Mathf.Max(bu, bb)) continue;
-                if (MapGrid.Instance != null && !MapGrid.Instance.HasLineOfSight(Muzzle(t.transform.position), t.transform.position)) continue;
+                if (!t.Airborne && MapGrid.Instance != null && !MapGrid.Instance.HasLineOfSight(Muzzle(t.transform.position), t.transform.position)) continue;
                 if (t.IsBuilding) { if (d < bb) { bb = d; bestBuilding = t; } }
                 else if (d < bu) { bu = d; bestUnit = t; }
             }

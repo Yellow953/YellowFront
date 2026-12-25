@@ -23,6 +23,7 @@ MonoBehaviour:
   footprint: {x: 8, y: 8}
   visionRange: 38
   isHQ: 0
+  aircraftSlots: 0
   maxCount: 6
   isDropOff: 0
   dollarsPerSecond: 0

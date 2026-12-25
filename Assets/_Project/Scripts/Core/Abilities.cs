@@ -125,6 +125,7 @@ namespace YellowFront.Core
             hits.Clear();
             foreach (var t in Targetable.All)
             {
+                if (t.Airborne) continue;
                 var d = t.transform.position - at;
                 d.y = 0f;
                 if (d.magnitude - t.Radius < 4.5f) hits.Add(t);

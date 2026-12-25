@@ -28,8 +28,20 @@ Generals-style RTS set on the Eastern Front (USSR vs Germany). Unity 6000.6.12f1
 
 Dozer $220, truck $130.
 
+## Unit roster
+| Trained at | Germany | USSR | Role |
+|---|---|---|---|
+| Barracks | Grenadier, MG 42 gunner, Panzerschreck | Rifleman, DP-27 gunner, PTRD rifleman | line infantry, anti-infantry and anti-air, anti-tank |
+| War Factory | Tiger, Panzer IV | T-34, KV-1 | tanks |
+| War Factory | Sd.Kfz. 222 | BA-64 | scout: fast, long sight, anti-air |
+| War Factory | StuG III, PaK 40 | SU-85, ZiS-3 | tank destroyer and towed gun: no turret, the hull turns |
+| War Factory | Nebelwerfer | Katyusha | rocket artillery: area damage, minimum range, fires on anything a friend can see |
+| Airfield | Bf 109, Ju 87 Stuka | Yak-3, Il-2 | fighter and ground attack |
+
+**Airfield** ($600, at most two) parks four planes and needs fairly level ground. A plane waits on the ground until ordered, flies out, uses up its ammunition, returns, rearms and repairs. Fighters scramble by themselves at enemy planes near their field. Only fighters, machine gunners and scout cars can hit a plane in the air. A plane whose airfield is destroyed on the ground is lost.
+
 ## Later features (after the prototype)
-General's powers/abilities, veterancy, garrisoning, destructible terrain, air units, campaign, more factions.
+General's powers/abilities, veterancy, garrisoning, destructible terrain, campaign, more factions.
 
 ## Prototype milestones
 1. [x] RTS camera, terrain, box-select, move commands

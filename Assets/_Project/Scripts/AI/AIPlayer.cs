@@ -22,6 +22,7 @@ namespace YellowFront.AI
         [SerializeField] BuildingData supplyDepot;
         [SerializeField] BuildingData house;
         [SerializeField] BuildingData plant;
+        [SerializeField] BuildingData airfield;
         [Header("Tuning")]
         [SerializeField] float startDelay = 45f;
         [SerializeField] float thinkInterval = 1.5f;
@@ -49,9 +50,9 @@ namespace YellowFront.AI
 
         float incomeBonus; // Hard gets +20% income, Easy -30%; Normal plays the exact same economy as the player
 
-        public void Configure(BuildingData barracksData, BuildingData motorPoolData, BuildingData depotData, BuildingData houseData, BuildingData plantData)
+        public void Configure(BuildingData barracksData, BuildingData motorPoolData, BuildingData depotData, BuildingData houseData, BuildingData plantData, BuildingData airfieldData)
         {
-            barracks = barracksData; motorPool = motorPoolData; supplyDepot = depotData; house = houseData; plant = plantData;
+            barracks = barracksData; motorPool = motorPoolData; supplyDepot = depotData; house = houseData; plant = plantData; airfield = airfieldData;
         }
 
         void ApplyDifficulty()
@@ -87,6 +88,7 @@ namespace YellowFront.AI
             UpdateKnowledge();
             ManageBuildings(hq);
             ManageProduction(hq);
+            ManageAircraft(hq);
             ManageUnits(hq);
             ManageAbilities();
         }
@@ -157,6 +159,8 @@ namespace YellowFront.AI
             else if (CountOwn(plant) < maxPlants) wanted = plant;
             else if (nMotor < maxMotorPools) wanted = motorPool;
             else if (nHouse < maxHouses) wanted = house;
+            // air power once the army and economy stand (not on Easy)
+            if (Difficulty.Current != AIDifficulty.Easy && airfield != null && nMotor > 0 && CountOwn(airfield) == 0 && Time.timeSinceLevelLoad > airfieldAfter) wanted = airfield;
             if (wanted == null) return;
 
             var idle = builders.Find(b => b.IsIdle);
@@ -250,25 +254,81 @@ namespace YellowFront.AI
                 foreach (var b in Building.All)
                     if (b.Team == team && b.Data == supplyDepot) Train(b);
 
-            int tankSavings = 0; // money being saved for tanks so cheap infantry cannot starve them
+            // planes are dear: put money by for one now and then, or tanks and infantry spend it all first
+            int planeSavings = 0;
+            foreach (var b in Building.All)
+            {
+                if (Time.time < nextPlaneAt || b.Team != team || b.Data != airfield || !b.IsConstructed || b.Queue.Count >= 1 || b.FreeAircraftSlots <= 0) continue;
+                if (CountUnits(u => u.isAircraft) >= 4) continue;
+                // two fighters and two attackers; fighters first when the enemy has planes up
+                var fighter = b.Data.produces[0];
+                var attacker = b.Data.produces[1];
+                int fighters = CountUnits(u => u == fighter), attackers = CountUnits(u => u == attacker);
+                var next = fighters < attackers || (EnemyPlane() && fighters < 3) ? fighter : attacker;
+                if (!CanSpendKeepingReserve(eco, next.cost, 0)) planeSavings = next.cost.dollars;
+                else if (b.Enqueue(next)) nextPlaneAt = Time.time + 45f;
+            }
+
+            int tankSavings = planeSavings; // money being saved for tanks so cheap infantry cannot starve them
             foreach (var b in Building.All)
             {
                 if (b.Team != team || b.Data != motorPool || !b.IsConstructed || b.Queue.Count >= 2) continue;
-                var tank = b.Data.produces[0];
-                if (CanSpendKeepingReserve(eco, tank.cost, 0)) b.Enqueue(tank);
+                var tank = Pick(b, VehicleMix, vehiclesBuilt);
+                if (CanSpendKeepingReserve(eco, tank.cost, planeSavings)) { if (b.Enqueue(tank)) vehiclesBuilt++; }
                 else tankSavings += tank.cost.dollars;
             }
             foreach (var b in Building.All)
             {
                 if (b.Team != team || b.Data != barracks || b.Queue.Count >= 2) continue;
-                var infantry = b.Data.produces[0];
+                var infantry = Pick(b, InfantryMix, infantryBuilt);
                 // a small guard is always worth buying; beyond that, save for the next building and tanks first
-                bool thin = CountUnits(u => u == infantry) < MinInfantry;
-                if (thin ? eco.CanAfford(team, infantry.cost) : CanSpendKeepingReserve(eco, infantry.cost, tankSavings)) b.Enqueue(infantry);
+                bool thin = CountUnits(u => b.Data.produces.Contains(u)) < MinInfantry;
+                if (thin ? eco.CanAfford(team, infantry.cost) : CanSpendKeepingReserve(eco, infantry.cost, tankSavings))
+                { if (b.Enqueue(infantry)) infantryBuilt++; }
             }
         }
 
         const int MinInfantry = 8;
+
+        // indices into the building's production list: mostly riflemen and medium tanks, with support mixed in
+        static readonly int[] InfantryMix = { 0, 0, 2, 0, 1, 0, 0, 2 };
+        static readonly int[] VehicleMix = { 0, 2, 1, 0, 3, 4, 0, 5 };
+        int infantryBuilt, vehiclesBuilt;
+        float airfieldAfter = 240f;
+        float nextAirRaid, nextPlaneAt;
+
+        static UnitData Pick(Building b, int[] mix, int n)
+        {
+            int i = mix[n % mix.Length];
+            return b.Data.produces[i < b.Data.produces.Count ? i : 0];
+        }
+
+        bool EnemyPlane()
+        {
+            foreach (var u in Unit.All) if (u.Team != team && u.Data.isAircraft) return true;
+            return false;
+        }
+
+        /// <summary>Sends rested attack planes against something the AI knows about; fighters mostly look after themselves.</summary>
+        void ManageAircraft(Building hq)
+        {
+            if (Time.time < nextAirRaid) return;
+            foreach (var u in Unit.All)
+            {
+                if (u.Team != team || !u.TryGetComponent<Aircraft>(out var plane) || !plane.IsIdle || plane.Holding) continue;
+                Targetable best = null;
+                float bd = float.MaxValue;
+                foreach (var t in Targetable.All)
+                {
+                    if (t.Team == team || t.Team < 0 || t.Airborne || t.IsBuilding || !IsSeen(t.transform.position)) continue;
+                    float d = (t.transform.position - hq.transform.position).sqrMagnitude;
+                    if (d < bd) { bd = d; best = t; }
+                }
+                if (best != null) plane.OrderAttack(best);
+                else if (!u.Data.canHitAir && TryEnemyBase(out var dest)) plane.OrderAttackMove(dest);
+                nextAirRaid = Time.time + 12f;
+            }
+        }
 
         static void Train(Building b)
         {
@@ -300,7 +360,7 @@ namespace YellowFront.AI
             var idle = new List<Unit>();
             foreach (var u in Unit.All)
             {
-                if (u.Team != team || !u.Data.CanAttack) continue;
+                if (u.Team != team || !u.Data.CanAttack || u.Data.isAircraft) continue;
                 var combat = u.GetComponent<UnitCombat>();
                 if (combat != null && combat.IsIdle) idle.Add(u);
             }

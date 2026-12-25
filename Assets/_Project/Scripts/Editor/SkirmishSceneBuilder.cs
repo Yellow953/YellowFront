@@ -28,7 +28,7 @@ namespace YellowFront.EditorTools
         const string BuildingPrefabDir = "Assets/_Project/Prefabs/Buildings";
         const string ModelRoot = "Assets/_Project/Models";
 
-        enum Body { Infantry, Tank, Truck, Dozer }
+        enum Body { Infantry, Tank, Truck, Dozer, Plane }
 
         /// <summary>Saturated per-slot team colours (flags, stripes, canvas panels, pennants), independent of faction.</summary>
         public static readonly Color[] SlotColors =
@@ -79,19 +79,84 @@ namespace YellowFront.EditorTools
                 hp: 220, armor: ArmorType.LightArmor, radius: 1.4f, dtype: DamageType.SmallArms, dmg: 0, interval: 1f, range: 0, speed: 6, sight: 28,
                 cost: new Cost(220), buildTime: 8f, builder: true);
 
+            // second wave: support infantry, more armour, guns, rockets and aircraft
+            var sovMG = MakeUnit("SovietMG", "Machine Gunner", Faction.USSR, Body.Infantry,
+                hp: 60, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 4.5f, interval: 0.35f, range: 22, speed: 4.5f, sight: 30, cost: new Cost(60), buildTime: 6f,
+                extra: d => { d.canHitAir = true; d.setupTime = 0.7f; d.description = "DP-27. Cuts down infantry; can fire at planes."; });
+            var gerMG = MakeUnit("GermanMG", "Machine Gunner", Faction.Germany, Body.Infantry,
+                hp: 65, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.SmallArms, dmg: 4.5f, interval: 0.3f, range: 22, speed: 4.5f, sight: 30, cost: new Cost(65), buildTime: 6f,
+                extra: d => { d.canHitAir = true; d.setupTime = 0.7f; d.description = "MG 42. Cuts down infantry; can fire at planes."; });
+            var sovAT = MakeUnit("SovietAT", "PTRD Rifleman", Faction.USSR, Body.Infantry,
+                hp: 60, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.AntiTank, dmg: 20, interval: 3.2f, range: 22, speed: 4.5f, sight: 30, cost: new Cost(70), buildTime: 7f,
+                extra: d => d.description = "Anti-tank rifle. Weak against infantry.");
+            var gerAT = MakeUnit("GermanAT", "Panzerschreck", Faction.Germany, Body.Infantry,
+                hp: 60, armor: ArmorType.Infantry, radius: 0.5f, dtype: DamageType.AntiTank, dmg: 34, interval: 5f, range: 19, speed: 4.5f, sight: 30, cost: new Cost(75), buildTime: 7f,
+                extra: d => d.description = "Rocket launcher. Hits armour hard at short range.");
+
+            var sovScout = MakeUnit("SovietScout", "BA-64", Faction.USSR, Body.Tank,
+                hp: 170, armor: ArmorType.LightArmor, radius: 1.2f, dtype: DamageType.SmallArms, dmg: 7, interval: 0.4f, range: 22, speed: 12.5f, sight: 50, cost: new Cost(170), buildTime: 8f,
+                extra: d => { d.canHitAir = true; d.description = "Fast scout car with long sight; can fire at planes."; });
+            var gerScout = MakeUnit("GermanScout", "Sd.Kfz. 222", Faction.Germany, Body.Tank,
+                hp: 190, armor: ArmorType.LightArmor, radius: 1.3f, dtype: DamageType.SmallArms, dmg: 9, interval: 0.45f, range: 23, speed: 11.5f, sight: 50, cost: new Cost(190), buildTime: 8.5f,
+                extra: d => { d.canHitAir = true; d.description = "Fast scout car with long sight; its autocannon can fire at planes."; });
+
+            var kv1 = MakeUnit("SovietKV1", "KV-1", Faction.USSR, Body.Tank,
+                hp: 620, armor: ArmorType.HeavyArmor, radius: 1.9f, dtype: DamageType.AntiTank, dmg: 46, interval: 3.6f, range: 29, speed: 4.8f, sight: 36, cost: new Cost(540), buildTime: 16f,
+                extra: d => d.description = "Very heavy armour, slow.");
+            var pz4 = MakeUnit("GermanPz4", "Panzer IV", Faction.Germany, Body.Tank,
+                hp: 340, armor: ArmorType.HeavyArmor, radius: 1.6f, dtype: DamageType.AntiTank, dmg: 40, interval: 3.0f, range: 30, speed: 7.5f, sight: 38, cost: new Cost(330), buildTime: 10f,
+                extra: d => d.description = "Cheaper, faster medium tank.");
+
+            var su85 = MakeUnit("SovietSU85", "SU-85", Faction.USSR, Body.Tank,
+                hp: 330, armor: ArmorType.HeavyArmor, radius: 1.7f, dtype: DamageType.AntiTank, dmg: 62, interval: 3.8f, range: 35, speed: 6.5f, sight: 36, cost: new Cost(370), buildTime: 11f,
+                extra: d => { d.turnSpeed = 70f; d.heavyGun = true; d.description = "Tank destroyer. No turret: the hull turns to aim."; });
+            var stug = MakeUnit("GermanStuG", "StuG III", Faction.Germany, Body.Tank,
+                hp: 330, armor: ArmorType.HeavyArmor, radius: 1.6f, dtype: DamageType.AntiTank, dmg: 55, interval: 3.4f, range: 34, speed: 6.5f, sight: 36, cost: new Cost(350), buildTime: 10.5f,
+                extra: d => { d.turnSpeed = 70f; d.heavyGun = true; d.description = "Tank destroyer. No turret: the hull turns to aim."; });
+
+            var zis3 = MakeUnit("SovietZiS3", "ZiS-3 Gun", Faction.USSR, Body.Tank,
+                hp: 150, armor: ArmorType.LightArmor, radius: 1.3f, dtype: DamageType.AntiTank, dmg: 55, interval: 2.8f, range: 37, speed: 2.8f, sight: 38, cost: new Cost(220), buildTime: 8f,
+                extra: d => { d.turnSpeed = 45f; d.heavyGun = true; d.setupTime = 1.8f; d.description = "Towed gun: cheap, long reach, fragile, needs a moment to set up."; });
+            var pak40 = MakeUnit("GermanPak40", "PaK 40 Gun", Faction.Germany, Body.Tank,
+                hp: 150, armor: ArmorType.LightArmor, radius: 1.3f, dtype: DamageType.AntiTank, dmg: 66, interval: 3.4f, range: 38, speed: 2.6f, sight: 38, cost: new Cost(240), buildTime: 8.5f,
+                extra: d => { d.turnSpeed = 45f; d.heavyGun = true; d.setupTime = 2f; d.description = "Towed gun: cheap, long reach, fragile, needs a moment to set up."; });
+
+            var katyusha = MakeUnit("SovietKatyusha", "Katyusha", Faction.USSR, Body.Tank,
+                hp: 160, armor: ArmorType.LightArmor, radius: 1.4f, dtype: DamageType.Explosive, dmg: 22, interval: 14f, range: 58, speed: 7.5f, sight: 30, cost: new Cost(480), buildTime: 14f,
+                extra: d => { d.salvo = 12; d.splashRadius = 5f; d.minRange = 18f; d.heavyGun = true; d.turnSpeed = 50f; d.setupTime = 2.5f; d.description = "Rocket salvo over a wide area. Cannot fire up close; needs someone to spot."; });
+            var nebel = MakeUnit("GermanNebelwerfer", "Nebelwerfer", Faction.Germany, Body.Tank,
+                hp: 130, armor: ArmorType.LightArmor, radius: 1.3f, dtype: DamageType.Explosive, dmg: 34, interval: 12f, range: 55, speed: 2.8f, sight: 30, cost: new Cost(400), buildTime: 12f,
+                extra: d => { d.salvo = 6; d.splashRadius = 4.5f; d.minRange = 18f; d.heavyGun = true; d.turnSpeed = 40f; d.setupTime = 2.5f; d.description = "Six rockets on an area. Cannot fire up close; needs someone to spot."; });
+
+            var yak = MakeUnit("SovietYak3", "Yak-3", Faction.USSR, Body.Plane,
+                hp: 170, armor: ArmorType.LightArmor, radius: 1.5f, dtype: DamageType.SmallArms, dmg: 38, interval: 0.55f, range: 24, speed: 27, sight: 45, cost: new Cost(450), buildTime: 14f,
+                extra: d => { d.isAircraft = true; d.canHitAir = true; d.ammo = 14; d.turnSpeed = 135f; d.description = "Fighter. Shoots down planes and strafes infantry. Scrambles by itself near its airfield."; });
+            var bf109 = MakeUnit("GermanBf109", "Bf 109", Faction.Germany, Body.Plane,
+                hp: 180, armor: ArmorType.LightArmor, radius: 1.5f, dtype: DamageType.SmallArms, dmg: 40, interval: 0.55f, range: 24, speed: 29, sight: 45, cost: new Cost(470), buildTime: 14.5f,
+                extra: d => { d.isAircraft = true; d.canHitAir = true; d.ammo = 14; d.turnSpeed = 125f; d.description = "Fighter. Shoots down planes and strafes infantry. Scrambles by itself near its airfield."; });
+            var il2 = MakeUnit("SovietIl2", "Il-2 Sturmovik", Faction.USSR, Body.Plane,
+                hp: 280, armor: ArmorType.LightArmor, radius: 1.8f, dtype: DamageType.Explosive, dmg: 45, interval: 1.6f, range: 24, speed: 20, sight: 40, cost: new Cost(580), buildTime: 16f,
+                extra: d => { d.isAircraft = true; d.ammo = 3; d.salvo = 4; d.splashRadius = 4f; d.turnSpeed = 95f; d.description = "Armoured ground attack: rocket passes. Cannot fight planes."; });
+            var stuka = MakeUnit("GermanStuka", "Ju 87 Stuka", Faction.Germany, Body.Plane,
+                hp: 220, armor: ArmorType.LightArmor, radius: 1.8f, dtype: DamageType.Explosive, dmg: 150, interval: 2f, range: 14, speed: 20, sight: 40, cost: new Cost(550), buildTime: 15f,
+                extra: d => { d.isAircraft = true; d.ammo = 2; d.splashRadius = 6.5f; d.turnSpeed = 95f; d.description = "Dive bomber: two heavy bombs. Cannot fight planes."; });
+
             // Buildings
             var sovHQ = MakeBuilding("SovietHQ", "Kremlin", Faction.USSR, new Vector2(16, 15), 2000, new Cost(0), true, sovDozer);
-            var sovBarracks = MakeBuilding("SovietBarracks", "Barracks", Faction.USSR, new Vector2(16, 13), 800, new Cost(200), false, rifleman);
-            var sovMotor = MakeBuilding("SovietMotorPool", "War Factory", Faction.USSR, new Vector2(20, 16), 1000, new Cost(500), false, t34);
+            var sovBarracks = MakeBuilding("SovietBarracks", "Barracks", Faction.USSR, new Vector2(16, 13), 800, new Cost(200), false, rifleman, sovMG, sovAT);
+            var sovMotor = MakeBuilding("SovietMotorPool", "War Factory", Faction.USSR, new Vector2(20, 16), 1000, new Cost(500), false, t34, kv1, sovScout, su85, zis3, katyusha);
             var sovDepot = MakeBuilding("SovietDepot", "Supply Depot", Faction.USSR, new Vector2(14, 12), 700, new Cost(300), false, sovTruck);
             var sovHouse = MakeBuilding("SovietHouse", "House", Faction.USSR, new Vector2(9, 8), 350, new Cost(150), false);
             var sovPlant = MakeBuilding("SovietPlant", "Processing Plant", Faction.USSR, new Vector2(15, 13), 800, new Cost(400), false);
             var gerHQ = MakeBuilding("GermanHQ", "Reichstag", Faction.Germany, new Vector2(15, 14), 2000, new Cost(0), true, gerDozer);
-            var gerBarracks = MakeBuilding("GermanBarracks", "Barracks", Faction.Germany, new Vector2(16, 13), 800, new Cost(200), false, grenadier);
-            var gerMotor = MakeBuilding("GermanMotorPool", "War Factory", Faction.Germany, new Vector2(20, 16), 1000, new Cost(500), false, panzer);
+            var gerBarracks = MakeBuilding("GermanBarracks", "Barracks", Faction.Germany, new Vector2(16, 13), 800, new Cost(200), false, grenadier, gerMG, gerAT);
+            var gerMotor = MakeBuilding("GermanMotorPool", "War Factory", Faction.Germany, new Vector2(20, 16), 1000, new Cost(500), false, panzer, pz4, gerScout, stug, pak40, nebel);
             var gerDepot = MakeBuilding("GermanDepot", "Supply Depot", Faction.Germany, new Vector2(14, 12), 700, new Cost(300), false, gerTruck);
             var gerHouse = MakeBuilding("GermanHouse", "House", Faction.Germany, new Vector2(9, 8), 350, new Cost(150), false);
             var gerPlant = MakeBuilding("GermanPlant", "Processing Plant", Faction.Germany, new Vector2(15, 13), 800, new Cost(400), false);
+            var sovAirfield = MakeBuilding("SovietAirfield", "Airfield", Faction.USSR, new Vector2(24, 20), 900, new Cost(600), false, yak, il2);
+            var gerAirfield = MakeBuilding("GermanAirfield", "Airfield", Faction.Germany, new Vector2(24, 20), 900, new Cost(600), false, bf109, stuka);
+            foreach (var bd in new[] { sovAirfield, gerAirfield }) { bd.buildTime = 35f; bd.maxCount = 2; bd.aircraftSlots = 4; }
             var sovBunker = MakeBunker("SovietBunker", Faction.USSR);
             var gerBunker = MakeBunker("GermanBunker", Faction.Germany);
             foreach (var hqData in new[] { sovHQ, gerHQ }) { hqData.buildTime = 0f; hqData.dollarsPerSecond = 1.6f; }
@@ -102,8 +167,9 @@ namespace YellowFront.EditorTools
             foreach (var bd in new[] { sovHouse, gerHouse }) { bd.buildTime = 10f; bd.dollarsPerSecond = 0.7f; bd.maxCount = 8; }
             foreach (var bd in new[] { sovPlant, gerPlant }) { bd.buildTime = 25f; bd.dollarsPerSecond = 2.5f; bd.deliveryBonus = 0.25f; bd.maxCount = 2; }
 
-            var units = new[] { rifleman, grenadier, t34, panzer, sovTruck, gerTruck, sovDozer, gerDozer };
-            var buildings = new[] { sovHQ, sovHouse, sovDepot, sovBarracks, sovMotor, sovPlant, sovBunker, gerHQ, gerHouse, gerDepot, gerBarracks, gerMotor, gerPlant, gerBunker };
+            var units = new[] { rifleman, grenadier, t34, panzer, sovTruck, gerTruck, sovDozer, gerDozer,
+                                sovMG, gerMG, sovAT, gerAT, sovScout, gerScout, kv1, pz4, su85, stug, zis3, pak40, katyusha, nebel, yak, bf109, il2, stuka };
+            var buildings = new[] { sovHQ, sovHouse, sovDepot, sovBarracks, sovMotor, sovPlant, sovAirfield, sovBunker, gerHQ, gerHouse, gerDepot, gerBarracks, gerMotor, gerPlant, gerAirfield, gerBunker };
             foreach (var bd in buildings) EditorUtility.SetDirty(bd);
 
             IconBaker.Bake(units, buildings);
@@ -179,6 +245,7 @@ namespace YellowFront.EditorTools
             aso.FindProperty("supplyDepot").objectReferenceValue = sovDepot;
             aso.FindProperty("house").objectReferenceValue = sovHouse;
             aso.FindProperty("plant").objectReferenceValue = sovPlant;
+            aso.FindProperty("airfield").objectReferenceValue = sovAirfield;
             aso.ApplyModifiedPropertiesWithoutUndo();
 
             // Commander abilities, weather and ambient sound
@@ -214,7 +281,9 @@ namespace YellowFront.EditorTools
             var nations = mso.FindProperty("nations");
             nations.arraySize = 2;
             SetNation(nations.GetArrayElementAtIndex(0), Faction.Germany, gerHQ, gerBarracks, gerMotor, gerDepot, gerHouse, gerPlant, grenadier, panzer, gerDozer, matTeam0, unlitTeam0);
+            nations.GetArrayElementAtIndex(0).FindPropertyRelative("airfield").objectReferenceValue = gerAirfield;
             SetNation(nations.GetArrayElementAtIndex(1), Faction.USSR, sovHQ, sovBarracks, sovMotor, sovDepot, sovHouse, sovPlant, rifleman, t34, sovDozer, matTeam1, unlitTeam1);
+            nations.GetArrayElementAtIndex(1).FindPropertyRelative("airfield").objectReferenceValue = sovAirfield;
             mso.FindProperty("context").objectReferenceValue = ctx;
             mso.FindProperty("ai").objectReferenceValue = ai;
             mso.FindProperty("abilities").objectReferenceValue = abilities;
@@ -317,7 +386,7 @@ namespace YellowFront.EditorTools
 
         static UnitData MakeUnit(string id, string displayName, Faction faction, Body body, float hp, ArmorType armor, float radius,
                                  DamageType dtype, float dmg, float interval, float range, float speed, float sight, Cost cost, float buildTime,
-                                 float cargo = 0f, bool builder = false)
+                                 float cargo = 0f, bool builder = false, System.Action<UnitData> extra = null)
         {
             string dataPath = $"{DataDir}/{id}.asset";
             var data = AssetDatabase.LoadAssetAtPath<UnitData>(dataPath);
@@ -332,6 +401,9 @@ namespace YellowFront.EditorTools
             data.moveSpeed = speed; data.sightRange = sight;
             data.cost = cost; data.buildTime = buildTime;
             data.cargo = cargo; data.isBuilder = builder;
+            data.minRange = 0f; data.splashRadius = 0f; data.salvo = 1; data.canHitAir = false; data.heavyGun = false;
+            data.turnSpeed = 0f; data.setupTime = 0f; data.isAircraft = false; data.ammo = 0; data.description = "";
+            extra?.Invoke(data);
 
             data.prefab = BuildPrefab(id, data, body);
             EditorUtility.SetDirty(data);
@@ -375,13 +447,30 @@ namespace YellowFront.EditorTools
             Bounds b = renderers[0].bounds;
             foreach (var r in renderers) b.Encapsulate(r.bounds);
 
-            if (b.min.y < -0.1f || b.min.y > 0.3f)
+            if ((b.min.y < -0.1f && !model.name.EndsWith("Airfield")) || b.min.y > 0.3f)
                 Debug.LogWarning($"Model '{model.name}': bottom is at y={b.min.y:0.00}. Put the pivot at the ground, centred under the model.");
 
             var box = inst.AddComponent<BoxCollider>();
             box.center = b.center / scale; // the collider is in the model's local space
             box.size = b.size / scale;
             return b.max.y;
+        }
+
+        /// <summary>One box over the whole field would swallow clicks on the parked planes: a thin pad, the hangar and the hut instead.
+        /// Positions are in game space (the model arrives mirrored: hangar on +x).</summary>
+        static void AirfieldColliders(Transform model)
+        {
+            Object.DestroyImmediate(model.GetComponent<BoxCollider>());
+            var solid = new GameObject("Colliders").transform;
+            solid.SetParent(model.parent, false);
+            void Box(Vector3 centre, Vector3 size)
+            {
+                var c = solid.gameObject.AddComponent<BoxCollider>();
+                c.center = centre; c.size = size;
+            }
+            Box(new Vector3(0f, -0.1f, 0f), new Vector3(24f, 0.45f, 20f));
+            Box(new Vector3(5.6f, 2.4f, -4.2f), new Vector3(10.4f, 4.8f, 8.4f));
+            Box(new Vector3(-8.6f, 2.6f, -6.6f), new Vector3(3.4f, 5.2f, 3.4f));
         }
 
         static GameObject BuildPrefab(string id, UnitData data, Body bodyType)
@@ -394,7 +483,7 @@ namespace YellowFront.EditorTools
             if (unitModel != null)
             {
                 // units are drawn larger than life (as in Generals) so they read from the RTS camera
-                float visualScale = bodyType == Body.Infantry ? 2.0f : 1.25f;
+                float visualScale = bodyType == Body.Infantry ? 2.0f : bodyType == Body.Plane ? 0.85f : 1.25f;
                 height = AttachModel(root, unitModel, out var modelRenderers, visualScale);
                 teamRenderers.AddRange(modelRenderers);
             }
@@ -500,19 +589,22 @@ namespace YellowFront.EditorTools
             hso.ApplyModifiedPropertiesWithoutUndo();
 
             // Logic components
-            var agent = root.AddComponent<NavMeshAgent>();
-            agent.acceleration = 20f;
-            agent.angularSpeed = 360f;
-            agent.radius = data.radius;
-            agent.height = height;
-            root.AddComponent<UnitMover>();
+            if (bodyType != Body.Plane)   // planes fly themselves
+            {
+                var agent = root.AddComponent<NavMeshAgent>();
+                agent.acceleration = 20f;
+                agent.angularSpeed = 360f;
+                agent.radius = data.radius;
+                agent.height = height;
+                root.AddComponent<UnitMover>();
+            }
             root.AddComponent<Selectable>();
             root.AddComponent<Health>();
             root.AddComponent<Targetable>();
             var unit = root.AddComponent<Unit>();
             if (data.isBuilder) root.AddComponent<Builder>();
             if (data.IsSupplyTruck) root.AddComponent<SupplyHauler>();
-            var combat = root.AddComponent<UnitCombat>();
+            UnitCombat combat = bodyType == Body.Plane ? root.AddComponent<Aircraft>() : root.AddComponent<UnitCombat>();
 
             var rso = new SerializedObject(root.GetComponent<Selectable>());
             rso.FindProperty("selectionIndicator").objectReferenceValue = ring;
@@ -611,6 +703,7 @@ namespace YellowFront.EditorTools
                 // HQ models were ~30 m wide (three tank lengths); 0.7 is the interim until the field-HQ replacement lands
                 height = AttachModel(buildVisual.gameObject, buildingModel, out buildingTeamRenderers, isHQ ? HqScale : 1f);
                 Weathering.ApplyToModel(buildVisual.Find("Model").gameObject);
+                if (id.EndsWith("Airfield")) AirfieldColliders(buildVisual.Find("Model"));
             }
             else
             {
@@ -644,12 +737,17 @@ namespace YellowFront.EditorTools
             obstacle.center = new Vector3(0f, height * 0.5f, 0f);
             obstacle.size = new Vector3(footprint.x, height, footprint.y);
             obstacle.carving = true;
+            if (id.EndsWith("Airfield"))   // reaches down with the pad's earth skirt on uneven ground
+            {
+                obstacle.center = new Vector3(0f, height * 0.5f - 0.6f, 0f);
+                obstacle.size = new Vector3(footprint.x, height + 1.2f, footprint.y);
+            }
 
             root.AddComponent<Selectable>();
             root.AddComponent<Health>();
             root.AddComponent<Targetable>();
             var building = root.AddComponent<Building>();
-            if (buildingModel != null) root.AddComponent<BuildingStates>();
+            if (buildingModel != null && !id.EndsWith("Airfield")) root.AddComponent<BuildingStates>();   // the airfield has no stage models: it rises like the old ones
 
             var rso = new SerializedObject(root.GetComponent<Selectable>());
             rso.FindProperty("selectionIndicator").objectReferenceValue = ring;

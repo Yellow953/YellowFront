@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7693670dc65ac48608c71a2716a90142, type: 3}
+  m_Name: GermanAirfield
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Buildings.BuildingData
+  displayName: Airfield
+  faction: 1
+  prefab: {fileID: 4229723438800780662, guid: d557fdc6fce6f41c39932c817f946fbb, type: 3}
+  icon: {fileID: 21300000, guid: ffbb648e6f07547779ed5f4d1a4a6ba6, type: 3}
+  cost:
+    dollars: 600
+  maxHealth: 900
+  buildTime: 35
+  footprint: {x: 24, y: 20}
+  visionRange: 35
+  isHQ: 0
+  aircraftSlots: 4
+  maxCount: 2
+  isDropOff: 0
+  dollarsPerSecond: 0
+  deliveryBonus: 0
+  freeUnit: {fileID: 0}
+  produces:
+  - {fileID: 11400000, guid: 1144faf7ef42b40e4a66e6e66b364499, type: 2}
+  - {fileID: 11400000, guid: a83917ab81de8439d95cfccc9fde5956, type: 2}

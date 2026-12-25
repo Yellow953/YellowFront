@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3464883405829407ab8b8e05c24a4c0e, type: 3}
+  m_Name: SovietIl2
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitData
+  displayName: Il-2 Sturmovik
+  faction: 0
+  prefab: {fileID: 7828649803824212524, guid: 6dc160f87718048bb8b4670dc53bed1a, type: 3}
+  icon: {fileID: 21300000, guid: 1de7b7d9d8cfe4c5595548f862a6238b, type: 3}
+  cost:
+    dollars: 580
+  buildTime: 16
+  maxHealth: 280
+  armor: 1
+  radius: 1.8
+  damageType: 2
+  damage: 45
+  attackInterval: 1.6
+  attackRange: 24
+  minRange: 0
+  splashRadius: 4
+  salvo: 4
+  canHitAir: 0
+  heavyGun: 0
+  turnSpeed: 95
+  setupTime: 0
+  isAircraft: 1
+  ammo: 3
+  description: 'Armoured ground attack: rocket passes. Cannot fight planes.'
+  isBuilder: 0
+  cargo: 0
+  moveSpeed: 20
+  sightRange: 40

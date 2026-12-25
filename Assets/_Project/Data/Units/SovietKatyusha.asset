@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3464883405829407ab8b8e05c24a4c0e, type: 3}
+  m_Name: SovietKatyusha
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitData
+  displayName: Katyusha
+  faction: 0
+  prefab: {fileID: 8206460308273643868, guid: 88ccdd1e0b7cd45c5929ee974d1cec8a, type: 3}
+  icon: {fileID: 21300000, guid: 2c905631d09034af48eba5f882541e18, type: 3}
+  cost:
+    dollars: 480
+  buildTime: 14
+  maxHealth: 160
+  armor: 1
+  radius: 1.4
+  damageType: 2
+  damage: 22
+  attackInterval: 14
+  attackRange: 58
+  minRange: 18
+  splashRadius: 5
+  salvo: 12
+  canHitAir: 0
+  heavyGun: 1
+  turnSpeed: 50
+  setupTime: 2.5
+  isAircraft: 0
+  ammo: 0
+  description: Rocket salvo over a wide area. Cannot fire up close; needs someone to spot.
+  isBuilder: 0
+  cargo: 0
+  moveSpeed: 7.5
+  sightRange: 30

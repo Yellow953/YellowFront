@@ -26,6 +26,16 @@ MonoBehaviour:
   damage: 0
   attackInterval: 1
   attackRange: 0
+  minRange: 0
+  splashRadius: 0
+  salvo: 1
+  canHitAir: 0
+  heavyGun: 0
+  turnSpeed: 0
+  setupTime: 0
+  isAircraft: 0
+  ammo: 0
+  description: 
   isBuilder: 1
   cargo: 0
   moveSpeed: 6

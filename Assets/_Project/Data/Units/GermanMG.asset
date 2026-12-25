@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3464883405829407ab8b8e05c24a4c0e, type: 3}
+  m_Name: GermanMG
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitData
+  displayName: Machine Gunner
+  faction: 1
+  prefab: {fileID: 1323125150882835649, guid: 265e3a9ac413c4f438f4d1120a737b2d, type: 3}
+  icon: {fileID: 21300000, guid: 6631f3e5a01394e9eacab71d65f44d26, type: 3}
+  cost:
+    dollars: 65
+  buildTime: 6
+  maxHealth: 65
+  armor: 0
+  radius: 0.5
+  damageType: 0
+  damage: 4.5
+  attackInterval: 0.3
+  attackRange: 22
+  minRange: 0
+  splashRadius: 0
+  salvo: 1
+  canHitAir: 1
+  heavyGun: 0
+  turnSpeed: 0
+  setupTime: 0.7
+  isAircraft: 0
+  ammo: 0
+  description: MG 42. Cuts down infantry; can fire at planes.
+  isBuilder: 0
+  cargo: 0
+  moveSpeed: 4.5
+  sightRange: 30

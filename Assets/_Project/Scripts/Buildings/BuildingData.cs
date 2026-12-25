@@ -19,6 +19,7 @@ namespace YellowFront.Buildings
         public Vector2 footprint = new(10f, 10f);
         public float visionRange = 35f;
         public bool isHQ;
+        public int aircraftSlots;             // > 0 = an airfield
         [Tooltip("0 = no limit")]
         public int maxCount;
         [Header("Economy")]

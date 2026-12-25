@@ -23,6 +23,7 @@ MonoBehaviour:
   footprint: {x: 16, y: 13}
   visionRange: 35
   isHQ: 0
+  aircraftSlots: 0
   maxCount: 0
   isDropOff: 0
   dollarsPerSecond: 0
@@ -30,3 +31,5 @@ MonoBehaviour:
   freeUnit: {fileID: 0}
   produces:
   - {fileID: 11400000, guid: 95522f5a706c2420dbd96c5c166174ef, type: 2}
+  - {fileID: 11400000, guid: cf601bcd4b96944c995a4ac9076815f7, type: 2}
+  - {fileID: 11400000, guid: 26ead8235f0ce4d59b80e4854eb10d1e, type: 2}

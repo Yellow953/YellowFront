@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3464883405829407ab8b8e05c24a4c0e, type: 3}
+  m_Name: GermanBf109
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Units.UnitData
+  displayName: Bf 109
+  faction: 1
+  prefab: {fileID: 5194232946429741070, guid: 3307169df4b9e4b389b777487572a1f3, type: 3}
+  icon: {fileID: 21300000, guid: de063fb8bafee47e295253b73c917dfe, type: 3}
+  cost:
+    dollars: 470
+  buildTime: 14.5
+  maxHealth: 180
+  armor: 1
+  radius: 1.5
+  damageType: 0
+  damage: 40
+  attackInterval: 0.55
+  attackRange: 24
+  minRange: 0
+  splashRadius: 0
+  salvo: 1
+  canHitAir: 1
+  heavyGun: 0
+  turnSpeed: 125
+  setupTime: 0
+  isAircraft: 1
+  ammo: 14
+  description: Fighter. Shoots down planes and strafes infantry. Scrambles by itself near its airfield.
+  isBuilder: 0
+  cargo: 0
+  moveSpeed: 29
+  sightRange: 45

@@ -27,6 +27,20 @@ namespace YellowFront.Units
         public float attackInterval = 1f;
         public float attackRange = 18f;
 
+        public float minRange;              // artillery cannot fire closer than this
+        public float splashRadius;          // > 0 = shells / rockets / bombs that hurt everything near the impact
+        public int salvo = 1;               // projectiles per shot
+        public bool canHitAir;
+        public bool heavyGun;               // cannon sound and muzzle blast on a model without a turret
+        public float turnSpeed;             // > 0 = a fixed gun: the whole hull turns this fast (degrees per second) to aim
+        public float setupTime;             // seconds standing still before it can fire
+
+        [Header("Aircraft")]
+        public bool isAircraft;
+        public int ammo;                    // attack passes / bursts per sortie
+
+        [TextArea] public string description;
+
         [Header("Work")]
         public bool isBuilder;       // a dozer: constructs and repairs buildings
         public float cargo;          // > 0 = supply truck, supplies carried per trip

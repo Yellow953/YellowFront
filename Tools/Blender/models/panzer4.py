@@ -152,4 +152,4 @@ tbox('skirt', (1.7, 0.5, 0.03), (0, 1.63, -1.32), bevel=0.01)
 tcyl('dark', 0.05, 0.1, (0.7, 2.3, -0.85), seg=8)
 ttube('tyre', [(0.7, 2.35, -0.85), (0.71, 3.0, -0.9), (0.72, 3.4, -1.0)], 0.012, seg=4)
 
-export([hull, turret], 'GermanPanzerIV', 'Units', texture=1536, muzzle=(0, GY, 4.3))
+export([hull, turret], 'GermanPz4', 'Units', texture=1536, muzzle=(0, GY, 4.3))

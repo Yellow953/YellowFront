@@ -27,6 +27,7 @@ namespace YellowFront.Core
         }
         public bool AttackMoveArmed { get; private set; }
         public bool RallyArmed { get; private set; }
+        public bool GuardArmed { get; private set; }
         Vector2 dragStart;
         bool dragging;
         Texture2D pixel;
@@ -77,6 +78,21 @@ namespace YellowFront.Core
                 {
                     RallyArmed = false;
                     IssueRally(pos);
+                }
+                return;
+            }
+            if (GuardArmed)
+            {
+                if (Keybindings.Pressed(Cmd.Deselect) || mouse.rightButton.wasPressedThisFrame)
+                {
+                    if (Keybindings.Pressed(Cmd.Deselect)) MatchManager.EscConsumedFrame = Time.frameCount;
+                    GuardArmed = false;
+                    return;
+                }
+                if (mouse.leftButton.wasPressedThisFrame && !OverUI())
+                {
+                    GuardArmed = false;
+                    IssueGuard(pos);
                 }
                 return;
             }
@@ -190,12 +206,76 @@ namespace YellowFront.Core
 
         public void BeginAttackMove()
         {
-            if (selected.Count > 0 && selected.Exists(s => s != null && s.GetComponent<UnitCombat>() != null)) AttackMoveArmed = true;
+            if (selected.Count > 0 && selected.Exists(s => s != null && s.GetComponent<UnitCombat>() != null)) { AttackMoveArmed = true; GuardArmed = false; RallyArmed = false; }
         }
 
         public void BeginRally()
         {
-            if (selected.Exists(s => s != null && s.GetComponent<Building>() != null)) { RallyArmed = true; AttackMoveArmed = false; }
+            if (selected.Exists(s => s != null && s.GetComponent<Building>() != null)) { RallyArmed = true; AttackMoveArmed = false; GuardArmed = false; }
+        }
+
+        public void BeginGuard()
+        {
+            if (selected.Exists(s => s != null && s.GetComponent<UnitCombat>() != null)) { GuardArmed = true; AttackMoveArmed = false; RallyArmed = false; }
+        }
+
+        /// <summary>Left-click after G: on a friend to guard it, on the ground to guard the spot.</summary>
+        void IssueGuard(Vector2 screenPos)
+        {
+            var ray = cam.ScreenPointToRay(screenPos);
+            Targetable friend = null;
+            if (Physics.Raycast(ray, out var thing, 1000f, selectableMask))
+            {
+                friend = thing.collider.GetComponentInParent<Targetable>();
+                if (friend != null && friend.Team != playerTeam) friend = null;
+            }
+            Vector3 point;
+            if (friend != null) point = friend.transform.position;
+            else if (Physics.Raycast(ray, out var hit, 1000f, groundMask)) point = hit.point;
+            else return;
+            GuardAt(point, friend);
+        }
+
+        public void GuardAt(Vector3 point, Targetable friend = null)
+        {
+            selected.RemoveAll(s => s == null);
+            var guards = selected.FindAll(s => s.TryGetComponent<UnitCombat>(out _) && s.TryGetComponent<Unit>(out var u) && u.Data.CanAttack);
+            if (guards.Count == 0) return;
+            int cols = Mathf.CeilToInt(Mathf.Sqrt(guards.Count));
+            float spacing = Spacing(guards);
+            for (int i = 0; i < guards.Count; i++)
+            {
+                Vector3 offset = new((i % cols - (cols - 1) / 2f) * spacing, 0f, (i / cols - (cols - 1) / 2f) * spacing);
+                // round a friend they form a ring; on open ground, the usual grid
+                if (friend != null)
+                    offset = Quaternion.Euler(0f, i * 360f / guards.Count, 0f) * Vector3.forward * (friend.Radius + spacing);
+                guards[i].GetComponent<UnitCombat>().OrderGuard(point + offset, friend);
+            }
+            OrderMarker.Spawn(point, OrderMarker.Kind.AttackMove);
+        }
+
+        GuardPreview guardPreview;
+
+        // the area the units will watch, drawn under the cursor while a guard order is being aimed
+        void LateUpdate()
+        {
+            var mouse = Mouse.current;
+            float radius = 0f;
+            var centre = Vector3.zero;
+            if (GuardArmed && mouse != null)
+            {
+                var ray = cam.ScreenPointToRay(mouse.position.ReadValue());
+                foreach (var s in selected)
+                    if (s != null && s.TryGetComponent<UnitCombat>(out var c) && s.TryGetComponent<Unit>(out var u) && u.Data.CanAttack)
+                        radius = Mathf.Max(radius, c.GuardRadius);
+                Targetable friend = null;
+                if (Physics.Raycast(ray, out var thing, 1000f, selectableMask)) friend = thing.collider.GetComponentInParent<Targetable>();
+                if (friend != null && friend.Team == playerTeam) centre = friend.transform.position;
+                else if (Physics.Raycast(ray, out var hit, 1000f, groundMask)) centre = hit.point;
+                else radius = 0f;
+            }
+            if (radius > 0f && guardPreview == null) guardPreview = GuardPreview.Create();
+            if (guardPreview != null) guardPreview.Show(centre, radius);
         }
 
         void IssueRally(Vector2 screenPos)
@@ -352,7 +432,8 @@ namespace YellowFront.Core
             if (Physics.Raycast(ray, out var unitHit, 1000f, selectableMask))
             {
                 var enemy = unitHit.collider.GetComponentInParent<Targetable>();
-                if (enemy != null && enemy.isActiveAndEnabled && enemy.Team != playerTeam && !enemy.Hidden)
+                if (enemy != null && enemy.isActiveAndEnabled && enemy.Team != playerTeam && !enemy.Hidden
+                    && selected.Exists(s => s.GetComponent<UnitCombat>() != null))
                 {
                     foreach (var s in selected) s.GetComponent<UnitCombat>()?.OrderAttack(enemy);
                     OrderMarker.Spawn(enemy.transform.position, OrderMarker.Kind.Attack);
@@ -374,7 +455,7 @@ namespace YellowFront.Core
             return any;
         }
 
-        /// <summary>Dozers sent to a site or a damaged building, trucks to a pile or a depot. Other units just walk over.</summary>
+        /// <summary>Dozers sent to a site or a damaged building, trucks to a pile or a depot, the wounded to whoever mends them.</summary>
         bool OrderWork(Collider clicked)
         {
             var building = clicked.GetComponentInParent<Building>();
@@ -382,11 +463,16 @@ namespace YellowFront.Core
             if (building != null && building.Team != playerTeam) building = null;
             if (building == null && pile == null) return false;
             bool any = false;
+            bool site = building != null && building.NeedsWork;
             foreach (var s in selected)
             {
                 if (building != null && building.NeedsWork && s.TryGetComponent<Builder>(out var builder)) { builder.Assign(building); any = true; }
+                else if (building != null && s.TryGetComponent<Unit>(out var hurt) && building.Repairs(hurt) && hurt.Health.Fraction < 0.999f
+                         && s.TryGetComponent<UnitCombat>(out var patient)) { s.GetComponent<IWorker>()?.Release(); patient.OrderMove(building.Approach(s.transform.position)); any = true; }
+                else if (building != null && building.Data.aircraftSlots > 0 && s.TryGetComponent<Aircraft>(out var plane)) { plane.Stop(); any = true; }
                 else if (s.TryGetComponent<SupplyHauler>(out var hauler) && (pile != null || building.Data.isDropOff)) { hauler.Resume(pile); any = true; }
             }
+            if (any && site) OrderMarker.Spawn(building.transform.position, OrderMarker.Kind.Move);
             return any;
         }
 

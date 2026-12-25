@@ -49,6 +49,64 @@ namespace YellowFront.EditorTools
                 Burst(root, smoke, dust, 20, 1f, 2.2f, 1.2f, 3f, 8f, 85f);
                 Light(root, flame, 24f, 14f, 0.45f, false);
             });
+            var sparks = new Color(1f, 0.78f, 0.35f, 1f);
+            var soil = new Color(0.2f, 0.15f, 0.1f, 0.95f);
+            Save("MuzzleHowitzer", root =>
+            {
+                Burst(root, glow, flame, 14, 0.09f, 0.16f, 1.4f, 3.0f, 12f, 10f);
+                Burst(root, smoke, grey, 24, 1.4f, 3.2f, 1.2f, 3.4f, 6f, 24f);
+                Light(root, flame, 24f, 13f, 0.16f, false);
+            });
+            // a shell: white flash, a tall column of earth, clods thrown out, smoke that hangs
+            Save("BlastShell", root =>
+            {
+                Burst(root, glow, sparks, 8, 0.06f, 0.12f, 3f, 6f, 1f, 80f);
+                Burst(root, glow, flame, 14, 0.2f, 0.45f, 1.2f, 3f, 6f, 60f);
+                Column(root, smoke, soil, 22, 0.6f, 1.3f, 0.8f, 2.2f, 17f, 16f, 1.2f);
+                Column(root, smoke, soil, 40, 0.6f, 1.2f, 0.15f, 0.45f, 14f, 55f, 2.6f);
+                Burst(root, smoke, dust, 18, 1.2f, 2.6f, 1.6f, 3.6f, 9f, 85f);
+                Burst(root, smoke, dark, 10, 2.5f, 5f, 2f, 4f, 2.5f, 30f);
+                Light(root, flame, 20f, 14f, 0.25f, false);
+            });
+            // a bomb: the same, far bigger, with a rolling fireball
+            Save("BlastBomb", root =>
+            {
+                Burst(root, glow, sparks, 10, 0.08f, 0.16f, 6f, 11f, 1f, 80f);
+                Burst(root, glow, flame, 40, 0.35f, 0.9f, 2.5f, 5.5f, 9f, 75f);
+                Column(root, smoke, soil, 34, 0.9f, 1.8f, 1.4f, 3.6f, 24f, 20f, 1.4f);
+                Column(root, smoke, soil, 70, 0.8f, 1.7f, 0.2f, 0.6f, 20f, 60f, 2.8f);
+                Column(root, glow, sparks, 30, 0.4f, 1f, 0.12f, 0.3f, 24f, 65f, 2f);
+                Burst(root, smoke, dust, 34, 1.6f, 3.4f, 2.5f, 5.5f, 16f, 88f);
+                Burst(root, smoke, dark, 30, 3.5f, 7f, 3f, 6.5f, 5f, 35f);
+                Light(root, flame, 36f, 20f, 0.6f, false);
+            });
+            Save("BlastRocket", root =>
+            {
+                Burst(root, glow, sparks, 5, 0.05f, 0.1f, 2f, 4f, 1f, 80f);
+                Burst(root, glow, flame, 18, 0.2f, 0.5f, 1.2f, 2.8f, 7f, 70f);
+                Column(root, smoke, soil, 16, 0.5f, 1.1f, 0.5f, 1.4f, 11f, 40f, 1.8f);
+                Burst(root, smoke, dark, 12, 1.6f, 3.4f, 1.6f, 3.4f, 3f, 45f);
+                Light(root, flame, 16f, 11f, 0.25f, false);
+            });
+            Save("FlakBurst", root =>
+            {
+                Burst(root, glow, flame, 3, 0.04f, 0.09f, 0.8f, 1.6f, 1f, 80f);
+                Burst(root, smoke, new Color(0.09f, 0.09f, 0.09f, 0.8f), 6, 0.9f, 1.8f, 0.8f, 1.8f, 1.2f, 85f);
+            });
+            Save("RocketTrail", root =>
+            {
+                var ps = NewSystem(root, smoke, new Color(0.78f, 0.75f, 0.7f, 0.65f));
+                var main = ps.main;
+                main.duration = 4f; main.loop = true;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.6f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 1.1f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0f, 0.4f);
+                var em = ps.emission; em.rateOverTime = 0f; em.rateOverDistance = 2.2f;
+                var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = 0.1f;
+            }, true);
+            Solid("Ordnance", "Universal Render Pipeline/Lit", new Color(0.13f, 0.14f, 0.1f));
+            var streakMat = Mat("Streak", true);
+            streakMat.SetTexture("_BaseMap", null);
             Save("Fire", root =>
             {
                 Loop(root, glow, new Color(1f, 0.52f, 0.12f, 1f), 30f, 0.5f, 1.1f, 1.2f, 2.4f, 1.4f, 0.9f);
@@ -65,6 +123,35 @@ namespace YellowFront.EditorTools
             Save("Snowfall", root => Drift(root, smoke, new Color(1f, 1f, 1f, 0.9f), 700f, 0.09f, 0.2f, 3.2f), true);
             Save("Ash", root => Drift(root, smoke, new Color(0.18f, 0.16f, 0.14f, 0.7f), 130f, 0.07f, 0.2f, 1.1f), true);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Earth and fragments thrown up in a cone and pulled back down.</summary>
+        static void Column(GameObject root, Material mat, Color color, int count, float life0, float life1, float size0, float size1,
+                           float speed, float cone, float gravity)
+        {
+            var ps = NewSystem(root, mat, color);
+            var main = ps.main;
+            main.duration = 0.2f; main.loop = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(life0, life1);
+            main.startSize = new ParticleSystem.MinMaxCurve(size0, size1);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.35f, speed);
+            main.gravityModifier = gravity;
+            var em = ps.emission;
+            em.rateOverTime = 0f;
+            em.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = cone; shape.radius = 0.4f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+        }
+
+        static void Solid(string name, string shader, Color color)
+        {
+            string path = $"{Dir}/{name}.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+            var m = new Material(Shader.Find(shader));
+            m.SetColor("_BaseColor", color);
+            AssetDatabase.CreateAsset(m, path);
         }
 
         /// <summary>A thin, slow column for smouldering ruins: a handful of big soft puffs that fade out; the quality preset scales it (QualitySmoke).</summary>

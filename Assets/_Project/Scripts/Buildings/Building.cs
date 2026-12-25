@@ -51,6 +51,7 @@ namespace YellowFront.Buildings
             Health.Init(data.maxHealth);
             GetComponent<Targetable>().Configure(ArmorType.Structure, Mathf.Max(data.footprint.x, data.footprint.y) * 0.5f, true, data.visionRange);
             RallyPoint = spawnPoint.position + spawnPoint.forward * 8f;
+            if (data.produces.Count > 0 && data.aircraftSlots == 0) gameObject.AddComponent<RallyFlag>().Door = spawnPoint;
         }
 
         void OnEnable() => All.Add(this);
@@ -65,12 +66,68 @@ namespace YellowFront.Buildings
             var b = go.GetComponent<Building>();
             if (GameContext.Instance != null) b.ApplyTeamMaterial(GameContext.Instance.TeamMaterial(team));
             if (underConstruction) b.BeginConstruction();
+            if (d.aircraftSlots > 0) ClearScenery(pos, d.footprint);
             return b;
+        }
+
+        /// <summary>Takes away trees, sandbags and other dressing where a runway is laid, so nothing pokes through it.</summary>
+        static void ClearScenery(Vector3 centre, Vector2 footprint)
+        {
+            foreach (var r in FindObjectsByType<MeshRenderer>())
+            {
+                if (r.transform.root.name != "Props" || r.GetComponentInParent<Selectable>() != null) continue;
+                var size = r.bounds.size;
+                if (size.x > 14f || size.z > 14f) continue;   // landmarks and merged meshes stay
+                var o = r.bounds.center - centre;
+                if (Mathf.Abs(o.x) < footprint.x * 0.5f + 1f && Mathf.Abs(o.z) < footprint.y * 0.5f + 1f) r.enabled = false;
+            }
         }
 
         /// <summary>Height of the battlefield under a point: not all of it is as flat as the bases.</summary>
         public static float GroundHeight(Vector3 p) =>
             Terrain.activeTerrain != null ? Terrain.activeTerrain.SampleHeight(p) + Terrain.activeTerrain.transform.position.y : p.y;
+
+        /// <summary>A barracks tends infantry, a war factory vehicles.</summary>
+        public bool Repairs(Unit u) =>
+            data.repairRadius > 0f && !u.Data.isAircraft && (u.Data.armor == ArmorType.Infantry ? data.healsInfantry : data.repairsVehicles);
+
+        const float RepairRate = 0.045f;     // share of full health per second
+        const float UnderFire = 4f;          // no mending until this long after the last hit
+        float nextRepair;
+
+        void RepairNearby()
+        {
+            if (data.repairRadius <= 0f || Time.time < nextRepair) return;
+            nextRepair = Time.time + 0.5f;
+            foreach (var u in Unit.All)
+            {
+                if (u.Team != Team || u.Shelter != null || !Repairs(u) || u.Health.Fraction >= 0.999f) continue;
+                if (Time.time - u.Health.LastHurtTime < UnderFire || EdgeDistance(u.transform.position) > data.repairRadius) continue;
+                u.Health.Heal(u.Health.Max * RepairRate * 0.5f);
+                if (Team == GameContext.Instance.PlayerTeam) RepairPulse.Spawn(u);
+            }
+        }
+
+        // ---------- the runway: one plane at a time ----------
+
+        Aircraft onRunway;
+
+        /// <summary>This field's planes, by parking spot (empty spots are null).</summary>
+        public IReadOnlyList<Aircraft> Planes => parked;
+        /// <summary>A plane that has landed, or turned back, is still making its way to its spot.</summary>
+        public bool ArrivalOnField => onRunway != null && onRunway.Arriving;
+
+        public bool ClaimRunway(Aircraft plane)
+        {
+            if (onRunway != null && onRunway != plane) return false;
+            onRunway = plane;
+            return true;
+        }
+
+        public void ReleaseRunway(Aircraft plane)
+        {
+            if (onRunway == plane) onRunway = null;
+        }
 
         /// <summary>Height a building stands at. An airfield is one wide flat pad, so it sits on the highest ground under it.</summary>
         public static float SiteHeight(BuildingData d, Vector3 p)
@@ -122,7 +179,7 @@ namespace YellowFront.Buildings
         /// <summary>A dozer at work: advances construction, or repairs a finished building.</summary>
         public void Work(float seconds)
         {
-            if (IsConstructed) { Health.Heal(data.maxHealth * 0.02f * seconds); return; }
+            if (IsConstructed) { Health.Heal(data.maxHealth * 0.035f * seconds); return; }
             built += seconds;
             Health.Heal(data.maxHealth * 0.8f * seconds / data.buildTime);
             if (built >= data.buildTime) Finish();
@@ -187,8 +244,6 @@ namespace YellowFront.Buildings
 
         // ---------- airfields ----------
 
-        // parking spots in the airfield's own space: three along the strip, one on the hardstand
-        static readonly Vector3[] Slots = { new(-8f, 0.15f, 6.4f), new(0.5f, 0.15f, 6.4f), new(8.5f, 0.15f, 6.4f), new(-4.6f, 0.15f, -1.4f) };
         readonly Aircraft[] parked = new Aircraft[4];
 
         /// <summary>Spots not taken by a plane or by one on order.</summary>
@@ -211,14 +266,16 @@ namespace YellowFront.Buildings
             return -1;
         }
 
-        public Vector3 SlotPosition(int slot) => transform.TransformPoint(Slots[Mathf.Clamp(slot, 0, Slots.Length - 1)]);
+        public Vector3 SlotPosition(int slot) => Airfield.Point(this, Airfield.SlotX[Mathf.Clamp(slot, 0, Airfield.SlotX.Length - 1)], Airfield.SlotZ);
 
         /// <summary>0..1 progress of the item at the front of the queue.</summary>
         public float FrontProgress => queue.Count == 0 ? 0f : 1f - queue[0].Remaining / Mathf.Max(0.01f, queue[0].Unit.buildTime);
 
         void Update()
         {
-            if (!IsConstructed || queue.Count == 0) return;
+            if (!IsConstructed) return;
+            RepairNearby();
+            if (queue.Count == 0) return;
             var item = queue[0];
             item.Remaining -= Time.deltaTime;
             if (item.Remaining > 0f) return;

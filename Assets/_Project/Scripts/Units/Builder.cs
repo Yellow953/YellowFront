@@ -1,25 +1,48 @@
 using UnityEngine;
 using YellowFront.Buildings;
+using YellowFront.Core;
 
 namespace YellowFront.Units
 {
     /// <summary>
     /// A dozer. It drives to a building site and works there: construction only advances while a dozer is at it.
-    /// It repairs damaged buildings the same way.
+    /// It repairs damaged buildings the same way, and one of the player's that is left idle goes to mend them unasked.
     /// </summary>
     [RequireComponent(typeof(Unit), typeof(UnitMover))]
     public class Builder : MonoBehaviour, IWorker
     {
         const float Reach = 4f;   // from the edge of the footprint
 
+        const float LookRange = 40f;   // how far an idle dozer notices damage
+
         UnitMover mover;
-        float nextPath;
+        Unit unit;
+        float nextPath, nextLook;
 
         public Building Job { get; private set; }
         public bool IsIdle => Job == null;
         public bool IsWorking { get; private set; }
 
-        void Awake() => mover = GetComponent<UnitMover>();
+        void Awake()
+        {
+            mover = GetComponent<UnitMover>();
+            unit = GetComponent<Unit>();
+        }
+
+        // Only when it has nothing to do and has stopped, so it never overrides a move order. The AI assigns its own.
+        void LookForDamage()
+        {
+            if (Time.time < nextLook || !mover.HasArrived) return;
+            nextLook = Time.time + 1f;
+            if (GameContext.Instance == null || unit.Team != GameContext.Instance.PlayerTeam) return;
+            float best = LookRange;
+            foreach (var b in Building.All)
+            {
+                if (b.Team != unit.Team || !b.IsConstructed || !b.NeedsWork) continue;
+                float d = b.EdgeDistance(transform.position);
+                if (d < best) { best = d; Assign(b); }
+            }
+        }
 
         public void Assign(Building building)
         {
@@ -37,7 +60,7 @@ namespace YellowFront.Units
         void Update()
         {
             IsWorking = false;
-            if (Job == null) return;
+            if (Job == null) { LookForDamage(); return; }
             if (!Job.NeedsWork) { Job = null; mover.Stop(); return; }
 
             if (Job.EdgeDistance(transform.position) <= Reach)

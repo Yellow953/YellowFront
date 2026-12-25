@@ -23,6 +23,7 @@ namespace YellowFront.AI
         [SerializeField] BuildingData house;
         [SerializeField] BuildingData plant;
         [SerializeField] BuildingData airfield;
+        [SerializeField] BuildingData mgNest, atGun, flakGun;
         [Header("Tuning")]
         [SerializeField] float startDelay = 45f;
         [SerializeField] float thinkInterval = 1.5f;
@@ -53,6 +54,20 @@ namespace YellowFront.AI
         public void Configure(BuildingData barracksData, BuildingData motorPoolData, BuildingData depotData, BuildingData houseData, BuildingData plantData, BuildingData airfieldData)
         {
             barracks = barracksData; motorPool = motorPoolData; supplyDepot = depotData; house = houseData; plant = plantData; airfield = airfieldData;
+        }
+
+        public void ConfigureDefences(BuildingData mg, BuildingData at, BuildingData flak) { mgNest = mg; atGun = at; flakGun = flak; }
+
+        /// <summary>A few gun positions between home and the enemy, once the economy and army stand.</summary>
+        BuildingData WantedDefence()
+        {
+            if (Time.timeSinceLevelLoad < defencesAfter) return null;
+            int each = Difficulty.Current == AIDifficulty.Hard ? 2 : Difficulty.Current == AIDifficulty.Easy ? 0 : 1;
+            if (each == 0) return mgNest != null && CountOwn(mgNest) < 1 ? mgNest : null;
+            if (flakGun != null && EnemyPlane() && CountOwn(flakGun) < each + 1) return flakGun;
+            if (mgNest != null && CountOwn(mgNest) < each) return mgNest;
+            if (atGun != null && CountOwn(atGun) < each) return atGun;
+            return null;
         }
 
         void ApplyDifficulty()
@@ -161,6 +176,9 @@ namespace YellowFront.AI
             else if (nHouse < maxHouses) wanted = house;
             // air power once the army and economy stand (not on Easy)
             if (Difficulty.Current != AIDifficulty.Easy && airfield != null && nMotor > 0 && CountOwn(airfield) == 0 && Time.timeSinceLevelLoad > airfieldAfter) wanted = airfield;
+            var gun = nMotor > 0 ? WantedDefence() : null;
+            // a machine gun nest is cheap, so the first one does not wait behind the airfield
+            if (gun != null && (wanted == null || (wanted == airfield && gun == mgNest))) wanted = gun;
             if (wanted == null) return;
 
             var idle = builders.Find(b => b.IsIdle);
@@ -170,6 +188,7 @@ namespace YellowFront.AI
             Vector3 pos;
             bool found = wanted == supplyDepot && pile != null
                 ? TryFindSiteNear(wanted, pile.transform.position, 10f, 26f, out pos) || TryFindSite(wanted, hq, out pos)
+                : wanted.weapon != null ? TryFindDefenceSite(wanted, hq, out pos)
                 : TryFindSite(wanted, hq, out pos);
             if (found && eco.TrySpend(team, wanted.cost))
                 idle.Assign(Building.Spawn(wanted, team, pos));
@@ -218,14 +237,32 @@ namespace YellowFront.AI
             return false;
         }
 
+        // gun positions face the enemy: out in front of the base, fanned left and right
+        bool TryFindDefenceSite(BuildingData d, Building hq, out Vector3 site)
+        {
+            var placer = BuildPlacer.Instance;
+            float ahead = hq.transform.position.z > 0f ? 180f : 0f;
+            for (float r = 34f; r <= 62f; r += 7f)
+                foreach (float a in new[] { -40f, 40f, -65f, 65f, -20f, 20f })
+                {
+                    var p = hq.transform.position + Quaternion.Euler(0f, ahead + a, 0f) * Vector3.forward * r;
+                    p.x = Mathf.Round(p.x / 2f) * 2f;
+                    p.z = Mathf.Round(p.z / 2f) * 2f;
+                    if (placer.IsValid(d, p, team, out _)) { site = p; return true; }
+                }
+            return TryFindSite(d, hq, out site);
+        }
+
         bool TryFindSite(BuildingData d, Building hq, out Vector3 site)
         {
             var placer = BuildPlacer.Instance;
             Vector3 front = team == 0 ? Vector3.forward : Vector3.back;
             Vector3 c = hq.transform.position;
-            for (float r = 22f; r <= 62f; r += 8f)
+            float far = d.aircraftSlots > 0 ? 150f : 62f;   // a runway needs far more room
+            int step = d.aircraftSlots > 0 ? 15 : 30;
+            for (float r = 22f; r <= far; r += 8f)
             {
-                for (int a = 0; a < 360; a += 30)
+                for (int a = 0; a < 360; a += step)
                 {
                     float rad = a * Mathf.Deg2Rad;
                     var off = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad));
@@ -274,6 +311,8 @@ namespace YellowFront.AI
             {
                 if (b.Team != team || b.Data != motorPool || !b.IsConstructed || b.Queue.Count >= 2) continue;
                 var tank = Pick(b, VehicleMix, vehiclesBuilt);
+                // enemy planes about and too little flak: that comes first
+                if (EnemyPlane() && CountUnits(u => u.antiAir) < 2 && b.Data.produces.Count > 6) tank = b.Data.produces[6];
                 if (CanSpendKeepingReserve(eco, tank.cost, planeSavings)) { if (b.Enqueue(tank)) vehiclesBuilt++; }
                 else tankSavings += tank.cost.dollars;
             }
@@ -292,9 +331,10 @@ namespace YellowFront.AI
 
         // indices into the building's production list: mostly riflemen and medium tanks, with support mixed in
         static readonly int[] InfantryMix = { 0, 0, 2, 0, 1, 0, 0, 2 };
-        static readonly int[] VehicleMix = { 0, 2, 1, 0, 3, 4, 0, 5 };
+        static readonly int[] VehicleMix = { 0, 2, 1, 6, 0, 3, 4, 0, 5, 7 };
         int infantryBuilt, vehiclesBuilt;
         float airfieldAfter = 240f;
+        float defencesAfter = 200f;
         float nextAirRaid, nextPlaneAt;
 
         static UnitData Pick(Building b, int[] mix, int n)

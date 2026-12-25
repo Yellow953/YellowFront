@@ -13,12 +13,13 @@ namespace YellowFront.Units
     [RequireComponent(typeof(Unit))]
     public class UnitCombat : MonoBehaviour
     {
-        enum Order { None, Move, Attack, AttackMove }
+        enum Order { None, Move, Attack, AttackMove, Guard }
 
         // Attack-move points are often building centres (inside a carved hole), so search wider for walkable ground.
         const float AttackMoveSampleRadius = 30f;
         const float ProvokedTime = 5f;   // how long a unit keeps after an attacker it cannot see
         const float AlertRadius = 12f;   // comrades this close to a victim react too
+        const float GuardSlack = 14f;    // how far past weapon range a guard chases from its post
 
         [SerializeField] Material tracerMaterial;
         [SerializeField] float tracerDuration = 0.08f;
@@ -33,6 +34,13 @@ namespace YellowFront.Units
         bool engaged; // AttackMove only: currently fighting something on the way
         float nextAttack, nextScan, nextRepath, tracerOffTime;
         float provokedUntil, stalled, movedAt = -100f;
+        Vector3 post, postOffset;   // Guard: where to stand, or the offset from the one being guarded
+        Targetable ward;
+        float nextPost;
+
+        public bool Guarding => order == Order.Guard;
+        Vector3 Post => ward != null ? ward.transform.position + postOffset : post;
+        public float GuardRadius => Mathf.Max(Data.sightRange, Data.attackRange);
 
         protected UnitData Data => unit.Data;
         public virtual bool IsIdle => order == Order.None && target == null;
@@ -56,6 +64,42 @@ namespace YellowFront.Units
             Holding = true;
         }
 
+        /// <summary>
+        /// Generals-style guard: stay by a spot (or follow a friend), go after anything that comes near, then come back.
+        /// </summary>
+        /// <param name="friend">Unit or building to guard; null guards the point itself.</param>
+        public virtual void OrderGuard(Vector3 point, Targetable friend = null)
+        {
+            Stop();
+            order = Order.Guard;
+            ward = friend != null && friend.gameObject != gameObject ? friend : null;
+            post = point;
+            postOffset = Vector3.zero;
+            if (ward != null)
+            {
+                var away = Flat(point - ward.transform.position);
+                if (away.magnitude < ward.Radius + Data.radius + 2f) away = (away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward) * (ward.Radius + Data.radius + 2f);
+                postOffset = away;
+            }
+            nextPost = 0f;
+        }
+
+        /// <summary>True if a guard may go after this enemy without leaving its post too far.</summary>
+        bool WorthGuarding(Targetable t)
+        {
+            float fromPost = Flat(t.transform.position - Post).magnitude - t.Radius;
+            return fromPost <= GuardRadius && Flat(transform.position - Post).magnitude <= Data.attackRange + GuardSlack
+                   || EdgeDistance(t) <= Weapons.Range(Data, t);
+        }
+
+        void ReturnToPost()
+        {
+            if (Time.time < nextPost) return;
+            nextPost = Time.time + 0.5f;
+            float off = Flat(transform.position - Post).magnitude;
+            if (off > (ward != null ? 3f : 2.5f)) mover.MoveTo(Post, AttackMoveSampleRadius);
+        }
+
         protected virtual void Awake()
         {
             unit = GetComponent<Unit>();
@@ -63,13 +107,7 @@ namespace YellowFront.Units
             agent = GetComponent<NavMeshAgent>();
             if (agent != null) { agent.speed = Data.moveSpeed; agent.radius = Data.radius; }
 
-            tracer = gameObject.AddComponent<LineRenderer>();
-            tracer.positionCount = 2;
-            tracer.widthMultiplier = 0.08f;
-            tracer.useWorldSpace = true;
-            tracer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            tracer.sharedMaterial = tracerMaterial;
-            tracer.enabled = false;
+            tracer = Weapons.MakeTracer(gameObject, tracerMaterial);
             nextScan = Time.time + Random.value * 0.25f;
             GetComponent<Health>().Damaged += OnDamaged;
         }
@@ -89,9 +127,10 @@ namespace YellowFront.Units
             if (!Data.CanAttack || order == Order.Move || order == Order.Attack) return;
             var enemy = attacker.Shelter != null ? attacker.Shelter.Target : attacker.GetComponent<Targetable>();
             if (enemy == null || !enemy.isActiveAndEnabled || !CanHit(enemy)) return;
+            if (order == Order.Guard && !WorthGuarding(enemy)) return;
             // already trading fire with another unit: finish that fight first
-            if (TargetValid(target) && target != enemy && !target.IsBuilding
-                && EdgeDistance(target) <= Data.attackRange && HasLineOfSight(target)) return;
+            if (TargetValid(target) && target != enemy && (!target.IsBuilding || target.Armed)
+                && EdgeDistance(target) <= Weapons.Range(Data, target) && HasLineOfSight(target)) return;
             if (target != enemy) nextRepath = 0f;
             target = enemy;
             provokedUntil = Time.time + ProvokedTime;
@@ -177,9 +216,13 @@ namespace YellowFront.Units
                     nextScan = Time.time + 0.25f;
                     target = FindNearestEnemy();
                     if (target != null && order == Order.AttackMove) engaged = true;
+                    if (target != null && order == Order.Guard) nextRepath = 0f;
                 }
             }
-            else if (order != Order.Attack && Time.time >= provokedUntil && EdgeDistance(target) > Data.sightRange * 1.2f)
+            else if (order == Order.Guard && !WorthGuarding(target))
+                target = null;
+            else if (order != Order.Attack && order != Order.Guard && Time.time >= provokedUntil && EdgeDistance(target) > Data.sightRange * 1.2f
+                     && EdgeDistance(target) > Weapons.Range(Data, target))
             {
                 target = null; // wandered out of sight; give up
                 if (order == Order.AttackMove && engaged) ResumeAttackMove();
@@ -189,12 +232,14 @@ namespace YellowFront.Units
             {
                 RestTurret();
                 if (order == Order.AttackMove && !engaged && mover.HasArrived) order = Order.None;
+                if (order == Order.Guard) ReturnToPost();
                 return;
             }
 
             float dist = EdgeDistance(target);
+            float range = Weapons.Range(Data, target);
             bool clearShot = HasLineOfSight(target);
-            if (Holding && (dist > Data.attackRange || !clearShot)) { target = null; return; }   // holds the ground: no chasing
+            if (Holding && (dist > range || !clearShot)) { target = null; return; }   // holds the ground: no chasing
             if (dist < Data.minRange)
             {
                 // too close for artillery: a direct order backs off, otherwise look for something further away
@@ -208,10 +253,10 @@ namespace YellowFront.Units
                 }
                 return;
             }
-            if (dist > Data.attackRange || !clearShot)
+            if (dist > range || !clearShot)
             {
                 // Out of range, or terrain is in the way: move (around it) until we have a shot.
-                agent.stoppingDistance = clearShot ? Data.attackRange * 0.85f + target.Radius : 1f;
+                agent.stoppingDistance = clearShot ? range * 0.85f + target.Radius : 1f;
                 if (Time.time >= nextRepath)
                 {
                     nextRepath = Time.time + 0.3f;
@@ -240,19 +285,21 @@ namespace YellowFront.Units
 
         Targetable FindNearestEnemy()
         {
-            Targetable bestUnit = null, bestBuilding = null;
+            Targetable bestPlane = null, bestUnit = null, bestBuilding = null;
             bool artillery = Data.splashRadius > 0f;   // fires as far as its comrades can see
             float reach = artillery ? Data.attackRange : Data.sightRange;
-            float bu = reach, bb = reach;
+            float bp = Mathf.Max(reach, Data.airRange), bu = reach, bb = reach;
             foreach (var t in Targetable.All)
             {
                 if (t.Team == unit.Team || t.Team < 0 || t.Health.IsDead || !CanHit(t)) continue;
                 float d = EdgeDistance(t);
                 if (d < Data.minRange || (artillery && d > Data.sightRange && !Spotted(t))) continue;
-                if (t.IsBuilding) { if (d < bb && HasLineOfSight(t)) { bb = d; bestBuilding = t; } }
+                if (order == Order.Guard && !WorthGuarding(t)) continue;
+                if (Data.antiAir && t.Airborne) { if (d < bp) { bp = d; bestPlane = t; } }
+                else if (t.IsBuilding && !t.Armed) { if (d < bb && HasLineOfSight(t)) { bb = d; bestBuilding = t; } }
                 else if (d < bu && HasLineOfSight(t)) { bu = d; bestUnit = t; }
             }
-            return bestUnit != null ? bestUnit : bestBuilding;
+            return bestPlane != null ? bestPlane : bestUnit != null ? bestUnit : bestBuilding;
         }
 
         bool Spotted(Targetable enemy)
@@ -320,37 +367,13 @@ namespace YellowFront.Units
             nextAttack = Time.time + Data.attackInterval;
             LastShotTime = Time.time;
             var tr = Turret;
-            bool cannon = tr != null || Data.heavyGun;
-            Vector3 from = tr != null ? tr.position + tr.forward * 3.8f + Vector3.up * 0.3f
+            bool cannon = Data.damageType != DamageType.Flak && Data.damageType != DamageType.SmallArms && (tr != null || Data.heavyGun);
+            Vector3 from = tr != null ? tr.position + tr.forward * (cannon ? 3.8f : 2f) + Vector3.up * (cannon ? 0.3f : 0.8f)
                 : Data.isAircraft ? transform.position + transform.forward * 3f
                 : cannon ? transform.position + Vector3.up * 1.5f + transform.forward * 3f
                 : transform.position + Vector3.up * 1.6f + transform.forward * 0.8f;
-            Vector3 to = target.transform.position + Vector3.up * (target.Airborne ? 0f : 1f) + Random.insideUnitSphere * (target.IsBuilding ? 2f : 0.5f);
-
-            if (Data.splashRadius > 0f)   // projectiles that fly and burst
-            {
-                Shellfire.Salvo(unit, from, target.transform.position, Data.salvo, Data.damage * unit.DamageBonus, Data.splashRadius, Data.damageType, Data.isAircraft && Data.salvo == 1);
-                return;
-            }
-
-            float dmg = Data.damage * DamageTable.Multiplier(Data.damageType, target.Armor) * unit.DamageBonus;
-            if (Data.damageType == DamageType.SmallArms && target.Armor == ArmorType.Infantry && Cover.Protects(target.transform.position))
-                dmg *= Cover.DamageFactor;
-            var aim = to - from;
-            if (aim.sqrMagnitude > 0.01f)
-            {
-                Fx.Play(cannon ? "MuzzleCannon" : "MuzzleRifle", from, Quaternion.LookRotation(aim));
-                Fx.Play(cannon ? "HitCannon" : "HitRifle", to, Quaternion.Euler(-90f, 0f, 0f));
-            }
-            tracer.widthMultiplier = cannon ? 0.2f : Data.isAircraft ? 0.12f : 0.05f;
-            // a short streak somewhere along the flight path, not a beam joining shooter and target
-            float head = Random.Range(0.35f, 0.9f), length = Mathf.Min(0.5f, (cannon ? 7f : 3.5f) / Mathf.Max(1f, Vector3.Distance(from, to)));
-            tracer.SetPosition(0, Vector3.Lerp(from, to, Mathf.Max(0f, head - length)));
-            tracer.SetPosition(1, Vector3.Lerp(from, to, head));
-            tracer.enabled = true;
+            Weapons.Fire(Data, unit, unit.Team, from, target, cannon, tracer, unit.DamageBonus);
             tracerOffTime = Time.time + tracerDuration;
-            Sfx.Play(Data.damageType == DamageType.AntiTank ? SfxKind.Cannon : SfxKind.Rifle, transform.position, 0.04f);
-            target.Health.TakeDamage(dmg, unit);
         }
     }
 }

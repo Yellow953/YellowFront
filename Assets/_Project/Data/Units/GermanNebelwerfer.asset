@@ -30,6 +30,8 @@ MonoBehaviour:
   splashRadius: 4.5
   salvo: 6
   canHitAir: 0
+  antiAir: 0
+  airRange: 0
   heavyGun: 1
   turnSpeed: 40
   setupTime: 2.5

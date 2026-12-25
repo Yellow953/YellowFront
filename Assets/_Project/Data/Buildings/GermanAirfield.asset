@@ -17,13 +17,17 @@ MonoBehaviour:
   prefab: {fileID: 4229723438800780662, guid: d557fdc6fce6f41c39932c817f946fbb, type: 3}
   icon: {fileID: 21300000, guid: ffbb648e6f07547779ed5f4d1a4a6ba6, type: 3}
   cost:
-    dollars: 600
-  maxHealth: 900
-  buildTime: 35
-  footprint: {x: 24, y: 20}
+    dollars: 700
+  maxHealth: 1400
+  buildTime: 40
+  footprint: {x: 56, y: 36}
   visionRange: 35
   isHQ: 0
   aircraftSlots: 4
+  weapon: {fileID: 0}
+  repairRadius: 0
+  healsInfantry: 0
+  repairsVehicles: 0
   maxCount: 2
   isDropOff: 0
   dollarsPerSecond: 0

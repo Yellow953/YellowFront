@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7693670dc65ac48608c71a2716a90142, type: 3}
+  m_Name: SovietFlakGun
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Buildings.BuildingData
+  displayName: Flak Position
+  faction: 0
+  prefab: {fileID: 4698007680317452951, guid: 118fd86ff3c7947d1a160245dd1d3ff8, type: 3}
+  icon: {fileID: 21300000, guid: c433b75c271af45eca6b795a4ae49def, type: 3}
+  cost:
+    dollars: 350
+  maxHealth: 800
+  buildTime: 14
+  footprint: {x: 6, y: 6}
+  visionRange: 50
+  isHQ: 0
+  aircraftSlots: 0
+  weapon: {fileID: 11400000, guid: 0ac5d3f23bed44ab7a961bc1db22f55a, type: 2}
+  repairRadius: 0
+  healsInfantry: 0
+  repairsVehicles: 0
+  maxCount: 6
+  isDropOff: 0
+  dollarsPerSecond: 0
+  deliveryBonus: 0
+  freeUnit: {fileID: 0}
+  produces: []

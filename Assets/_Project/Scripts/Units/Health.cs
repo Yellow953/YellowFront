@@ -11,6 +11,9 @@ namespace YellowFront.Units
         public bool IsDead => Current <= 0f;
         public float Fraction => Max > 0f ? Current / Max : 0f;
 
+        /// <summary>Time of the last hit taken (repairs wait until the shooting stops).</summary>
+        public float LastHurtTime { get; private set; } = -100f;
+
         /// <summary>Raised once on death, with the killer (may be null).</summary>
         public event Action<Health, Unit> Died;
 
@@ -39,6 +42,7 @@ namespace YellowFront.Units
             if (IsDead) return;
             if (TryGetComponent<Unit>(out var self)) amount *= self.Toughness;
             Current = Mathf.Max(0f, Current - amount);
+            LastHurtTime = Time.time;
             if (Current > 0f) { Damaged?.Invoke(attacker); Hurt?.Invoke(this); return; }
             Sfx.Play(Max >= 300f ? SfxKind.ExplosionBig : SfxKind.ExplosionSmall, transform.position, 0.08f);
             if (attacker != null) attacker.AddKill();

@@ -625,13 +625,14 @@ namespace YellowFront.UI
                 return !b.IsConstructed ? ("Building", Activity.Working) : b.Queue.Count > 0 ? ("Producing", Activity.Working) : ("Idle", Activity.Idle);
             bool moving = s.TryGetComponent<UnitMover>(out var m) && m.Agent != null && m.Agent.isOnNavMesh && m.Agent.velocity.sqrMagnitude > 0.15f;
             if (s.TryGetComponent<Builder>(out var d))
-                return d.IsWorking ? ("Building", Activity.Working) : moving ? ("Moving", Activity.Moving) : ("Idle", Activity.Idle);
+                return d.IsWorking ? (d.Job != null && d.Job.IsConstructed ? "Repairing" : "Building", Activity.Working) : moving ? ("Moving", Activity.Moving) : ("Idle", Activity.Idle);
             if (s.TryGetComponent<SupplyHauler>(out var h))
                 return !h.Active ? ("Idle", Activity.Idle) : moving ? ("Hauling", Activity.Moving) : ("Waiting", Activity.Idle);
             if (s.TryGetComponent<UnitCombat>(out var c))
             {
                 if (Time.time - c.LastShotTime < 1.2f) return ("Attacking", Activity.Attacking);
                 if (c.Holding) return ("Holding", Activity.Working);
+                if (c.Guarding && !moving) return ("Guarding", Activity.Working);
                 return moving || !c.IsIdle ? ("Moving", Activity.Moving) : ("Idle", Activity.Idle);
             }
             return ("Idle", Activity.Idle);
@@ -838,6 +839,7 @@ namespace YellowFront.UI
         readonly SlotInfo[] infos = new SlotInfo[Cols * Rows];
 
         static bool IsGarrisonBuilding(BuildingData d) => d.prefab != null && d.prefab.GetComponent<Garrison>() != null;
+        static bool IsDefence(BuildingData d) => d.weapon != null || IsGarrisonBuilding(d);
         static bool IsCombat(Selectable s) => s != null && s.TryGetComponent<Unit>(out var u) && u.Data.CanAttack && s.GetComponent<UnitCombat>() != null;
 
         TipData CommandTip(string title, string body, int slot) => new TipData { Title = title, Key = Keybindings.GridLabel(slot), Body = body };
@@ -861,25 +863,26 @@ namespace YellowFront.UI
                 int i = 0;
                 foreach (var unit in current.Data.produces)
                 {
-                    if (i >= Cols) break;
-                    var u = unit; int slot = i;
+                    var u = unit; int slot = i < Cols ? i : i + 1;   // the first slot of the second row is the rally point
+                    if (slot >= Cols * Rows) break;
                     Place(slot, u.icon, () => UnitTip(u, slot), () => Train(u), new SlotInfo { Cost = u.cost, Unit = u }, u.displayName);
                     i++;
                 }
                 var home = current;
-                Place(Cols, Icons.Rally, () => CommandTip("Set rally point", "Then left-click the ground: new units gather there. Right-click on the ground does the same.", Cols),
-                    () => selection.BeginRally(), new SlotInfo { Armed = () => selection.RallyArmed }, "Rally point");
+                if (home.Data.aircraftSlots == 0)
+                    Place(Cols, Icons.Rally, () => CommandTip("Set rally point", "Then left-click the ground: new units gather at the flag. Right-clicking the ground does the same.", Cols),
+                        () => selection.BeginRally(), new SlotInfo { Armed = () => selection.RallyArmed }, "Rally point");
                 any = true;
             }
             else if (current == null && crew.Count > 0)
             {
                 var faction = GameContext.Instance.FactionOf(team);
-                int econ = 0, defence = 6;
+                int econ = 0, defence = Cols;
                 foreach (var d in buildMenu)
                 {
                     if (d == null || d.isHQ || d.faction != faction) continue;
-                    int slot = IsGarrisonBuilding(d) ? defence++ : econ++;   // six economy and production buildings, then defences
-                    if (slot >= Cols) continue;
+                    int slot = IsDefence(d) ? defence++ : econ++;   // economy and production on the top row, defences below
+                    if (slot >= (IsDefence(d) ? Cols * Rows : Cols)) continue;
                     var data = d;
                     Place(slot, d.icon, () => BuildTip(data, slot), () => OnBuild(data), new SlotInfo { Cost = d.cost, Building = d, IsBuild = true }, d.displayName);
                 }
@@ -899,6 +902,8 @@ namespace YellowFront.UI
                 Place(8, Icons.Stop, () => CommandTip("Stop", "Drop the current order and stand still.", 8), () => selection.StopSelected(), null, "Stop");
                 Place(9, Icons.Hold, () => CommandTip("Hold position", "Fire at what comes into range but never chase it. Any move order ends it.", 9), () => selection.HoldSelected(), null, "Hold position");
                 Place(10, Icons.Scatter, () => CommandTip("Scatter", "Everyone moves a few metres in a random direction to spread out.", 10), () => selection.ScatterSelected(), null, "Scatter");
+                Place(11, Icons.Army, () => CommandTip("Guard", "Then left-click a spot or one of your own: they stay there, go after anything that comes near, and return.", 11),
+                    () => selection.BeginGuard(), new SlotInfo { Armed = () => selection.GuardArmed }, "Guard");
                 any = true;
             }
             gridMode = any ? GridMode.Active : GridMode.None;
@@ -959,6 +964,9 @@ namespace YellowFront.UI
             if (d.aircraftSlots > 0) parts.Add($"Parks, repairs and rearms up to {d.aircraftSlots} planes.");
             if (d.deliveryBonus > 0f) parts.Add($"Truck loads are worth +{d.deliveryBonus * 100f:0}%.");
             if (IsGarrisonBuilding(d)) parts.Add("Holds infantry under cover.");
+            if (d.weapon != null) parts.Add(d.weapon.description + $" Range {d.weapon.attackRange:0}" + (d.weapon.airRange > 0f ? $", {d.weapon.airRange:0} against planes." : "."));
+            if (d.healsInfantry) parts.Add("Heals infantry standing nearby.");
+            if (d.repairsVehicles) parts.Add("Repairs vehicles parked nearby.");
             parts.Add($"HP {d.maxHealth:0}.");
             return string.Join(" ", parts);
         }
@@ -1161,11 +1169,13 @@ namespace YellowFront.UI
             var abilities = Abilities.Instance;
             bool placing = placer != null && placer.IsPlacing;
             bool amove = selection.AttackMoveArmed;
+            bool guard = selection.GuardArmed;
             var targeting = abilities != null ? abilities.Targeting : null;
-            hintChip.gameObject.SetActive(placing || amove || targeting != null);
+            hintChip.gameObject.SetActive(placing || amove || guard || targeting != null);
             string esc = Keybindings.Label(Cmd.Deselect);
             if (targeting != null) hintText.text = $"{Abilities.All[(int)targeting.Value].name}: left-click the target      Right-click / {esc}: cancel";
             else if (amove) hintText.text = $"Attack-move: left-click a destination      Right-click / {esc}: cancel";
+            else if (guard) hintText.text = $"Guard: left-click a spot or a friend      Right-click / {esc}: cancel";
             else if (placing)
             {
                 string r = placer.Reason;

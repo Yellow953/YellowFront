@@ -17,7 +17,7 @@ namespace YellowFront.Core
         public class Nation
         {
             public Faction faction;
-            public BuildingData hq, barracks, motorPool, supplyDepot, house, plant, airfield;
+            public BuildingData hq, barracks, motorPool, supplyDepot, house, plant, airfield, mgNest, atGun, flakGun;
             public UnitData infantry, tank, dozer;
             public Material paint, unlit;
         }
@@ -37,6 +37,7 @@ namespace YellowFront.Core
             context.Configure(new[] { teams[0].faction, teams[1].faction },
                               new[] { teams[0].paint, teams[1].paint }, new[] { teams[0].unlit, teams[1].unlit });
             ai.Configure(teams[1].barracks, teams[1].motorPool, teams[1].supplyDepot, teams[1].house, teams[1].plant, teams[1].airfield);
+            ai.ConfigureDefences(teams[1].mgNest, teams[1].atGun, teams[1].flakGun);
             abilities.Configure(new[] { teams[0].infantry, teams[1].infantry });
         }
 

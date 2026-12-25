@@ -25,6 +25,8 @@ namespace YellowFront.Units
         public bool Airborne { get; set; }
         public float Radius => radius;
         public bool IsBuilding => isBuilding;
+        /// <summary>A defence that shoots back: picked as readily as a unit, unlike other buildings.</summary>
+        public bool Armed { get; set; }
         public float VisionRange => visionRange;
 
         /// <summary>True while fog of war hides this object from the player. Hidden objects cannot be targeted by the player.</summary>

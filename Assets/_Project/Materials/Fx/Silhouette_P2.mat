@@ -24,7 +24,8 @@ Material:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _Bias: 4
     m_Colors:
     - _Color: {r: 1, g: 0.28, b: 0.22, a: 0.55}
   m_BuildTextureStacks: []

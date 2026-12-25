@@ -151,7 +151,7 @@ namespace YellowFront.Buildings
         {
             reason = "";
             if (!EconomyManager.Instance.CanAfford(team, d.cost)) { reason = "Not enough resources"; return false; }
-            if (Mathf.Abs(p.x) > mapHalfExtent || Mathf.Abs(p.z) > mapHalfExtent) { reason = "Outside the map"; return false; }
+            if (Mathf.Abs(p.x) + d.footprint.x * 0.5f > mapHalfExtent + 6f || Mathf.Abs(p.z) + d.footprint.y * 0.5f > mapHalfExtent + 6f) { reason = "Outside the map"; return false; }
 
             if (d.maxCount > 0 && Building.Count(team, d) >= d.maxCount) { reason = $"No more than {d.maxCount}"; return false; }
             var fog = FogOfWar.Instance;
@@ -174,15 +174,17 @@ namespace YellowFront.Buildings
             if (d.aircraftSlots > 0)
             {
                 Building.GroundRange(p, d.footprint, out float low, out float high);
-                if (high - low > 1.1f) { reason = "An airfield needs level ground"; return false; }   // the pad's earth skirt covers this much
+                if (high - low > 1.9f) { reason = "An airfield needs level ground"; return false; }   // the pad's earth skirt covers this much
             }
 
             var grid = MapGrid.Instance;
             if (grid != null)
             {
                 float hx = d.footprint.x * 0.5f, hz = d.footprint.y * 0.5f;
-                foreach (var corner in new[] { new Vector3(0, 0, 0), new Vector3(hx, 0, hz), new Vector3(-hx, 0, hz), new Vector3(hx, 0, -hz), new Vector3(-hx, 0, -hz) })
-                    if (grid.IsBlocked(p + corner)) { reason = "Blocked by terrain"; return false; }
+                int nx = Mathf.CeilToInt(hx / 7f), nz = Mathf.CeilToInt(hz / 7f);
+                for (int x = -nx; x <= nx; x++)
+                    for (int z = -nz; z <= nz; z++)
+                        if (grid.IsBlocked(p + new Vector3(hx * x / nx, 0f, hz * z / nz))) { reason = "Blocked by terrain"; return false; }
             }
 
             if (!NavMesh.SamplePosition(p, out _, 3f, NavMesh.AllAreas)) { reason = "Can\'t build here"; return false; }

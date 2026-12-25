@@ -235,7 +235,7 @@ namespace YellowFront.UI
             var reveal = menu.gameObject.AddComponent<Reveal>(); reveal.delay = 0.16f;
             firstTitle = Entry(menu, menuTop, "SKIRMISH", Blurb[0], menuTop - 312f, () => Show(skirmish));
             Entry(menu, menuTop - 80f, "CONTROLS", Blurb[1], menuTop - 312f, () => Show(controls));
-            Entry(menu, menuTop - 160f, "GRAPHICS", "Quality preset and crop density", menuTop - 312f, () => Show(graphics));
+            Entry(menu, menuTop - 160f, "SETTINGS", "Sound volume and graphics quality", menuTop - 312f, () => Show(graphics));
             Entry(menu, menuTop - 240f, "QUIT", Blurb[2], menuTop - 312f, Quit);
 
             // a soft shade along the bottom edge keeps the muted version text readable; no box
@@ -733,17 +733,21 @@ namespace YellowFront.UI
             return screen.gameObject;
         }
 
+        static readonly string[] VolumeSteps = { "Off", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" };
+
         GameObject BuildGraphics(RectTransform root)
         {
             var screen = Fill(NewRect("Graphics", root));
             Solid(screen, new Color(0f, 0f, 0f, 0.62f), true);
-            var panel = Panel(screen, "Panel", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000, 420));
-            T(panel, "GRAPHICS", Face.Display, 56, Theme.TextPrimary, new Vector2(0, 1), new Vector2(48, -20), new Vector2(600, 72), 8f);
+            var panel = Panel(screen, "Panel", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000, 640));
+            T(panel, "SETTINGS", Face.Display, 56, Theme.TextPrimary, new Vector2(0, 1), new Vector2(48, -20), new Vector2(600, 72), 8f);
             Solid(Box(panel, "Accent", new Vector2(0, 1), new Vector2(52, -96), new Vector2(64, 3)), Theme.Amber);
             int n = 0;
             Selector(panel, -130f, n++, "Quality preset", GraphicsApplier.Levels, () => GraphicsApplier.CurrentLevel, v => GraphicsApplier.SetLevel(v));
             Selector(panel, -200f, n++, "Crop density", GraphicsApplier.CropDensityNames, () => GraphicsApplier.CropDensityChoice, v => GraphicsApplier.CropDensityChoice = v);
-            T(panel, "Crop density thins the 3D wheat and grass. 'By preset' follows the quality preset; Full is the most detailed.", Face.Body, 20, Theme.TextSecondary, new Vector2(0, 1), new Vector2(48, -290), new Vector2(900, 56), 0f, TextAlignmentOptions.TopLeft);
+            Selector(panel, -340f, n++, "Music volume", VolumeSteps, () => Mathf.RoundToInt(Music.Volume * 10f), v => Music.Volume = v / 10f);
+            Selector(panel, -410f, n++, "Effects volume", VolumeSteps, () => Mathf.RoundToInt(Sfx.Volume * 10f), v => Sfx.Volume = v / 10f);
+            T(panel, "Crop density thins the 3D wheat and grass. 'By preset' follows the quality preset; Full is the most detailed.", Face.Body, 20, Theme.TextSecondary, new Vector2(0, 1), new Vector2(48, -500), new Vector2(900, 56), 0f, TextAlignmentOptions.TopLeft);
             firstGraphics = GhostBack(panel, new Vector2(0, 0), new Vector2(48, 32), () => Show(title));
             return screen.gameObject;
         }

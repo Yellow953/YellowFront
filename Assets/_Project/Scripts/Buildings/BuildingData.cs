@@ -20,6 +20,12 @@ namespace YellowFront.Buildings
         public float visionRange = 35f;
         public bool isHQ;
         public int aircraftSlots;             // > 0 = an airfield
+        [Header("Defence")]
+        public UnitData weapon;               // set = a static defence that fires by itself (stats only, never spawned)
+        [Header("Repair and healing")]
+        public float repairRadius;            // > 0 = mends friendly troops this close to its walls
+        public bool healsInfantry;
+        public bool repairsVehicles;
         [Tooltip("0 = no limit")]
         public int maxCount;
         [Header("Economy")]

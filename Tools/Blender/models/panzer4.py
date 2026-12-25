@@ -104,52 +104,54 @@ for s in (-1, 1):
     cyl('metal', 0.13, 0.18, (s * (TX + 0.15), 0.5, -2.85), axis='x', seg=8)
 
 # ---- turret --------------------------------------------------------------------------------
-turret = Part('turret', origin=(0, 1.77, 0.25))
-tbox, tcyl, tprism, ttube, tloft = turret.box, turret.cyl, turret.prism, turret.tube, turret.loft
-tcyl('dark', 0.9, 0.1, (0, 1.8, 0.25), seg=28)
-low = mirror([(0.62, 1.2), (1.0, 0.85), (1.02, -0.5), (0.7, -0.88)])
-mid = mirror([(0.62, 1.2), (1.0, 0.85), (1.02, -0.5), (0.7, -0.88)])
-top = mirror([(0.56, 1.05), (0.88, 0.76), (0.92, -0.45), (0.62, -0.78)])
-tloft('paint', low, 1.77, mid, 2.0, bevel=0.025)
-tloft('paint', mid, 2.0, top, 2.25, bevel=0.025)
-tbox('paint', (1.72, 0.07, 1.55), (0, 2.25, 0.12), bevel=0.01)
-tbox('paint', (1.5, 0.5, 0.45), (0, 1.8, -1.0), bevel=0.05)  # stowage bin
-tbox('metal', (1.4, 0.03, 0.1), (0, 2.3, -1.1), bevel=0.0)
-# mantlet (Saukopf-ish) and KwK 40 L/48
-GY = 2.02
-tbox('paint', (0.7, 0.46, 0.3), (0, GY - 0.23, 1.15), bevel=0.09)
-tcyl('paint', 0.19, 0.32, (0, GY, 1.28), axis='z', seg=14, bevel=0.03)
-gun(turret, GY, 1.3, 3.95, 0.062, mat='metal', sleeves=3)
-tbox('metal', (0.2, 0.2, 0.28), (0, GY - 0.1, 3.93), bevel=0.04)  # double-baffle muzzle brake
-tbox('metal', (0.2, 0.2, 0.22), (0, GY - 0.1, 4.15), bevel=0.04)
-for z in (3.93, 4.15):
-    tbox('dark', (0.22, 0.1, 0.04), (0, GY - 0.05, z), bevel=0.0)
-tbox('dark', (0.12, 0.12, 0.14), (0.26, GY - 0.04, 1.1), bevel=0.02)  # co-axial MG
-tcyl('metal', 0.02, 0.25, (0.26, GY - 0.02, 1.28), axis='z', seg=6)
-tbox('glass', (0.1, 0.09, 0.02), (-0.28, GY + 0.04, 1.1), bevel=0.0)
-# commander's cupola with five vision slits
-tcyl('paint', 0.36, 0.26, (-0.28, 2.38, -0.42), seg=18, bevel=0.025)
-for k in range(5):
-    a = (k - 2) * 0.62 + math.pi
-    tbox('dark', (0.1, 0.08, 0.05), (-0.28 + 0.36 * math.sin(a), 2.4, -0.42 + 0.36 * math.cos(a)), bevel=0.0)
-tcyl('paint', 0.3, 0.05, (-0.28, 2.65, -0.42), seg=18, bevel=0.01)
-tbox('metal', (0.08, 0.06, 0.12), (-0.28, 2.7, -0.2), bevel=0.0)
-# side hatches with vision slit, loader hatch, ventilator
-for s in (-1, 1):
-    tbox('paint', (0.04, 0.46, 0.55), (s * 1.0, 1.82, 0.05), bevel=0.01)
-    tbox('dark', (0.045, 0.05, 0.18), (s * 1.0, 2.1, 0.05), bevel=0.0)
-    tbox('metal', (0.05, 0.05, 0.06), (s * 1.0, 1.98, -0.1), bevel=0.0)
-tcyl('paint', 0.27, 0.07, (0.5, 2.3, -0.1), seg=16, bevel=0.015)
-tcyl('metal', 0.1, 0.1, (0.1, 2.31, 0.5), seg=10)
-tcyl('dark', 0.12, 0.04, (0.1, 2.37, 0.5), seg=10)
-tbox('accent', (0.7, 0.012, 0.5), (0.35, 2.325, -0.55), bevel=0.0)  # roof recognition panel
-# Turmschuerzen: thin skirts hanging from the turret sides and rear
-for s in (-1, 1):
-    tbox('skirt', (0.03, 0.55, 1.5), (s * 1.12, 1.62, 0.05), bevel=0.01)
-    tbox('metal', (0.06, 0.04, 1.4), (s * 1.1, 2.14, 0.05), bevel=0.0)
-tbox('skirt', (1.7, 0.5, 0.03), (0, 1.63, -1.32), bevel=0.01)
-# antenna
-tcyl('dark', 0.05, 0.1, (0.7, 2.3, -0.85), seg=8)
-ttube('tyre', [(0.7, 2.35, -0.85), (0.71, 3.0, -0.9), (0.72, 3.4, -1.0)], 0.012, seg=4)
+# (flak.py runs this file with HULL_ONLY to put its own turret on the same hull)
+if not globals().get('HULL_ONLY'):
+    turret = Part('turret', origin=(0, 1.77, 0.25))
+    tbox, tcyl, tprism, ttube, tloft = turret.box, turret.cyl, turret.prism, turret.tube, turret.loft
+    tcyl('dark', 0.9, 0.1, (0, 1.8, 0.25), seg=28)
+    low = mirror([(0.62, 1.2), (1.0, 0.85), (1.02, -0.5), (0.7, -0.88)])
+    mid = mirror([(0.62, 1.2), (1.0, 0.85), (1.02, -0.5), (0.7, -0.88)])
+    top = mirror([(0.56, 1.05), (0.88, 0.76), (0.92, -0.45), (0.62, -0.78)])
+    tloft('paint', low, 1.77, mid, 2.0, bevel=0.025)
+    tloft('paint', mid, 2.0, top, 2.25, bevel=0.025)
+    tbox('paint', (1.72, 0.07, 1.55), (0, 2.25, 0.12), bevel=0.01)
+    tbox('paint', (1.5, 0.5, 0.45), (0, 1.8, -1.0), bevel=0.05)  # stowage bin
+    tbox('metal', (1.4, 0.03, 0.1), (0, 2.3, -1.1), bevel=0.0)
+    # mantlet (Saukopf-ish) and KwK 40 L/48
+    GY = 2.02
+    tbox('paint', (0.7, 0.46, 0.3), (0, GY - 0.23, 1.15), bevel=0.09)
+    tcyl('paint', 0.19, 0.32, (0, GY, 1.28), axis='z', seg=14, bevel=0.03)
+    gun(turret, GY, 1.3, 3.95, 0.062, mat='metal', sleeves=3)
+    tbox('metal', (0.2, 0.2, 0.28), (0, GY - 0.1, 3.93), bevel=0.04)  # double-baffle muzzle brake
+    tbox('metal', (0.2, 0.2, 0.22), (0, GY - 0.1, 4.15), bevel=0.04)
+    for z in (3.93, 4.15):
+        tbox('dark', (0.22, 0.1, 0.04), (0, GY - 0.05, z), bevel=0.0)
+    tbox('dark', (0.12, 0.12, 0.14), (0.26, GY - 0.04, 1.1), bevel=0.02)  # co-axial MG
+    tcyl('metal', 0.02, 0.25, (0.26, GY - 0.02, 1.28), axis='z', seg=6)
+    tbox('glass', (0.1, 0.09, 0.02), (-0.28, GY + 0.04, 1.1), bevel=0.0)
+    # commander's cupola with five vision slits
+    tcyl('paint', 0.36, 0.26, (-0.28, 2.38, -0.42), seg=18, bevel=0.025)
+    for k in range(5):
+        a = (k - 2) * 0.62 + math.pi
+        tbox('dark', (0.1, 0.08, 0.05), (-0.28 + 0.36 * math.sin(a), 2.4, -0.42 + 0.36 * math.cos(a)), bevel=0.0)
+    tcyl('paint', 0.3, 0.05, (-0.28, 2.65, -0.42), seg=18, bevel=0.01)
+    tbox('metal', (0.08, 0.06, 0.12), (-0.28, 2.7, -0.2), bevel=0.0)
+    # side hatches with vision slit, loader hatch, ventilator
+    for s in (-1, 1):
+        tbox('paint', (0.04, 0.46, 0.55), (s * 1.0, 1.82, 0.05), bevel=0.01)
+        tbox('dark', (0.045, 0.05, 0.18), (s * 1.0, 2.1, 0.05), bevel=0.0)
+        tbox('metal', (0.05, 0.05, 0.06), (s * 1.0, 1.98, -0.1), bevel=0.0)
+    tcyl('paint', 0.27, 0.07, (0.5, 2.3, -0.1), seg=16, bevel=0.015)
+    tcyl('metal', 0.1, 0.1, (0.1, 2.31, 0.5), seg=10)
+    tcyl('dark', 0.12, 0.04, (0.1, 2.37, 0.5), seg=10)
+    tbox('accent', (0.7, 0.012, 0.5), (0.35, 2.325, -0.55), bevel=0.0)  # roof recognition panel
+    # Turmschuerzen: thin skirts hanging from the turret sides and rear
+    for s in (-1, 1):
+        tbox('skirt', (0.03, 0.55, 1.5), (s * 1.12, 1.62, 0.05), bevel=0.01)
+        tbox('metal', (0.06, 0.04, 1.4), (s * 1.1, 2.14, 0.05), bevel=0.0)
+    tbox('skirt', (1.7, 0.5, 0.03), (0, 1.63, -1.32), bevel=0.01)
+    # antenna
+    tcyl('dark', 0.05, 0.1, (0.7, 2.3, -0.85), seg=8)
+    ttube('tyre', [(0.7, 2.35, -0.85), (0.71, 3.0, -0.9), (0.72, 3.4, -1.0)], 0.012, seg=4)
 
-export([hull, turret], 'GermanPz4', 'Units', texture=1536, muzzle=(0, GY, 4.3))
+    export([hull, turret], 'GermanPz4', 'Units', texture=1536, muzzle=(0, GY, 4.3))

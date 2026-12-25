@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7693670dc65ac48608c71a2716a90142, type: 3}
+  m_Name: GermanATGun
+  m_EditorClassIdentifier: Assembly-CSharp::YellowFront.Buildings.BuildingData
+  displayName: AT Gun Position
+  faction: 1
+  prefab: {fileID: 4636954003836970351, guid: 901e524dcedb44a288e312601524c854, type: 3}
+  icon: {fileID: 21300000, guid: 57ffb238c172d47398625f4584337d75, type: 3}
+  cost:
+    dollars: 350
+  maxHealth: 900
+  buildTime: 14
+  footprint: {x: 6, y: 6}
+  visionRange: 42
+  isHQ: 0
+  aircraftSlots: 0
+  weapon: {fileID: 11400000, guid: b1899c76d7f734dc49a5337ad3655269, type: 2}
+  repairRadius: 0
+  healsInfantry: 0
+  repairsVehicles: 0
+  maxCount: 6
+  isDropOff: 0
+  dollarsPerSecond: 0
+  deliveryBonus: 0
+  freeUnit: {fileID: 0}
+  produces: []

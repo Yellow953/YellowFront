@@ -31,6 +31,8 @@ namespace YellowFront.Units
         public float splashRadius;          // > 0 = shells / rockets / bombs that hurt everything near the impact
         public int salvo = 1;               // projectiles per shot
         public bool canHitAir;
+        public bool antiAir;                // picks planes before anything on the ground
+        public float airRange;              // 0 = the same as attackRange
         public bool heavyGun;               // cannon sound and muzzle blast on a model without a turret
         public float turnSpeed;             // > 0 = a fixed gun: the whole hull turns this fast (degrees per second) to aim
         public float setupTime;             // seconds standing still before it can fire

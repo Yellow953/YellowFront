@@ -31,11 +31,24 @@ namespace YellowFront.Core
         [SerializeField, Range(0f, 0.4f)] float consoleFraction = UI.ConsoleFrame.Base / 1080f;
 
         float targetHeight;
+        static RTSCamera instance;
+        float shake;
+
+        /// <summary>A heavy blast near the middle of the view jolts the camera a little.</summary>
+        public static void Shake(Vector3 at, float strength)
+        {
+            if (instance == null) return;
+            var d = at - instance.transform.position;
+            d.y = 0f;
+            float near = 1f - d.magnitude / 70f;
+            if (near > 0f) instance.shake = Mathf.Min(1f, instance.shake + strength * near * 0.6f);
+        }
         Transform cam;
         Camera camera_;
 
         void Awake()
         {
+            instance = this;
             camera_ = GetComponentInChildren<Camera>(); cam = camera_.transform;
             targetHeight = Mathf.Clamp(cam.localPosition.y > 0 ? cam.localPosition.y : 74f, minHeight, maxHeight);
         }
@@ -100,7 +113,9 @@ namespace YellowFront.Core
             float h = Mathf.Lerp(cam.localPosition.y, targetHeight, 1f - Mathf.Exp(-zoomSmoothing * dt));
             pitch = Mathf.Lerp(pitchNear, pitchFar, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(minHeight, maxHeight, h)));
             float back = h / Mathf.Tan(pitch * Mathf.Deg2Rad);
-            cam.localPosition = new Vector3(0f, h, -back);
+            shake = Mathf.MoveTowards(shake, 0f, dt * 2.2f);
+            float jolt = shake * shake * 0.9f, t = Time.unscaledTime * 34f;
+            cam.localPosition = new Vector3((Mathf.PerlinNoise(t, 0f) - 0.5f) * jolt, h, -back + (Mathf.PerlinNoise(0f, t) - 0.5f) * jolt);
             cam.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
 

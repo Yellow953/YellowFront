@@ -1,0 +1,10 @@
+Menu music - all dedicated to the public domain under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/). Attribution is not required; it is given here as thanks.
+Downloaded from OpenGameArt.org on 2026-12-25; the licence shown on each page was CC0 at that time.
+Changes made: converted to Ogg Vorbis, loudness matched, peaks limited (Tools/Audio/make_music.py).
+
+Menu_LamentOfTheWar.ogg
+  "Laments of the War" by Cethiel
+  https://opengameart.org/content/laments-of-the-war
+
+Sound effects and ambience (../Sfx) are original, synthesised by Tools/Audio/make_sfx.py.

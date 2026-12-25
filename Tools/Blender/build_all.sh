@@ -17,6 +17,8 @@ if [ "$G" = all ] || [ "$G" = units ]; then
   run Tools/Blender/models/infantry_special.py
   run Tools/Blender/models/vehicles.py
   run Tools/Blender/models/planes.py
+  run Tools/Blender/models/flak.py
+  run Tools/Blender/models/howitzers.py
 fi
 if [ "$G" = all ] || [ "$G" = buildings ]; then
   run Tools/Blender/models/hq.py
@@ -25,6 +27,7 @@ if [ "$G" = all ] || [ "$G" = buildings ]; then
   done
   run Tools/Blender/models/economy.py -- SupplyPile
   run Tools/Blender/models/airfield.py
+  run Tools/Blender/models/defences.py
   run Tools/Blender/models/scaffold.py   # building-site scaffolds, one per footprint
 fi
 echo ALLDONE

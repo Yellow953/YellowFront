@@ -21,7 +21,7 @@ namespace YellowFront.Units
             // the baked green ring is replaced by a thin amber one that is drawn at runtime
             if (selectionIndicator != null) selectionIndicator.SetActive(false);
             ring = gameObject.AddComponent<SelectionRing>();
-            SetSelected(false);
+            ring.Refresh();   // it may already have been selected in the frame it appeared
         }
 
         public void SetSelected(bool selected)

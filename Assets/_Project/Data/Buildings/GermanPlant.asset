@@ -24,6 +24,10 @@ MonoBehaviour:
   visionRange: 35
   isHQ: 0
   aircraftSlots: 0
+  weapon: {fileID: 0}
+  repairRadius: 0
+  healsInfantry: 0
+  repairsVehicles: 0
   maxCount: 2
   isDropOff: 0
   dollarsPerSecond: 2.5

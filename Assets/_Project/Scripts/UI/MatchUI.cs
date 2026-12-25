@@ -1,11 +1,12 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using YellowFront.Core;
 using static YellowFront.UI.UIKit;
 
 namespace YellowFront.UI
 {
-    /// <summary>Full-screen overlay for victory, defeat and pause.</summary>
+    /// <summary>Full-screen overlay for victory, defeat and pause, with the volume sliders.</summary>
     public class MatchUI : MonoBehaviour
     {
         GameObject overlay;
@@ -50,7 +51,66 @@ namespace YellowFront.UI
             ml.fontSize = 26; ml.text = "Main menu";
             menu.onClick.AddListener(() => MatchManager.Instance.ToMenu());
 
+            VolumeSlider(panel, "Effects", Sfx.Volume, v => Sfx.Volume = v);
+
             overlay.SetActive(false);
+        }
+
+        /// <summary>One row of the pause menu: a name, a slider and the level in percent.</summary>
+        static void VolumeSlider(RectTransform parent, string name, float value, System.Action<float> set)
+        {
+            var row = NewRect(name + " volume", parent);
+            AddLayout(row, 40f);
+
+            var label = NewText(row, "Label", name, 24, TextAlignmentOptions.MidlineLeft, TextDim);
+            Span(label.rectTransform, 0f, 0.26f);
+            var percent = NewText(row, "Percent", "", 24, TextAlignmentOptions.MidlineRight, TextMain);
+            Span(percent.rectTransform, 0.84f, 1f);
+
+            var area = NewRect("Slider", row);
+            Span(area, 0.28f, 0.81f);
+            AddBg(area, Color.clear, true);                 // the whole row height can be clicked, not just the track
+
+            var track = NewRect("Track", area);
+            Bar(track, 8f);
+            AddPanel(track, SlateDeep, false);
+            var fillArea = NewRect("Fill Area", area);
+            Bar(fillArea, 8f);
+            var fill = Stretch(NewRect("Fill", fillArea));
+            AddPanel(fill, Ember, false);
+            var handleArea = NewRect("Handle Area", area);
+            Stretch(handleArea);
+            var handle = NewRect("Handle", handleArea);
+            handle.sizeDelta = new Vector2(16f, -14f);
+            var knob = AddPanel(handle, Color.white, false);
+
+            var slider = area.gameObject.AddComponent<Slider>();
+            slider.fillRect = fill;
+            slider.handleRect = handle;
+            slider.targetGraphic = knob;
+            slider.minValue = 0f; slider.maxValue = 1f;
+            slider.SetValueWithoutNotify(value);
+            percent.text = $"{Mathf.RoundToInt(value * 100f)}%";
+            slider.onValueChanged.AddListener(v =>
+            {
+                percent.text = $"{Mathf.RoundToInt(v * 100f)}%";
+                set(v);
+            });
+        }
+
+        /// <summary>A horizontal slice of the parent, full height.</summary>
+        static void Span(RectTransform rt, float from, float to)
+        {
+            rt.anchorMin = new Vector2(from, 0f); rt.anchorMax = new Vector2(to, 1f);
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>A thin strip across the middle of the parent.</summary>
+        static void Bar(RectTransform rt, float height)
+        {
+            rt.anchorMin = new Vector2(0f, 0.5f); rt.anchorMax = new Vector2(1f, 0.5f);
+            rt.sizeDelta = new Vector2(0f, height);
+            rt.anchoredPosition = Vector2.zero;
         }
 
         void Update()
